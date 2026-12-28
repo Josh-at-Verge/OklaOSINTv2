@@ -19,6 +19,9 @@ jobs:
     timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
       - name: Collect public observations
         run: python3 .github/traffic_v2.py
       - name: Update the requesting branch
