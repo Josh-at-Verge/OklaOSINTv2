@@ -33,3 +33,7 @@ Traffic reports, highway signs and aircraft positions use a [short-lived snapsho
 Local data files accepts GeoJSON exports in longitude, latitude order. Choose a category and file. Each file replaces the corresponding local layer. Files remain in the tab and are cleared on reload. The limit is 5 MB and 5,000 features per file.
 
 See [coverage and limitations](SOURCES.md) and [credits](CREDITS.md). Confirm urgent information with the issuing agency. The page does not deliver emergency notifications.
+
+## Flock locations
+
+Enable **Cameras → Flock cameras** and zoom to level 12 or higher for facing arrows. Search for Flock plus a municipality, county or OpenStreetMap node number. Selecting a marker shows reported bearings and a link to its source. This layer contains no video, plate searches or vehicle records.

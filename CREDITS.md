@@ -17,3 +17,9 @@ Media and data belong to their respective providers. OklaOSINT is independent of
 - [US Census Bureau](https://tigerweb.geo.census.gov/), [FEMA](https://www.fema.gov/openfema), [NFHL](https://msc.fema.gov/), [NOAA SPC](https://www.spc.noaa.gov/gis/svrgis/) and the Federal User Community provide reference geography and historical records.
 - [NIFC](https://www.nifc.gov/), [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/), Esri Living Atlas, [Oklahoma Forestry Services](https://ag.ok.gov/), [US Drought Monitor](https://droughtmonitor.unl.edu/), [EPA AirNow](https://www.airnow.gov/) and [PowerOutage.com](https://poweroutage.com/) provide environmental and outage observations.
 - Provider links include OG&E, PSO, OEC, Cloudflare Radar, AAA, FRA, USACE Tulsa District, American Red Cross, Oklahoma DEQ, local governments and Oklahoma emergency management.
+
+## Flock camera layer
+
+[Have I Been Flocked](https://haveibeenflocked.com/america-is-flocked) provides county statistics and credits [DeFlock](https://deflock.me/). The location layer uses [OpenStreetMap](https://www.openstreetmap.org/copyright) directly via Overpass. The [downloadable database](flock.json) and embedded fallback are © OpenStreetMap contributors, available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), with approximate municipal and county labels from [TIGERweb](https://tigerweb.geo.census.gov/).
+
+The [weekly collector](.github/refresh_flock.py) selects Oklahoma ALPR nodes tagged with Flock as the brand, manufacturer or operator. Each marker represents a mapped location, not a count of active devices. Camera-specific direction takes precedence over general direction. Multiple bearings are preserved. Arrows for ranges indicate their midpoint. Bearings are clockwise from north and represent reported camera facing, not travel direction or verified coverage. Data may be outdated, incomplete or incorrect.
