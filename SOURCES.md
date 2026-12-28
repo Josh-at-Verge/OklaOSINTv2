@@ -28,8 +28,8 @@ The map checks the main branch for traffic.json. Reports and signs expire after 
 
 Camera links and viewing options remain available without the optional collector. Dark, Bright and 3D use the same layer selections.
 
-## Flock camera layer
+## Closed Cameras
 
 [Have I Been Flocked](https://haveibeenflocked.com/america-is-flocked) provides county statistics and credits [DeFlock](https://deflock.me/). The location layer uses [OpenStreetMap](https://www.openstreetmap.org/copyright) directly via Overpass. The [downloadable database](flock.json) and embedded fallback are © OpenStreetMap contributors, available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), with approximate municipal and county labels from [TIGERweb](https://tigerweb.geo.census.gov/).
 
-The [weekly collector](.github/refresh_flock.py) selects Oklahoma ALPR nodes tagged with Flock as the brand, manufacturer or operator. Each marker represents a mapped location, not a count of active devices. Camera-specific direction takes precedence over general direction. Multiple bearings are preserved. Arrows for ranges indicate their midpoint. Bearings are clockwise from north and represent reported camera facing, not travel direction or verified coverage. Data may be outdated, incomplete or incorrect.
+The [weekly collector](.github/refresh_flock.py) separates Oklahoma ALPR nodes tagged with Flock as the brand, manufacturer or operator from other reported ALPRs. Other ALPRs include unidentified hardware, which could include Flock devices. The two layers use distinct OpenStreetMap node IDs. Closed Cameras indicates that public video is unavailable. Each marker represents a mapped location, not a count of active devices. Camera-specific direction takes precedence over general direction. Multiple bearings are preserved. Arrows for ranges indicate their midpoint. Bearings are clockwise from north and represent reported camera facing, not travel direction or verified coverage. Data may be outdated, incomplete or incorrect.

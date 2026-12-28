@@ -1,4 +1,4 @@
-"""Refresh Oklahoma's community-mapped Flock ALPR layer. Standard library only."""
+"""Refresh Oklahoma's community-mapped ALPR layers. Standard library only."""
 import json
 from pathlib import Path
 from urllib.parse import quote
@@ -42,21 +42,26 @@ def build(osm):
     towns=boundaries('Places_CouSub_ConCity_SubMCD/MapServer/4')
     counties=boundaries('State_County/MapServer/1')
     rows=[]
+    others=[]
     for n in osm['elements']:
         t=n['tags']
-        if not any(t.get(k,'').strip().lower() in ('flock safety','flock') or t.get(k+':wikidata')=='Q108485435' for k in ('brand','manufacturer','operator')):
-            continue
+        flock=any(t.get(k,'').strip().lower() in ('flock safety','flock') or t.get(k+':wikidata')=='Q108485435' for k in ('brand','manufacturer','operator'))
         x,y=n['lon'],n['lat']
         bearing=t.get('camera:direction') or t.get('direction','')
         other=t.get('direction','')
-        rows.append([n['id'],x,y,bearing,place(towns,x,y),place(counties,x,y),other if other!=bearing else ''])
-    return {'updated':osm['osm3s']['timestamp_osm_base'],'license':'© OpenStreetMap contributors · ODbL 1.0 · https://www.openstreetmap.org/copyright','places':'US Census Bureau TIGERweb (approximate)','sites':sorted(rows)}
+        row=[n['id'],x,y,bearing,place(towns,x,y),place(counties,x,y),other if other!=bearing else '']
+        if flock:
+            rows.append(row)
+        else:
+            brands=list(dict.fromkeys(t[k].strip() for k in ('manufacturer','brand') if t.get(k,'').strip().lower() not in ('','unknown')))
+            others.append(row+[' / '.join(brands)])
+    return {'updated':osm['osm3s']['timestamp_osm_base'],'license':'© OpenStreetMap contributors · ODbL 1.0 · https://www.openstreetmap.org/copyright','places':'US Census Bureau TIGERweb (approximate)','sites':sorted(rows),'others':sorted(others)}
 
 if __name__=='__main__':
     result=build(get('https://overpass-api.de/api/interpreter?data='+quote(QUERY)))
     target=Path('flock.json')
     old=json.loads(target.read_text(encoding='utf-8')) if target.exists() else {}
-    if len(result['sites'])<max(1,len(old.get('sites',[]))*.8):
+    if any(len(result[k])<max(1,len(old.get(k,[]))*.8) for k in ('sites','others')):
         raise ValueError('Unexpected drop in coverage. Retaining previous data.')
     target.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n', encoding='utf-8')
-    print(len(result['sites']),'OSM nodes')
+    print(len(result['sites']),'Flock locations,',len(result['others']),'other ALPR locations')

@@ -34,6 +34,6 @@ Local data files accepts GeoJSON exports in longitude, latitude order. Choose a 
 
 See [coverage and limitations](SOURCES.md) and [credits](CREDITS.md). Confirm urgent information with the issuing agency. The page does not deliver emergency notifications.
 
-## Flock locations
+## Closed Cameras
 
-Enable **Cameras → Flock cameras** and zoom to level 12 or higher for facing arrows. Search for Flock plus a municipality, county or OpenStreetMap node number. Selecting a marker shows reported bearings and a link to its source. This layer contains no video, plate searches or vehicle records.
+Under **Closed Cameras**, select **Flock cameras** (pink) or **Other ALPR cameras** (blue) and zoom to level 12 or higher for facing arrows. Search for a manufacturer, ALPR or Flock plus a municipality, county or OpenStreetMap node number. Selecting a marker shows reported bearings and a link to its source. This layer contains no video, plate searches or vehicle records.

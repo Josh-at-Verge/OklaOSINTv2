@@ -1,4 +1,4 @@
-name: Refresh mapped Oklahoma Flock locations
+name: Refresh mapped Oklahoma ALPR locations
 on:
   schedule:
     - cron: '32 8 * * 0'
@@ -24,7 +24,7 @@ jobs:
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m 'Refresh community-mapped Oklahoma Flock records'
+            git commit -m 'Refresh community-mapped Oklahoma ALPR records'
             git pull --rebase origin main
             git push origin HEAD:main
           fi
