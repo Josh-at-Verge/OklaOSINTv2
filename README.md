@@ -18,6 +18,12 @@ Search Assets finds cameras, stations, individual map records, measurements, pro
 - Select Station readings and choose a measurement. Shading estimates values between stations. Zoom in for more labels. Wind arrows point downwind.
 - Numbers beside layers show records loaded, including records outside the viewport. A zero means the source returned no matching records. Unavailable indicates a failed request. Stale feed means data failed a freshness check.
 
+## Grid View
+
+Choose the grid icon before Local to open My grid. The first visit shows four nearby cameras. Add cameras, individual ODOT directions and Oklahoma Mesonet stations from the picker or asset details. Up to 20 tiles are saved in this browser. The Nearest menu replaces the layout with cameras closest to your reference point.
+
+Selecting an ODOT site with multiple directions opens a temporary grid. Use + on a direction to save it to My grid. Fill browser hides the picker and Full screen uses browser fullscreen. Choose Map to return and stop the grid streams.
+
 ## Optional data
 
 Traffic flow uses a personal TomTom key entered in Transportation. The page keeps the key in memory and sends it to TomTom for map tiles.
