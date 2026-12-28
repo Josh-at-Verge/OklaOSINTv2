@@ -10,6 +10,8 @@ Download [index.html](index.html) using GitHub’s Download raw file button. Ope
 
 ## Explore
 
+Search Assets finds cameras, stations, individual map records, measurements, provider links and layers, including ones that are switched off. Try a county, road, airport, USGS gauge ID or a sign message. Results arrive as the browser downloads public datasets. The search text stays in your browser. Selecting a mapped result turns on its layer and zooms to it. Imagery is searchable by layer name. Imported GeoJSON is searchable while loaded.
+
 - Set the reference ZIP code or choose Use location. Local and Statewide change the map extent.
 - Expand a category and select layers. Core enables the cameras, stations and radar. None clears the map. Display preferences are saved in this browser.
 - Select a report, polygon or observation, then **Nearby cameras**. Distances are measured from the clicked point. Choose one of five nearby cameras to start playback.
