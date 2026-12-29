@@ -421,6 +421,15 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 #railBody.searchActive>section:has(#layers:not([hidden])){display:flex;flex-direction:column;min-height:0;flex:1}
 #railBody.searchActive #layers{overflow:auto;scrollbar-width:thin}
 #rail .providerList .assetGrip{padding:4px}
+
+#rail .fileRow .streamChoice{display:flex;align-items:center;gap:5px;flex:1;min-width:0;background:transparent;color:inherit;border:0;text-align:left;padding:6px 2px;font-size:12px;overflow-wrap:anywhere;user-select:none}
+#rail .streamChoice .badge{flex:none;width:21px;height:21px}
+#rail .streamChoice small{margin-left:auto;font-size:10px;flex:none}
+#wall #rail .streamChoice{cursor:grab}
+#wall #rail .streamChoice .badge,body>#rail .streamChoice .assetGrip{display:none}
+#rail .streamChoice .assetGrip{color:#92abba;font-size:18px;touch-action:none;padding:4px;flex:none}
+#wall #rail .streamChoice[aria-pressed=true]{box-shadow:inset 2px 0 var(--mint)}
+#rail .fileRow .streamChoice:hover,#rail .fileRow .streamChoice.moving{background:#213342}
 </style><aside id="rail">
 <header><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><circle cx="16" cy="16" r="8"/><path d="M16 16L26 6M2 16h4m20 0h4M16 2v4m0 20v4"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg><h1>Okla<span>OSINT</span> <small>v2</small></h1><button id="fold" aria-label="Hide sources" title="Hide sources">‹</button></header>
 <section id="reference"><div class="row"><h2>Reference point</h2><button class="link push" id="locate">Use location</button></div>
@@ -1414,11 +1423,22 @@ function setupExtras(){
     }
     openWall();const tile=[...cells.children].find(c=>c.asset===a);tile?.scrollIntoView({block:'nearest'})
    });
-   addTV.className='tvAdd';row.append(item,addTV,watch);x.tvRow=row;x.tvBadge.textContent='Checking';tv.append(row);continue
+   const stream=node('button'),grip=node('span','⠿'),switcher=item.querySelector('input'),asset=choices.find(a=>a.x===x);
+   grip.className='assetGrip';stream.className='streamChoice';stream.style.cssText=item.style.cssText;
+   switcher.remove();stream.append(grip,...item.childNodes);
+   stream.title='Preview '+x.name+' · Drag to a grid tile';
+   stream.setAttribute('aria-label',x.name);
+   bindPicker(stream,asset);
+   stream.onclick=()=>{
+    if(wall.hidden){switcher.click();return}
+    dropAsset(asset,cells.querySelector('.vacant')||cells);
+    [...cells.children].find(c=>c.asset===asset)?.scrollIntoView({block:'nearest'})
+   };
+   addTV.className='tvAdd';row.append(stream,switcher,addTV,watch);x.tvRow=row;x.tvBadge.textContent='Checking';tv.append(row);continue
   }
   (['KFOR','KWTV','ODOT','OSU','OMRA','BELLE','OTHER','MCWX','KSWO','KJRH'].includes(item.querySelector('input')?.value)?cam:wx).append(item);
  }
- buildOther(cam);cameraProviders(cam);
+ buildOther(cam);cameraProviders(cam);cameraProviders(wx);
  add(closedCams,'flock','Flock cameras','#fa92d7','https://haveibeenflocked.com/america-is-flocked',flockRecords,1440);
  add(closedCams,'alpr','Other ALPR cameras','#67d6ff','https://deflock.me/',flockRecords,1440);
  menus.addEventListener('change',counts);el('all').textContent='Core';el('all').addEventListener('click',counts);
@@ -1855,6 +1875,7 @@ function cameraRow(r,dot){
    mapButton.onclick=r.action;row.append(result,mapButton);return row
 }
 function updateProviders(){
+ for(const a of choices)if(a.x.tvRow)a.x.tvRow.querySelector('.streamChoice').setAttribute('aria-pressed',String(gridItems.includes(a)));
  for(const b of el('layers').querySelectorAll('.gridMatch button:first-child')){
   const a=b.gridChoice,has=gridItems.includes(a);
   b.setAttribute('aria-pressed',String(has));b.querySelector('b').textContent=has?'✓':'+';
@@ -1867,7 +1888,7 @@ function cameraProviders(cam){
   const kind=input.value,assets=choices.filter(a=>a.x.kind===kind);if(!assets.length)continue;
   const line=node('div'),toggle=node('button'),list=node('div');
   line.className='providerLine';toggle.className='providerToggle';list.className='providerList';list.id='cameras-'+kind;
-  toggle.setAttribute('aria-label',layers[kind][0]+' camera list');toggle.setAttribute('aria-controls',list.id);
+  toggle.setAttribute('aria-label',layers[kind][0]+(kind==='MESO'?' station list':' camera list'));toggle.setAttribute('aria-controls',list.id);
   label.before(line,list);line.append(toggle,label);
   function expand(open){
    list.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
@@ -2008,7 +2029,7 @@ function sortBroadcasts(){
  for(const [state,key] of [['Live','Online Streams'],['Offline','Offline Streams'],[null,'YouTube Live']]){
   const d=groups[key];if(!d)continue;
   const items=rows.filter(x=>state?x.tvState===state:!['Live','Offline'].includes(x.tvState));
-  for(const x of items)if(x.tvRow.parentNode!==d)d.append(x.tvRow);
+  for(const x of items)if(x.tvRow.parentNode!==d){if(previewChoice?.x===x)clearPreview();d.append(x.tvRow)}
   if(state)d.querySelector('summary small').textContent=items.length
  }
 }
