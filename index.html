@@ -198,6 +198,12 @@ h2,.micro{font-size:11px;letter-spacing:1.45px;text-transform:uppercase;color:va
 #location{margin-top:9px;gap:6px}
 #location button{padding:8px}
 #layers{margin-top:8px}
+.fileRow{display:flex;align-items:center;gap:6px}
+#rail .fileRow label{flex:1;min-width:0;overflow-wrap:anywhere}
+.fileRow a,.fileRow button{padding:4px 6px;flex:none}
+.fileRow a{font-size:17px;line-height:1;text-decoration:none}
+#layers input[type=file]{max-width:100%;font-size:12px}
+#layers .hint{overflow-wrap:anywhere}
 #view .scannerLink{display:grid;gap:4px;padding:10px;border-radius:8px;background:#203245;margin:6px 0;font-size:14px;overflow-wrap:anywhere}
 #view .scannerLink small{color:#ffd074;font-size:11px}
 #view .scannerLink:hover,#view .scannerLink:focus-visible{background:#304861}
@@ -757,7 +763,7 @@ function directoryList(){
  }}
  const metric=menus.querySelector('select[aria-label="Mesonet measurement"]');
  if(metric)for(let v of metric.options)push(v.text,'Mesonet · Show readings','mesonet station readings weather',()=>{finishSearch();metric.value=v.value;metric.onchange();reveal(metric)},'#86dbc7');
- for(const a of menus.querySelectorAll('a,.brief')){
+ for(const a of menus.querySelectorAll('a:not([download]),.brief')){
  const label=a.textContent.replace('↗','').trim();
  push(label,a.tagName==='A'?'Open provider ↗':'Open Mesonet map',normalize(a.hostname||'Mesonet'),()=>{finishSearch();a.click()},'#78cfba',.35)
  }
@@ -1083,6 +1089,136 @@ function paintFlock(rows,{id,color}){
  map.addLayer({id:id+'point',source:id,type:'circle',filter:['!', ['has','angle']],paint:{'circle-radius':['interpolate',['linear'],['zoom'],5,2.5,12,5.5],'circle-color':color,'circle-stroke-width':1.2,'circle-stroke-color':'#241127'}});
  map.addLayer({id:id+'arrow',source:id,type:'symbol',minzoom:12,filter:['has','angle'],layout:{'icon-image':name,'icon-rotate':['get','angle'],'icon-anchor':'bottom','icon-rotation-alignment':'map','icon-pitch-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}})
 }
+// Read KML documents only. Never follow NetworkLinks or render imported HTML.
+const importLimit=12*1024*1024;
+async function kmzDocuments(buffer){
+ const v=new DataView(buffer),u16=p=>v.getUint16(p,true),u32=p=>v.getUint32(p,true);
+ const fail=()=>{throw Error('Invalid, encrypted or unsupported KMZ archive.')};
+ let end=v.byteLength-22;
+ while(end>=0&&end>=v.byteLength-65557&&u32(end)!==0x06054b50)end--;
+ if(end<0||end<v.byteLength-65557||u16(end+10)>2048)fail();
+ let pos=u32(end+16),total=0,docs=[];
+ for(let i=0;i<u16(end+10);i++){
+  if(u32(pos)!==0x02014b50)fail();
+  const length=u16(pos+28),file=new TextDecoder().decode(new Uint8Array(buffer,pos+46,length));
+  const offset=u32(pos+42),size=u32(pos+24),packed=u32(pos+20),method=u16(pos+10),flags=u16(pos+8);
+  pos+=46+length+u16(pos+30)+u16(pos+32);
+  if(!/\.kml$/i.test(file)||file.startsWith('__MACOSX/'))continue;
+  if((total+=size)>importLimit||docs.length>=32)throw Error('KMZ exceeds 12 MB expanded or 32 KML documents.');
+  if(flags&1||![0,8].includes(method)||u32(offset)!==0x04034b50)fail();
+  const start=offset+30+u16(offset+26)+u16(offset+28);
+  if(start+packed>end)fail();
+  let stream=new Blob([buffer.slice(start,start+packed)]).stream();
+  if(method===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'));
+  const reader=stream.getReader(),bytes=new Uint8Array(size);let p=0;
+  while(true){
+   const {done,value}=await reader.read();if(done)break;
+   if(p+value.length>size){await reader.cancel();fail()}
+   bytes.set(value,p);p+=value.length
+  }
+  if(p!==size)fail();
+  docs.push(new TextDecoder().decode(bytes))
+ }
+ if(!docs.length)throw Error('No KML document found in the KMZ.');
+ return docs
+}
+function readMapFiles(texts,isJson){
+ const rows=[];let vertices=0,skipped=0;
+ const validPoint=p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=180&&Math.abs(p[1])<=90;
+ function emit(g,title,body){
+  if(!g)return;
+  if(g.type==='GeometryCollection'){for(const part of g.geometries||[])emit(part,title,body);return}
+  const c=g.coordinates,kind=g.type;
+  if(kind==='MultiPoint'){for(const p of c)emit({type:'Point',coordinates:p},title,body);return}
+  const line=l=>Array.isArray(l)&&l.length>1&&l.every(validPoint);
+  const polygon=p=>Array.isArray(p)&&p.length&&p.every(l=>line(l)&&l.length>=4&&l[0][0]===l.at(-1)[0]&&l[0][1]===l.at(-1)[1]);
+  const good=kind==='Point'?validPoint(c):kind==='LineString'?line(c):kind==='Polygon'?polygon(c):kind==='MultiPolygon'||kind==='MultiLineString'?Array.isArray(c)&&c.length&&c.every(kind==='MultiPolygon'?polygon:line):false;
+  if(!good){skipped++;return}
+  vertices+=kind==='Point'?1:c.flat(Infinity).length/2;
+  if(vertices>300000||rows.length>=5000)throw Error('Limit of 5,000 features or 300,000 vertices exceeded.');
+  rows.push(feature({type:kind,coordinates:c},String(title||'Feature '+(rows.length+1)).slice(0,170),String(body||'').slice(0,2000)))
+ }
+ const plain=x=>String(x||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+ for(const text of texts){
+  if(isJson){
+   const j=JSON.parse(text);
+   for(const f of j.type==='FeatureCollection'?j.features:[j]){
+    const p=f.properties||{};
+    emit(f.type==='Feature'?f.geometry:f,p.title||p.name||p.NAME,Object.entries(p).filter(([,v])=>['number','string','boolean'].includes(typeof v)).slice(0,18).map(([k,v])=>k+' · '+v).join('\n'))
+   }
+   continue
+  }
+  if(/<!DOCTYPE|<!ENTITY/i.test(text))throw Error('XML declarations with external entities are unsupported.');
+  const doc=new DOMParser().parseFromString(text,'application/xml');
+  if(doc.querySelector('parsererror'))throw Error('Invalid KML XML.');
+  const all=(el,k)=>Array.from(el.getElementsByTagNameNS('*',k));
+  const value=(el,k)=>all(el,k)[0]?.textContent.trim()||'';
+  const coords=el=>value(el,'coordinates').split(/\s+/).map(t=>t.split(',').slice(0,2).map(v=>v===''?NaN:Number(v)));
+  for(const p of all(doc,'Placemark')){
+   const title=value(p,'name'),body=[plain(value(p,'description')),...[...all(p,'Data'),...all(p,'SimpleData')].slice(0,20).map(d=>d.getAttribute('name')+' · '+plain(value(d,'value')||d.textContent))].filter(Boolean).join('\n');
+   for(const kind of ['Point','LineString','Polygon','Track']){
+    const parts=all(p,kind).map(el=>kind==='Point'?coords(el)[0]:kind==='Polygon'?all(el,'LinearRing').map(coords):kind==='Track'?all(el,'coord').map(t=>t.textContent.trim().split(/\s+/).slice(0,2).map(Number)):coords(el));
+    if(!parts.length)continue;
+    const type=kind==='Track'?'LineString':kind;
+    emit({type:(parts.length>1?'Multi':'')+type,coordinates:parts.length>1?parts:parts[0]},title,body)
+   }
+  }
+ }
+ if(!rows.length)throw Error('No supported point, line or polygon features found.');
+ return {rows,skipped}
+}
+async function parseMapFile(file){
+ if(file.size>importLimit)throw Error('File exceeds 12 MB.');
+ return readMapFiles(/\.kmz$/i.test(file.name)?await kmzDocuments(await file.arrayBuffer()):[await file.text()],/\.geojson$|\.json$/i.test(file.name))
+}
+function fileGroups(){
+ const other=group('Other'),local=group('Local Data Files');
+ note(other,'Oklahoma · 2024 boundaries and historical tornado tracks. ↓ downloads a KMZ.');
+ for(const [key,title,color] of [
+  ['cd119','U.S. House · 119th','#e595cc'],['sldu','State Senate','#85afff'],['sldl','State House','#ffc16b'],
+  ['unsd','Unified school districts','#5fd0a7'],['elsd','Elementary districts','#b9a0ff'],['paths','Tornado tracks · Apr–May 2024','#ff827a']
+ ]){
+  const base=location.protocol==='file:'?'https://josh-at-verge.github.io/OklaOSINTv2/':location.href;
+  const url=new URL('data/maps/'+key+'.kmz',base).href;
+  const id='public-'+key;
+  aliases[id]='KMZ KML Oklahoma 2024 '+(key==='paths'?'NWS Norman historical tornado paths':'Census district boundaries');
+  const o=add(other,id,title,color,key==='paths'?'https://www.weather.gov/oun/events':'https://www2.census.gov/geo/tiger/GENZ2024/kml/',async()=>{
+   const res=await fetch(url);if(!res.ok)throw Error('KMZ unavailable');
+   return (await parseMapFile(new File([await res.blob()],key+'.kmz'))).rows
+  },1440);
+  const row=node('div'),link=node('a','↓');row.className='fileRow';link.href=url;link.download=key+'.kmz';link.title='Download '+title+' KMZ';link.setAttribute('aria-label',link.title);
+  row.append(o.input.closest('label'),link);other.append(row)
+ }
+ note(local,'KML, KMZ or GeoJSON · 12 MB per file. Files stay in this tab until removed or reloaded.');
+ const picker=node('input'),msg=node('p');
+ picker.type='file';picker.multiple=true;picker.accept='.kml,.kmz,.geojson,.json';picker.setAttribute('aria-label','Add local map files');
+ msg.className='hint';msg.setAttribute('role','status');local.append(picker,msg);
+ let next=0;
+ picker.onchange=async()=>{
+  const files=[...picker.files];picker.value='';picker.disabled=true;const report=[];
+  for(const file of files)try{
+   const {rows,skipped}=await parseMapFile(file),id='file'+(++next);
+   const o=add(local,id,file.name,['#ffb568','#ba9fff','#53e2c3','#86caff'][(next-1)%4],'',()=>rows,1440);
+   const wrapper=node('div'),remove=node('button','×'),fit=node('button','Fit');wrapper.className='fileRow';
+   remove.title='Remove '+file.name;fit.title='Zoom to '+file.name;
+   for(const b of [remove,fit])b.setAttribute('aria-label',b.title);
+   wrapper.append(o.input.closest('label'),fit,remove);local.append(wrapper);
+   remove.onclick=()=>{o.input.checked=false;o.input.onchange();delete extras[id];searchCache.delete(id);wrapper.remove();msg.textContent='';runSearch()};
+   fit.onclick=()=>{
+    if(!o.input.checked)o.input.click();
+    const bounds=new maplibregl.LngLatBounds();
+    function visit(a){if(typeof a[0]==='number')bounds.extend(a);else for(const child of a)visit(child)}
+    for(const f of rows)visit(f.geometry.coordinates);
+    if(mobile.matches)fold(true);
+    map?.fitBounds(bounds,{maxZoom:14,padding:48})
+   };
+   o.input.checked=true;await refresh(o);counts();fit.click();
+   report.push(file.name+' · '+rows.length+' features'+(skipped?' · '+skipped+' skipped':''))
+  }catch(e){report.push(file.name+' · '+(e instanceof SyntaxError?'Invalid JSON':e.message))}
+  picker.disabled=false;msg.textContent=report.join(' / ');if(query())runSearch()
+ }
+}
+
 function setupExtras(){
  
  const old=[...menus.children],cam=group('Cameras',true),closedCams=group('Closed Cameras',true,'Closed Cameras · No live video'),wx=group('Weather',true);
@@ -1169,6 +1305,7 @@ function setupExtras(){
  map.on('mousemove',e=>{if(extrasReady)map.getCanvas().style.cursor=hit(e).length?'pointer':''});
  map.on('moveend',()=>{if(extras.weather.input.checked)refresh(extras.weather)})
  }
+ fileGroups();
  function poll(){if(!document.hidden)for(let o of Object.values(extras))if(o.input.checked&&o.next<=Date.now())refresh(o)}
  counts();poll();setInterval(poll,30000);document.addEventListener('visibilitychange',poll)
 }
