@@ -24,7 +24,7 @@ YouTube Live also features Visit Elk City’s [downtown](https://www.youtube.com
 
 ## Grid View
 
-In Grid View, use Search Assets in the shared Sources sidebar. Hover over a camera or station to preview it. Click to add it, or drag a specific camera direction directly from the results. Drag it to an empty slot to add it or onto an occupied tile to replace that feed. If the asset is already displayed, the two tiles swap. On touchscreens, drag using the handle.
+In Grid View, expand a camera provider under Data Sources or use Search Assets. The chevrons switch sections without clearing your query. Camera visibility switches control the map independently. Static tiles need manual refresh. Hover over a camera or station to preview it. Click to add it, or drag a specific camera direction directly from the results. Drag it to an empty slot to add it or onto an occupied tile to replace that feed. If the asset is already displayed, the two tiles swap. On touchscreens, drag using the handle.
 
 Select Auto or a DVR preset. For 3840 × 1080 try 40 · Adaptive (10 columns by 4 rows). For 4K try 64 · Adaptive (8 by 8). Larger grids use compact headers. The 64-asset limit covers saved positions. Simultaneous playback depends on your device, connection and stream providers. Selecting a Nearest count larger than the current preset switches to Auto. Choose a split, a uniform grid or a layout with one or two featured feeds. Extra feeds continue below the first screen. Narrow windows temporarily use Auto. The browser remembers your preset.
 
@@ -50,7 +50,7 @@ Use the hosted site for YouTube playback. Local files may lack the HTTP referrer
 
 ## Regional cameras
 
-[Mike Collier Weather](https://mikecollierwx.com/skycams/) provides 16 live views via Hazcams in the map, Search Assets and Grid View. Camera sources with fewer than 10 locations share the Other filter. Expand Other to switch individual map providers on or off. The switch beside Other controls the entire group. The browser remembers your choices and whether the list is expanded. This includes six [KSWO](https://www.kswo.com/weather/cams/) and eight [KJRH](https://www.kjrh.com/weather/weather-cams) stills at approximate locations. Use Refresh image to request the latest available image. The displayed load time is local to Oklahoma and does not establish when the station captured the image. Stills are excluded from Grid View.
+[Mike Collier Weather](https://mikecollierwx.com/skycams/) provides 16 live views via Hazcams in the map, Search Assets and Grid View. Camera sources with fewer than 10 locations share the Other filter. Expand Other to switch individual map providers on or off. The switch beside Other controls the entire group. The browser remembers your choices and whether the list is expanded. This includes six [KSWO](https://www.kswo.com/weather/cams/) and eight [KJRH](https://www.kjrh.com/weather/weather-cams) stills at approximate locations. Use Refresh image to request the latest available image. The displayed load time is local to Oklahoma and does not establish when the station captured the image. Grid View labels stills as Static.
 
 ## Radio
 
