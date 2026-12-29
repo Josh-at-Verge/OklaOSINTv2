@@ -457,6 +457,15 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 .tileLegend{position:absolute;bottom:5px;left:5px;max-width:75%;font:11px/15px system-ui;color:white;padding:4px 6px;background:#08131ee6;border-radius:4px;pointer-events:none}
 .tileLegend>div{height:4px;margin-top:3px}
 .radarStamp,.tileLegend{z-index:2;pointer-events:none}
+
+.feed .stationGrid{box-sizing:border-box;flex:1;min-height:0;min-width:0;display:grid;grid-template-rows:minmax(0,1fr) var(--sf,22px);padding:var(--sg,5px);overflow:hidden}
+.feed .stationGrid dl{margin:0;gap:var(--sg);min-height:0}
+.feed .stationGrid dl div{min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:0 var(--sg);border-radius:5px}
+.feed .stationGrid :is(dt,dd,p){line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+.feed .stationGrid dd{font-variant-numeric:tabular-nums}
+.feed .stationGrid p{align-self:end;font-size:clamp(10px,calc(var(--sf,22px)*.55),16px)}
+.feed .stationGrid>button{grid-row:1;align-self:center}
+.feed .stationGrid>p:only-of-type:first-child{grid-row:2}
 </style><aside id="rail">
 <header><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><circle cx="16" cy="16" r="8"/><path d="M16 16L26 6M2 16h4m20 0h4M16 2v4m0 20v4"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg><h1>Okla<span>OSINT</span> <small>v2</small></h1><button id="fold" aria-label="Hide sources" title="Hide sources">‹</button></header>
 <section id="reference"><div class="row"><h2>Reference point</h2><button class="link push" id="locate">Use location</button></div>
@@ -608,7 +617,7 @@ return r.json()
 }
 const showNum=(v,s='',d=0)=>Number.isFinite(v)?v.toFixed(d)+s:'—';
 async function readMeso(id){
-const q=new URLSearchParams({stid:id.toLowerCase(),'variables[edu.ou.mesonet.standard]':'tdew(fahr),relh(prct),tair(fahr),tapp(fahr),palt(inhg),srad(wpsm),wmax(mph)','variables[api.latest.interval.rain]':'rain_24h(inch)','variables[calculated]':'wind_dir_speed,wind_gusts,sunrise,sunset'});
+const q=new URLSearchParams({stid:id.toLowerCase(),'variables[edu.ou.mesonet.standard]':'tdew(fahr),relh(prct),tair(fahr),tapp(fahr),palt(inhg),srad(wpsm),wmax(mph),pres(mbar),wdir(degr)','variables[api.latest.interval.rain]':'rain_01h(inch),rain_06h(inch),rain_12h(inch),rain_24h(inch)','variables[calculated]':'wind_dir_speed,wind_gusts,sunrise,sunset'});
 const {time,data:d}=await wxJson('https://api.mesonet.org/v2/products/weather/current-conditions?'+q);
 if(!Number.isFinite(d.tair))throw Error();
 const wind=d.wind_dir_speed||'';
@@ -1804,17 +1813,74 @@ function reorderable(card,head,a){
 window.addEventListener('blur',()=>stopTileDrag());
 
 new ResizeObserver(gridSizing).observe(cells);
+// Reflow existing readings when the tile changes size. Popups keep their compact layout.
+const stationSizes=new ResizeObserver(changes=>{
+ for(const {target} of changes)if(target.isConnected&&target.reading)fitStation(target)
+});
+function stationFields(o){
+ const d=o.raw,clock=t=>t&&Number.isFinite(Date.parse(t))?new Date(t).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'}):'—';
+ return [
+  ['Temperature',showNum(o.temp,'°F')],['Wind',o.wind],['Feels like',showNum(o.feels,'°F')],
+  ['Humidity',showNum(o.humidity,'%')],['Dew point',showNum(o.dew,'°F')],o.extra,
+  ['Peak wind',showNum(d['wmax|mph']??d.wmax,' mph')],['1-hour rain',showNum(d.rain_01h,' in',2)],
+  ['Station pressure',showNum(d.pres,' mb',1)],['Solar radiation',showNum(d.srad,' W/m²')],
+  ['Sunrise',clock(d.sunrise)],['Sunset',clock(d.sunset)],
+  ['6-hour rain',showNum(d.rain_06h,' in',2)],['12-hour rain',showNum(d.rain_12h,' in',2)],
+  ['Altimeter',showNum(d.palt,' inHg',2)],['Wind bearing',showNum(d['wdir|degr']??d.wdir,'°')]
+ ].filter(([,value])=>value&&value!=='—')
+}
+function fitStation(box){
+ const {fields,time}=box.reading,w=box.clientWidth,h=box.clientHeight;
+ if(!w||!h)return;
+ const gap=Math.max(3,Math.min(10,Math.floor(Math.min(w,h)/36)));
+ const footer=Math.max(17,Math.min(30,Math.round(h*.07)));
+ const width=w-2*gap,height=h-2*gap-footer;
+ const scale=Math.max(1,Math.min(1.65,Math.sqrt(width*height/170000)));
+ const maxCols=Math.max(1,Math.min(8,Math.floor((width+gap)/(101*scale+gap))));
+ const maxRows=Math.max(1,Math.floor((height+gap)/(43*scale+gap)));
+ let best=null;
+ for(let c=1;c<=maxCols;c++)for(let r=1;r<=Math.min(maxRows,fields.length);r++){
+  const count=Math.min(c*r,fields.length);
+  if(Math.ceil(count/c)!==r||count<c)continue;
+  const cw=(width+gap)/c-gap,ch=(height+gap)/r-gap;
+  const score=count-0.8*(r*c-count)-Math.abs(Math.log(cw/ch/2.25));
+  if(!best||score>best.score)best={score,c,r,count,cw,ch}
+ }
+ const {c,r,count,cw,ch}=best;
+ const dl=node('dl'),stamp=node('p','Observed '+date(time));
+ stamp.title=stamp.textContent;stamp.style.fontSize=Math.min(16,footer*.55,width/17)+'px';box.style.setProperty('--sg',gap+'px');
+ box.style.setProperty('--sf',footer+'px');
+ dl.style.gridTemplateColumns='repeat('+c+',minmax(0,1fr))';
+ dl.style.gridTemplateRows='repeat('+r+',minmax(0,1fr))';
+ fields.slice(0,count).forEach(([name,value],i)=>{
+  const cell=node('div'),label=node('dt',name),reading=node('dd',value);
+  if(i===count-1&&count<c*r)cell.style.gridColumn='span '+(c*r-count+1);
+  cell.title=name+' · '+value;cell.append(label,reading);dl.append(cell)
+ });
+ box.replaceChildren(dl,stamp);
+ const labelSize=Math.max(10,Math.min(24,ch*.25,cw*.105));
+ const valueSize=Math.max(13,Math.min(84,ch*.43,cw*.21));
+ const labels=[...dl.querySelectorAll('dt')],values=[...dl.querySelectorAll('dd')];
+ for(const [elements,size] of [[labels,labelSize],[values,valueSize]]){
+  for(const e of elements)e.style.fontSize=size+'px';
+  const fit=elements.map(e=>Math.min(1,e.clientWidth/e.scrollWidth));
+  elements.forEach((e,i)=>{if(fit[i]<1)e.style.fontSize=Math.floor(size*fit[i]*.98)+'px'})
+ }
+}
 function stationTile(item,box){
  const x=item.x;const token=box.req=(box.req||0)+1;
  if(!box.children.length)box.textContent='Loading observations…';
  readMeso(x.code).then(o=>{
  if(!box.isConnected||box.req!==token)return;
+ if(box.classList.contains('stationGrid')){
+  box.reading={fields:stationFields(o),time:o.time};stationSizes.observe(box);fitStation(box);return
+ }
  const dl=node('dl');
  for(const [k,v] of [['Temperature',showNum(o.temp,'°F')],['Feels like',showNum(o.feels,'°F')],['Wind',o.wind],['Humidity',showNum(o.humidity,'%')],['Dew point',showNum(o.dew,'°F')],o.extra]){
  const d=node('div');d.append(node('dt',k),node('dd',v));dl.append(d)
  }
  box.replaceChildren(dl,node('p','Observed '+date(o.time)))
- }).catch(()=>{if(box.req===token){const retry=node('button','Retry');retry.onclick=()=>stationTile(item,box);box.replaceChildren(node('p','Station unavailable'),retry)}})
+ }).catch(()=>{if(box.req===token){box.reading=null;const retry=node('button','Retry');retry.onclick=()=>stationTile(item,box);box.replaceChildren(node('p','Station unavailable'),retry)}})
 }
 const requestedFeed=byKey.get(new URLSearchParams(location.search).get('player')),standaloneFeed=requestedFeed?.x.code||requestedFeed?.x.radar?null:requestedFeed;
 function modeButton(label,path,action){
@@ -2031,7 +2097,7 @@ function makeTile(a){
  }
  if(!x.code&&!x.image&&!x.radar)head.append(feedTools(a,card));
  if(x.video||tvStations[x.kind]){const src=node('a','↗');src.href=x.video?x.url:layers[x.kind][3];src.target='_blank';src.rel='noopener';src.title='Open '+x.name+(x.kind==='MCWX'?' on MCWX':' on YouTube');src.setAttribute('aria-label',src.title);head.append(src)} head.append(gridButton('Refresh '+x.name+' '+(dir||''),'↻',refresh));if(!standaloneFeed)head.append(gridButton('Remove '+x.name+' '+(dir||''),'×',()=>{slotOrder.splice(gridItems.indexOf(a),1);gridItems=gridItems.filter(i=>i!==a);saveGrid();renderGrid()}));
- box.className=x.code?'obs':'screen';card.append(head,box);cells.append(card);card.refresh=refresh;card.asset=a;refresh();syncFeedTools()
+ box.className=x.code?'obs stationGrid':'screen';card.append(head,box);cells.append(card);card.refresh=refresh;card.asset=a;refresh();syncFeedTools()
 }
 let previewTimer,previewPanel,previewChoice;
 function clearPreview(){
