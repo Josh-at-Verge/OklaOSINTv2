@@ -29,6 +29,30 @@ def live_ids(html):
             yield video
 
 
+FIXED = {
+    "YTELK": "pXPVFYzxe3s", "YTSE": "uYSHeOIj9zM",
+    "YTWOOD": "bBhZoLZBmNs", "YTLAW": "n7uM73bpS3E",
+    "YTBIRD": "gvJUnZHGNzs", "YT9": "44nvRDCFob0",
+    "YT6": "fRqYSbxV5YQ", "YT2": "h2VDPvmtgXI",
+}
+
+
+def fixed_status(video):
+    req = Request(f"https://www.youtube.com/watch?v={video}&hl=en",
+                  headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US"})
+    with urlopen(req, timeout=12) as response:
+        html = response.read().decode()
+    player, _ = json.JSONDecoder().raw_decode(html.split("var ytInitialPlayerResponse = ", 1)[1])
+    if player["videoDetails"]["videoId"] != video:
+        raise ValueError("Unexpected video")
+    details = player["microformat"]["playerMicroformatRenderer"]["liveBroadcastDetails"]
+    if details.get("isLiveNow") is True:
+        return video
+    if details.get("isLiveNow") is False or details.get("endTimestamp"):
+        return None
+    raise ValueError("Missing live status")
+
+
 def main():
     path = Path("youtube-live.json")
     old = json.loads(path.read_text()) if path.exists() else {}
@@ -42,6 +66,12 @@ def main():
                 video = next(live_ids(response.read().decode()), None)
             results[key] = video
             print(key, video or "Offline")
+        except Exception as err:
+            print(key, "Check failed:", type(err).__name__)
+    for key, video in FIXED.items():
+        try:
+            results[key] = fixed_status(video)
+            print(key, results[key] or "Offline")
         except Exception as err:
             print(key, "Check failed:", type(err).__name__)
     if not results:
