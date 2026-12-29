@@ -24,13 +24,13 @@ YouTube Live also features Visit Elk City’s [downtown](https://www.youtube.com
 
 ## Grid View
 
-Hover over an entry in Add Asset to preview it. Drag it to an empty slot to add it or onto an occupied tile to replace that feed. If the asset is already displayed, the two tiles swap. On touchscreens, drag using the handle.
+In Grid View, use Search Assets in the shared Sources sidebar. Hover over a camera or station to preview it. Click to add it, or drag a specific camera direction directly from the results. Drag it to an empty slot to add it or onto an occupied tile to replace that feed. If the asset is already displayed, the two tiles swap. On touchscreens, drag using the handle.
 
 Select Auto or a DVR preset. For 3840 × 1080 try 40 · Adaptive (10 columns by 4 rows). For 4K try 64 · Adaptive (8 by 8). Larger grids use compact headers. The 64-asset limit covers saved positions. Simultaneous playback depends on your device, connection and stream providers. Selecting a Nearest count larger than the current preset switches to Auto. Choose a split, a uniform grid or a layout with one or two featured feeds. Extra feeds continue below the first screen. Narrow windows temporarily use Auto. The browser remembers your preset.
 
 Drag a tile by its header or dotted handle onto another tile to swap their positions. Use Escape to cancel a drag, or focus the handle and press an arrow key to move by one position. My grid saves the order in your browser. Direction grids remain temporary. In Auto, rows rebalance as you resize, open the picker or change the tile count. Small screens scroll vertically when necessary.
 
-Choose the grid icon before Local to open My grid. The first visit shows four nearby cameras. Add cameras, individual ODOT directions and Oklahoma Mesonet stations from the picker or asset details. Up to 64 tiles are saved in this browser. The Nearest menu replaces the layout with cameras closest to your reference point.
+Choose the grid icon before Local to open My grid. The first visit shows four nearby cameras. Add cameras, individual ODOT directions and Oklahoma Mesonet stations from Search Assets or asset details. Up to 64 tiles are saved in this browser. The Nearest menu replaces the layout with cameras closest to your reference point.
 
 Selecting an ODOT site with multiple directions opens a temporary grid. Use + on a direction to save it to My grid. Fill browser hides the picker and Full screen uses browser fullscreen. Choose Map to return and stop the grid streams.
 
@@ -83,7 +83,7 @@ Pin an occasional broadcaster to Grid View or keep its map card open. The player
 
 ### Feed viewing controls
 
-Use the grid icon beside any YouTube station to add it to My grid, even when the station is offline. The same stations appear in the YouTube Live picker in Grid View. Each embedded map and grid player has three viewing controls.
+Use the grid icon beside any YouTube station to add it to My grid, even when the station is offline. The same stations appear in the Search Assets results in Grid View. Each embedded map and grid player has three viewing controls.
 
 - Open in Borderless Window requests a separate minimal browser window for one feed. The browser may retain its toolbar or require pop-up permission.
 - Full Window fills the current browser tab. Select Restore view to return.
