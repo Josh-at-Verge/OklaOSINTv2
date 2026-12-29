@@ -70,3 +70,13 @@ Use longitude and latitude coordinates. Point, line, polygon, multipart and KML 
 Select a station in YouTube Live or Search Assets to open its player. Map markers are approximate. Grid View includes [KWTV News 9](https://www.youtube.com/watch?v=44nvRDCFob0), [KOTV News On 6](https://www.youtube.com/watch?v=fRqYSbxV5YQ) and [KJRH 2 News](https://www.youtube.com/watch?v=h2VDPvmtgXI). [KOCO 5](https://www.youtube.com/@KOCO/streams), [KFOR](https://www.youtube.com/@kfor4news/streams), [KOKH](https://www.youtube.com/@foxokc/streams) and [KSWO](https://www.youtube.com/@kswotv7news/streams) support automatic detection. The 24/7 label describes station programming. Stream addresses may change. Use the station link for new broadcasts. Playback starts muted and may include ads.
 
 Pin an occasional broadcaster to Grid View or keep its map card open. The player loads automatically when a broadcast is detected and returns to standby afterward. The [scheduled check](.github/workflows/youtube-live.yml) reads public YouTube Live tabs every five minutes when GitHub Actions runs on time. The visible page polls the resulting status every minute. Delays can cause short broadcasts to be missed. Unknown indicates stale or unavailable status. Channel links remain available if YouTube restricts embedding. No YouTube API key is required.
+
+### Feed viewing controls
+
+Use the grid icon beside any YouTube station to add it to My grid, even when the station is offline. The same stations appear in the YouTube Live picker in Grid View. Each embedded map and grid player has three viewing controls.
+
+- Open in Borderless Window requests a separate minimal browser window for one feed. The browser may retain its toolbar or require pop-up permission.
+- Full Window fills the current browser tab. Select Restore view to return.
+- Full Screen uses browser fullscreen where supported. Press Escape to exit.
+
+External scanner links and static snapshots do not have embedded video controls.
