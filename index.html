@@ -380,14 +380,27 @@ dt,#view p,#error{color:var(--dim);font-size:13px}dd{margin:0;font-size:19px;fon
 #wall #cells.dense .feed>.row strong,#wall #cells.dense .feed>.row .dir{font-size:clamp(12px,.38vw,16px);min-width:0}
 #wall #cells.dense .feed>.row button,#wall #cells.dense .feed>.row a{font-size:16px;line-height:22px;padding:0 2px}
 #wall #cells.dense .feed>.row .dir{padding:1px 3px}
+
+#rail{overflow:hidden;min-height:0}
+#rail #railBody{display:flex;flex-direction:column;min-height:0;flex:1;overflow:auto;scrollbar-width:thin}
+#railBody>section{flex:none}
+#railBody.searchActive #layers{max-height:clamp(76px,18dvh,220px);overflow:auto;scrollbar-width:thin}
+#rail #railBody #list{max-height:none;min-height:115px;flex:1;overflow:auto}
+#rail footer{display:flex;align-items:center;flex:none;background:var(--bg)}
+#rail .gridMatch{display:flex;align-items:center}
+#rail .gridMatch button:first-child{flex:1;min-width:0}
+#rail .gridMatch button:last-child{width:auto;color:var(--mint);padding:10px}
+#wall #bar{flex-wrap:wrap}
+@media(max-width:850px){#wall #rail{position:absolute;inset:0 auto 0 0;z-index:5;width:min(355px,95vw);box-shadow:0 0 0 100vw #0008}}
+@media(max-height:600px){#railBody.searchActive #layers{max-height:65px}#rail #railBody section{padding:5px 12px}}
 </style><aside id="rail">
 <header><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><circle cx="16" cy="16" r="8"/><path d="M16 16L26 6M2 16h4m20 0h4M16 2v4m0 20v4"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg><h1>Okla<span>OSINT</span> <small>v2</small></h1><button id="fold" aria-label="Hide sources" title="Hide sources">‹</button></header>
-<section><div class="row"><h2>Reference point</h2><button class="link push" id="locate">Use location</button></div>
+<div id="railBody"><section><div class="row"><h2>Reference point</h2><button class="link push" id="locate">Use location</button></div>
 <form class="row" id="location"><input id="zip" aria-label="Oklahoma ZIP code" pattern="[0-9]{5}" inputmode="numeric" maxlength="5" required><button>Go</button><span id="place"></span></form><small id="msg" role="status"></small></section>
 <section><div class="row"><h2>Search Assets</h2><small class="push" id="count" aria-live="polite"></small></div><input type="search" id="find" placeholder="Search all assets and layers…" aria-label="Search Assets" aria-controls="list"></section>
 <div id="list" hidden></div>
 <section><div class="row"><h2>Data sources</h2><button id="all" title="Live cameras, stations and radar" class="link push">All</button><button id="none" class="link">None</button></div><div id="layers"></div></section>
-<footer>Oklahoma <time id="clock" class="push"></time></footer>
+</div><footer>Oklahoma <time id="clock" class="push"></time></footer>
 </aside>
 <main><div id="map" aria-label="Oklahoma source map"></div>
 <div class="tools"><button id="open" hidden>☰ Sources</button><div class="row">
@@ -400,7 +413,7 @@ dt,#view p,#error{color:var(--dim);font-size:13px}dd{margin:0;font-size:19px;fon
 <select id="gridType" aria-label="Asset type"><option value="">All assets</option><option value="ODOT">Oklahoma Traffic</option><option value="KFOR">KFOR cameras</option><option value="KWTV">News 9 / News On 6</option><option value="OSU">OSU Smile Cams</option><option value="OMRA">OMRA Railcams</option><option value="BELLE">Belle Starr Marina</option><option value="TV">YouTube Live</option><option value="MCWX">MCWX Skycams</option><option value="OTHER">Other</option><option value="MESO">OK Mesonet</option></select>
 <p id="libHint"></p><div id="options"></div></div>
 <div id="workspace"><div id="bar">
-<button id="toMap" title="Back to map">← Map</button><h2 id="gridTitle">My grid</h2><small id="nFeeds"></small>
+<button id="toMap" title="Back to map">← Map</button><button id="gridSources" aria-controls="rail" aria-expanded="false">☰ Sources</button><h2 id="gridTitle">My grid</h2><small id="nFeeds"></small>
 <button id="myWall">My grid</button>
 <select id="nearest" aria-label="Load nearest cameras" title="Replace grid with nearest cameras"><option value="">Nearest…</option></select>
 <button id="pick" aria-label="Add assets" title="Add cameras and Mesonet stations">+ Add</button>
@@ -606,13 +619,14 @@ function icon(kind){const b=node('span');b.className='badge';b.style.setProperty
 function time(){el('clock').textContent=new Date().toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}
 time();setInterval(time,15000);
 function fold(yes){el('rail').hidden=yes;el('open').hidden=!yes;requestAnimationFrame(()=>map?.resize())}
-el('fold').onclick=()=>fold(true);el('open').onclick=()=>fold(false);fold(mobile.matches);
+el('fold').onclick=()=>el('wall').contains(el('rail'))?hideSources():fold(true);el('open').onclick=()=>fold(false);fold(mobile.matches);
 mobile.onchange=()=>fold(mobile.matches);
 function closeView(){restoreFeed(el('detail'));revision++;active=null;el('detail').hidden=true;el('view').replaceChildren();draw()}
 el('close').onclick=closeView;
-window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(previewPanel){clearPreview();return}if(tileDrag){stopTileDrag();return}const wide=document.querySelector('.feedWide');if(wide){restoreFeed(wide);return}if(standaloneFeed||document.fullscreenElement)return;if(!wall.hidden){if(compactGrid.matches&&!library.hidden)libraryView(false);else exitWall()}else closeView()}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(previewPanel){clearPreview();return}if(tileDrag){stopTileDrag();return}const wide=document.querySelector('.feedWide');if(wide){restoreFeed(wide);return}if(standaloneFeed||document.fullscreenElement)return;if(!wall.hidden){if(wall.contains(el('rail')))hideSources();else if(compactGrid.matches&&!library.hidden)libraryView(false);else exitWall()}else closeView()}});
 function show(x,center=true){
  if(x.kind==='ODOT'&&roads[x.id-baseCount][2].length>1){openWall(x);return}
+ if(center&&!el('wall').hidden)exitWall();
  const rev=++revision;active=x;
  if(mobile.matches)fold(true);
  const [label,color,,url]=layers[x.kind],box=el('view');
@@ -812,6 +826,7 @@ function reveal(control){
  control.scrollIntoView({block:'nearest'});control.focus({preventScroll:true})
 }
 function openFeature(o,f){
+ if(!el("wall").hidden)exitWall();
  finishSearch();activate(o.id);
  const g=f.geometry,b=new maplibregl.LngLatBounds();
  function extend(c){if(typeof c[0]==='number')b.extend([c[0],c[1]]);else c.forEach(extend)}
@@ -830,16 +845,22 @@ function filter(){
 }
 function directoryList(){
  const list=el('list'),q=query(),scroll=list.scrollTop,focused=document.activeElement;
+ const body=el('railBody'),sources=el('layers').parentElement;
+ if(body.classList.contains('searchActive')!==!!q){
+  body.classList.toggle('searchActive',!!q);
+  if(q)body.insertBefore(sources,el('find').closest('section'));else body.append(sources);
+  body.scrollTop=0
+ }
  list.hidden=!q;if(!q){list.replaceChildren();el('count').textContent='';return}
  const words=q.split(' '),matches=[],unknown=[],has=t=>words.every(w=>t.includes(w));
- function push(title,subtitle,terms,action,color,weight=0,dist=0){
+ function push(title,subtitle,terms,action,color,weight=0,dist=0,asset=null){
  const t=normalize(title);if(!has(t+' '+terms))return;
  const score=(t===q?0:t.startsWith(q)?1:has(t)?2:3)+weight;
- matches.push({title,subtitle,action,color,score,dist})
+ matches.push({title,subtitle,action,color,score,dist,asset})
  }
  for(const x of entries){
  const [label,color]=layers[x.kind];
- push(x.name,(x.tvState?'YouTube · '+x.tvState:label)+' · '+x.distance.toFixed(1)+' mi',normalize(x.kind+' '+label+' '+aliases[x.kind]),()=>{finishSearch();activate(x.kind);show(x)},color,x.kind==="BELLE"?-2:0,x.distance)
+ push(x.name,(x.tvState?'YouTube · '+x.tvState:label)+' · '+x.distance.toFixed(1)+' mi',normalize(x.kind+' '+label+' '+aliases[x.kind]),()=>{finishSearch();activate(x.kind);show(x)},color,x.kind==="BELLE"?-2:0,x.distance,x)
  }
  for(const [id,[label,color]] of Object.entries(layers)){
  if(category(id)!==id)continue;
@@ -873,7 +894,21 @@ function directoryList(){
  const b=node('button'),dot=node('span'),desc=node('span',r.title);
  dot.className='layerdot';dot.style.setProperty('--c',r.color);desc.append(node('small',r.subtitle));b.append(dot,desc);b.onclick=r.action;
  if(list.contains(focused)&&focused?.textContent===b.textContent)restore=b;
- frag.append(b)
+ if(!el('wall').hidden&&r.asset&&!r.asset.image){
+  const row=node('div'),add=node('button','+ Grid');
+  row.className='gridMatch';add.title='Add '+r.title+' to My grid';add.setAttribute('aria-label',add.title);
+  add.onclick=()=>{
+   const options=choices.filter(a=>a.x===r.asset);
+   if(!options.length)return;
+   if(site)openWall();
+   if(options.length>1){libraryView(true);el('gridType').value='ODOT';el('gridQuery').value=r.title;optionsList();return}
+   const a=options[0];
+   if(!gridItems.includes(a))dropAsset(a,cells.querySelector('.vacant')||cells);
+   const card=[...cells.children].find(c=>c.asset===a);
+   if(card){card.scrollIntoView({block:'nearest'});if(compactGrid.matches)hideSources()}
+  };
+  row.append(b,add);frag.append(row)
+ }else frag.append(b)
  }
  el('count').textContent=matches.length+(matches.length===1?' result':' results')+(searching?' · Searching…':'');
  if(matches.length>pageSize){const more=node('button','Show more results');more.onclick=()=>{pageSize+=50;directoryList()};frag.append(more)}
@@ -888,7 +923,7 @@ function locate(p,zip){
  origin=p;el('zip').value=zip;el('place').textContent=p[2];el('msg').textContent='';
  for(const x of entries)x.distance=miles(origin,x.point);
  if(map){pin?.remove();const h=node('div');h.className='home';h.title=p[2];pin=new maplibregl.Marker({element:h}).setLngLat(ll(p)).addTo(map)}
- filter();if(active)show(active,false)
+ filter();if(!el('wall').hidden)optionsList();if(active)show(active,false)
 }
 el('location').onsubmit=e=>{
  e.preventDefault();const z=el('zip').value,p=zips[z];
@@ -1458,7 +1493,24 @@ function saveGrid(){
  if(!site){pref.wallKeys=gridItems.map(a=>a.key);pref.gridSlots=slotOrder.slice();save()}
 }
 function gridMessage(t){el('wallStatus').hidden=!t;el('wallStatus').textContent=t}
+let mapRailHidden=false;
+function hideSources(){
+ const rail=el('rail');if(!wall.contains(rail))return;
+ document.body.insertBefore(rail,document.querySelector('main'));
+ rail.hidden=mapRailHidden;rail.inert=!wall.hidden;
+ el('gridSources').setAttribute('aria-expanded','false');
+ if(!wall.hidden)el('gridSources').focus()
+}
+el('gridSources').onclick=()=>{
+ const rail=el('rail');
+ if(wall.contains(rail)){hideSources();return}
+ libraryView(false);mapRailHidden=rail.hidden;wall.prepend(rail);rail.hidden=false;rail.inert=false;
+ el('gridSources').setAttribute('aria-expanded','true');
+ if(query())directoryList();
+ el('find').focus({preventScroll:true})
+};
 function libraryView(open){
+ hideSources();
  clearPreview();
  library.hidden=!open;filled=!open;
  el('fillGrid').setAttribute('aria-pressed',String(filled));el('fillGrid').title=filled?'Restore asset picker':'Fill browser';
@@ -1848,7 +1900,7 @@ function exitWall(){
  stopTileDrag();
  if(wall.hidden)return;
  if(ownsScreen&&document.fullscreenElement===wall)document.exitFullscreen().catch(()=>{});
- ownsScreen=false;wall.hidden=true;cells.replaceChildren();el('options').replaceChildren();gridItems=[];site=null;
+ ownsScreen=false;wall.hidden=true;hideSources();if(query())directoryList();cells.replaceChildren();el('options').replaceChildren();gridItems=[];site=null;
  el('rail').inert=false;document.querySelector('main').inert=false;map?.resize();draw();
  (previousFocus?.isConnected?previousFocus:el('gridOpen')).focus({preventScroll:true})
 }
@@ -1859,7 +1911,7 @@ el('gridOpen').onclick=()=>openWall();el('myWall').onclick=()=>openWall();el('to
 el('pick').onclick=()=>{libraryView(true);el('gridQuery').focus()};
 el('libraryClose').onclick=()=>libraryView(false);
 el('gridQuery').oninput=el('gridType').onchange=()=>{el('options').scrollTop=0;optionsList()};
-el('fillGrid').onclick=()=>libraryView(filled);
+el('fillGrid').onclick=()=>libraryView(!wall.contains(el('rail'))&&filled);
 el('fullGrid').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else{libraryView(false);await wall.requestFullscreen();ownsScreen=true}}
  catch{gridMessage('Full screen is unavailable in this browser. Use Fill browser instead.')}
