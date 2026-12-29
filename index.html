@@ -1600,39 +1600,56 @@ el('gridSources').onclick=()=>{
  showSources();if(!el('find').hidden)el('find').focus({preventScroll:true})
 };
 const gridPreset=el('gridPreset');
-// Each preset uses square spans so the featured players keep the small tiles' aspect ratio.
-const GRID_LIMIT=64;
+const GRID_LIMIT=36;
+// Featured squares are listed first, followed by the remaining single tiles in reading order.
 const layouts={
  auto:['Auto · Fit all'],
  split:['2 · Side by side',2,1],
- quad:['4 · 2 × 2',2,2],
- six:['6 · 1 large + 5',3,3,2],
- eight:['8 · 1 large + 7',4,4,3],
+ quad:['4 · Quad',2,2],
  nine:['9 · 3 × 3',3,3],
- dual:['10 · 2 large + 8',4,4,2,2],
- thirteen:['13 · 1 large + 12',4,4,2],
  sixteen:['16 · 4 × 4',4,4],
- twenty:['20 · Adaptive',5,4],twentyfour:['24 · Adaptive',6,4],thirtytwo:['32 · Adaptive',8,4],thirtysix:['36 · Adaptive',6,6],forty:['40 · Adaptive',8,5],fortyeight:['48 · Adaptive',8,6],sixtyfour:['64 · Adaptive',8,8]
+ thirtysix:['36 · Video wall',6,6],
+ six:['6 · Corner focus',3,3,[0,0,2]],
+ stage:['7 · Center stage',5,3,[0,1,3]],
+ eight:['8 · Large + L strip',4,4,[0,0,3]],
+ dual:['10 · Twin focus',4,4,[0,0,2],[0,2,2]],
+ thirteen:['13 · Center ring',4,4,[1,1,2]],
+ surround:['17 · Spotlight',5,5,[1,1,3]],
+ pair:['18 · Twin center',6,4,[1,1,2],[1,3,2]],
+ command:['24 · Quad center',6,6,[1,1,2],[1,3,2],[3,1,2],[3,3,2]]
 };
-for(const [id,[name]] of Object.entries(layouts))gridPreset.add(new Option(name,id));
+const panorama={
+ dual:[8,2,[0,2,2],[0,4,2]],
+ command:[9,4,[0,2,2],[0,5,2],[2,2,2],[2,5,2]],
+ thirtysix:[9,4]
+};
+if(Array.isArray(pref.wallKeys)&&pref.wallKeys.length>GRID_LIMIT){
+ pref.previousLargeGrid={keys:pref.wallKeys,slots:pref.gridSlots,preset:pref.gridPreset};
+ pref.wallKeys=pref.wallKeys.slice(0,GRID_LIMIT);pref.gridSlots=[];pref.gridPreset='auto';save()
+}
+if(!Object.hasOwn(layouts,pref.gridPreset))pref.gridSlots=[];
+gridPreset.add(new Option(layouts.auto[0],'auto'));
+for(const [label,featured] of [['Equal tiles',false],['Featured feeds',true]]){
+ const group=node('optgroup');group.label=label;
+ for(const [id,layout] of Object.entries(layouts))if(id!=='auto'&&(layout.length>3)===featured)group.append(new Option(layout[0],id));
+ gridPreset.append(group)
+}
 gridPreset.value=Object.hasOwn(layouts,pref.gridPreset)?pref.gridPreset:'auto';
 gridPreset.onchange=()=>{
  stopTileDrag();slotOrder=[];pref.gridSlots=[];pref.gridPreset=gridPreset.value;save();cells.scrollTop=0;gridSizing()
 };
-function presetSlots(cols,rows,spans){
- const taken=new Set(),slots=[];
- for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-  if(taken.has(row*cols+col))continue;
-  const size=spans[slots.length]||1;
-  slots.push([row,col,size]);
+function presetSlots(cols,rows,featured){
+ const taken=new Set(),slots=featured.slice();
+ for(const [row,col,size] of featured){
   for(let y=row;y<row+size;y++)for(let x=col;x<col+size;x++)taken.add(y*cols+x)
+ }
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+  if(!taken.has(row*cols+col))slots.push([row,col,1])
  }
  return slots
 }
 function presetGrid(w,h,gap){
  const mode=gridPreset.value;
- // Pack featured squares into the same number of slots on panoramic screens.
- const panorama={dual:[8,2,2,2],twenty:[8,4,2,2,2,2],twentyfour:[8,3],thirtytwo:[8,4],thirtysix:[9,4],forty:[10,4],fortyeight:[12,4],sixtyfour:[14,5,2,2]};
  const [cols,rows,...spans]=(w/h>2.65&&panorama[mode])||layouts[mode].slice(1);
  if(cols)cells.querySelector('.empty')?.remove();
  for(const empty of cells.querySelectorAll('.vacant,.dropEmpty'))empty.remove();
@@ -1647,7 +1664,7 @@ function presetGrid(w,h,gap){
  cells.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
  cells.style.gridTemplateRows='repeat('+rows*pages+', '+tileHeight+'px)';
  if(pages>1||tileHeight*rows+gap*(rows-1)>h+1){hint.textContent='Scroll for more ↓';hint.hidden=false}
- for(let i=0;i<pages*slots.length;i++){
+ for(let i=0;i<Math.min(GRID_LIMIT,pages*slots.length);i++){
   const [row,col,size]=slots[i%slots.length],top=row+rows*Math.floor(i/slots.length);
   let card=cards.get(gridItems[slotOrder.indexOf(i)]);
   if(!card){
@@ -2018,7 +2035,7 @@ function dropAsset(a,target){
   if(gridItems.length>=GRID_LIMIT){gridMessage('Grid full. Drop on a tile to replace it.');return}
   syncSlots();
   const slot=Number(target.dataset.position)-1;
-  if(Number.isInteger(slot)&&slot>=0&&!slotOrder.includes(slot)){
+  if(Number.isInteger(slot)&&slot<GRID_LIMIT&&slot>=0&&!slotOrder.includes(slot)){
    const at=slotOrder.findIndex(n=>n>slot),index=at===-1?gridItems.length:at;
    slotOrder.splice(index,0,slot);gridItems.splice(index,0,a)
   }else gridItems.push(a)
@@ -2053,7 +2070,8 @@ function pinButton(x){
 function openWall(x=null){
  const showRail=!sharedRail.hidden; if(wall.hidden){previousFocus=document.activeElement;closeView();el('rail').inert=true;document.querySelector('main').inert=true}
  site=x;gridItems=site?choices.filter(a=>a.x===site):myGrid();
- slotOrder=site?[]:(pref.gridSlots||[]).filter((v,i,arr)=>Number.isInteger(v)&&v>=0&&v<GRID_LIMIT*2&&arr.indexOf(v)===i);
+ const stored=pref.gridSlots||[];
+ slotOrder=site||stored.some((v,i)=>!Number.isInteger(v)||v<0||v>=GRID_LIMIT||stored.indexOf(v)!==i)?[]:stored.slice();
  syncSlots();
  el('nearest').value='';wall.hidden=false;cells.replaceChildren();showSources();if(!showRail)hideSources();
  renderGrid();el('toMap').focus();syncGridScreen()
@@ -2077,7 +2095,7 @@ el('fullGrid').onclick=async()=>{
  catch{gridMessage('Full screen is unavailable in this browser. Use Fill browser instead.')}
 };
 document.addEventListener('fullscreenchange',()=>{syncGridScreen();gridSizing()});
-for(let n of [1,2,4,6,9,12,16,20,24,32,36,40,48,64])el('nearest').add(new Option('Nearest '+n,n));
+for(let n of [1,2,4,6,7,8,9,10,13,16,17,18,24,36])el('nearest').add(new Option('Nearest '+n,n));
 el('nearest').onchange=e=>{const n=+e.target.value;if(n){gridMessage('');if(gridPreset.value!=='auto'&&n>presetSlots(...layouts[gridPreset.value].slice(1,3),layouts[gridPreset.value].slice(3)).length){pref.gridPreset=gridPreset.value='auto'}cells.scrollTop=0;slotOrder=[];gridItems=closest(n);saveGrid();cells.replaceChildren();renderGrid();e.target.value=''}};
 compactGrid.addEventListener('change',()=>{if(!wall.hidden&&!standaloneFeed)gridSizing()});
 for(const [kind,delay] of [['KWTV',275000],['MESO',300000]])setInterval(()=>{
