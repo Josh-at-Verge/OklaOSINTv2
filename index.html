@@ -248,7 +248,8 @@ dt,#view p,#error{color:var(--dim);font-size:13px}dd{margin:0;font-size:19px;fon
 <body>
 <style>#rail{overflow:auto;scrollbar-width:thin}#rail>*{flex:none}#rail header{padding:12px 16px}h1 small{color:var(--dim);font-size:13px;letter-spacing:0}#rail section{padding:11px 15px}#list{overflow:visible}#rail #list{max-height:32dvh;min-height:0;overflow:auto;border-bottom:1px solid var(--line)}.assetGroup .maplibregl-popup-content{background:var(--bg);padding:22px 8px 8px;max-height:40dvh;overflow:auto}.assetGroup button:not(.maplibregl-popup-close-button){display:block;width:100%;text-align:left}#rail footer{margin-top:auto}#rail details{border-top:1px solid var(--line);padding:4px 0}#rail details:first-child{border:0}summary{cursor:pointer;padding:6px 0;font-weight:650;list-style:none;color:#dbe8ef}summary:before{content:'›';display:inline-block;width:17px;color:var(--mint)}details[open]>summary:before{transform:rotate(90deg);transform-origin:4px 10px}summary small{float:right;font-size:11px;color:var(--mint);padding:3px 0}#rail label{padding:4px 0;gap:8px;font-size:12px}#rail label small{font-size:10px}#rail .badge{width:25px;height:25px}#rail .layerdot{background:var(--c);width:9px;height:9px;border-radius:50%;margin:0 7px;flex:none}#rail details a{display:block;font-size:12px;padding:5px 2px;text-decoration:none}#rail details a:hover{text-decoration:underline}#rail details .row a{white-space:nowrap}#rail details select,#rail details input[type=password]{width:100%;font-size:12px;margin:4px 0}#rail .hint{font-size:11px;margin:4px 0 7px;color:var(--dim)}#rail .bad{color:#ffbc85}#view .nearcam{display:block;width:100%;text-align:left;margin:5px 0;font-size:13px}#view p{white-space:pre-line;overflow-wrap:anywhere;margin:8px 0 12px}.wxmark{padding:2px 5px;background:#0c1a23e8;border:1px solid var(--c);font-size:12px;font-weight:bold;border-radius:6px;color:white;box-shadow:0 1px 4px #0006;z-index:1}.wxmark i{display:inline-block;font-style:normal;color:var(--mint);margin-right:4px}#wxlegend{position:absolute;left:10px;bottom:39px;z-index:2;pointer-events:none;padding:7px 12px;border-radius:8px;background:#101820e8;font-size:11px;max-width:90%}#wxlegend div{height:5px;margin-top:4px;border-radius:5px}#layers summary:focus-visible{outline:1px solid var(--mint)}#rail details input[type=file]{font-size:11px;width:100%}#rail details input[type=checkbox]{flex-shrink:0}
 .brief{display:block;margin-top:5px;width:100%;text-align:left;font-size:12px}
-</style><style>#gridOpen{color:var(--mint);display:grid;place-items:center}
+</style><style>.watchLink{background:#142334;padding:15px;display:grid;gap:8px;text-align:center;place-content:center;width:100%;height:100%;overflow:auto}.watchLink p{font-size:12px;color:var(--dim)}.watchLink a{font-size:14px;font-weight:600}
+#gridOpen{color:var(--mint);display:grid;place-items:center}
 #wall{position:fixed;inset:0;z-index:25;display:flex;background:#080e14;isolation:isolate}
 #wall button,#wall select{padding:7px 10px;font-weight:600;font-size:13px}
 #wall button:hover,#wall button[aria-pressed=true]{color:var(--mint);border-color:#68e4c470;background:#1b3437}
@@ -287,7 +288,7 @@ dt,#view p,#error{color:var(--dim);font-size:13px}dd{margin:0;font-size:19px;fon
 @media(max-width:390px){.tools button#open{font-size:0}.tools button#open:before{content:'☰';font-size:16px}}
 
 
-#detail footer:has(#refresh[hidden]) #pinAsset{display:none}#detail footer{flex-wrap:wrap}#pinAsset{color:var(--mint)}#wall .feed button:hover{color:var(--mint)}</style><aside id="rail">
+#detail:not(:has(.watchLink)) footer:has(#refresh[hidden]) #pinAsset{display:none}#detail footer{flex-wrap:wrap}#pinAsset{color:var(--mint)}#wall .feed button:hover{color:var(--mint)}</style><aside id="rail">
 <header><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><circle cx="16" cy="16" r="8"/><path d="M16 16L26 6M2 16h4m20 0h4M16 2v4m0 20v4"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg><h1>Okla<span>OSINT</span> <small>v2</small></h1><button id="fold" aria-label="Hide sources" title="Hide sources">‹</button></header>
 <section><div class="row"><h2>Reference point</h2><button class="link push" id="locate">Use location</button></div>
 <form class="row" id="location"><input id="zip" aria-label="Oklahoma ZIP code" pattern="[0-9]{5}" inputmode="numeric" maxlength="5" required><button>Go</button><span id="place"></span></form><small id="msg" role="status"></small></section>
@@ -304,7 +305,7 @@ dt,#view p,#error{color:var(--dim);font-size:13px}dd{margin:0;font-size:19px;fon
 <div id="view"></div><footer><a id="link" target="_blank" rel="noopener">Open source ↗</a><button id="pinAsset">+ Add to grid</button><button id="refresh">Refresh</button></footer></div></main><div id="wall" hidden role="dialog" aria-modal="true" aria-label="Grid View">
 <div id="library"><div class="row"><h2>Add assets</h2><button id="libraryClose" class="push" aria-label="Close asset picker">×</button></div>
 <input id="gridQuery" type="search" placeholder="Search cameras and stations…" aria-label="Search grid assets">
-<select id="gridType" aria-label="Asset type"><option value="">All assets</option><option value="ODOT">Oklahoma Traffic</option><option value="KFOR">KFOR cameras</option><option value="KWTV">News 9 / News On 6</option><option value="MESO">OK Mesonet</option></select>
+<select id="gridType" aria-label="Asset type"><option value="">All assets</option><option value="ODOT">Oklahoma Traffic</option><option value="KFOR">KFOR cameras</option><option value="KWTV">News 9 / News On 6</option><option value="OSU">OSU Smile Cams</option><option value="OMRA">OMRA Railcams</option><option value="BELLE">Belle Starr Marina</option><option value="EARTH">EarthCam · links ↗</option><option value="MESO">OK Mesonet</option></select>
 <p id="libHint"></p><div id="options"></div></div>
 <div id="workspace"><div id="bar">
 <button id="toMap" title="Back to map">← Map</button><h2 id="gridTitle">My grid</h2><small id="nFeeds"></small>
@@ -373,6 +374,12 @@ async function cameraKeys(force=false){
  return checking
 }
 function attachView(frame,select,i,fixedDir){
+ if(i>=data.length){
+ const [kind,name,video]=partners[i-data.length];
+ select.hidden=true;frame.referrerPolicy='strict-origin-when-cross-origin';
+ frame.src='https://www.youtube.com/embed/'+(kind==='BELLE'?'live_stream?channel='+video+'&':video+'?')+'autoplay=1&mute=1&playsinline=1&rel=0';
+ return
+ }
  const road=roads[i-baseCount];
  frame.classList.toggle('news',data[i][2]==='News 9');
  frame.classList.toggle('kfor',data[i][2]==='KFOR');
@@ -443,14 +450,33 @@ return {raw:d,id,time,temp:d.tair,feels:d.tapp,humidity:d.relh,dew:d.tdew,wind:w
 }
 const camera='<rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3"/>';
 const layers={
+ OSU:['OSU Smile Cams','#ff985f',camera,'https://union.okstate.edu/smile'],
+ OMRA:['OMRA Railcams','#f8dd89',camera,'https://www.omratrains.org/railfan-camera'],
+ BELLE:['Belle Starr Marina','#54dcff',camera,'https://www.youtube.com/@bellestarrmarina/live'],
+ EARTH:['EarthCam · links ↗','#a3b6ff',camera,'https://www.earthcam.com/'],
  RADAR:['Weather Radar','#9bde82','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 20 4"/>','https://radar.weather.gov/'],
  KFOR:['KFOR cameras','#66e4c2',camera,'https://kfor.com/kfor-weather-camera-network/'],
  ODOT:['Oklahoma Traffic','#ffb362','<path d="M7 3 3 21M17 3l4 18M12 3v4m0 4v3m0 4v3"/>','https://oktraffic.org/#/map'],
  MESO:['OK Mesonet','#77baff','<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0M12 11v7M17 6h3m-3 4h2"/>','https://www.mesonet.org/'],
  KWTV:['News 9 / News On 6','#c6a6ff',camera,'https://www.news9.com/skycam-network']
 };
+const partners=[
+ ['OSU','Stillwater · Student Union Atrium','RacbTByh41Y',36.12094,-97.06848],
+ ['OSU','Stillwater · Student Union North Plaza','LzImRKBjooo',36.12148,-97.06848],
+ ['OSU','Stillwater · West Porch / Formal Gardens','e6aHxuFH-j0',36.12108,-97.06973],
+ ['OSU','Stillwater · University Store','etW-7ybVLhA',36.12152,-97.06839],
+ ['OMRA','Oklahoma City · Nowers Railcam PTZ','jdUc9qYuFHw',35.51473,-97.5151],
+ ['OMRA','Oklahoma City · Nowers Railcam Static','eLB5xRR67Oc',35.51473,-97.5151],
+ ['BELLE','Lake Eufaula · Belle Starr Marina','UCA8KXlELKHZCYf0kgXvmZwg',35.33543,-95.53514],
+ ['EARTH','Oklahoma City · Capitol View skyline ↗','https://www.earthcam.com/usa/oklahoma/oklahomacity/',35.52243,-97.503202],
+ ['EARTH','Edmond · University of Central Oklahoma ↗','https://www.earthcam.com/usa/oklahoma/edmond/?cam=oklahoma_central',35.65573,-97.47033]
+];
 const entries=data.map(([name,url,net],i)=>({name:names[i],id:i,point:points[i],kind:net==='News 9'?'KWTV':net,url:net==='ODOT'?url:null}));
 for(const [code,[lat,lon,name]] of stations)entries.push({name:name+' · '+code,code,kind:'MESO',point:[lat,lon]});
+for(const [idx,[kind,name,video,lat,lon]] of partners.entries()){
+ const external=kind==='EARTH',url=external?video:kind==='BELLE'?layers.BELLE[3]:'https://www.youtube.com/watch?v='+video;
+ entries.push({kind,name,video,external,url,id:data.length+idx,point:[lat,lon]})
+}
 const storage='oklaosint.v1',mobile=matchMedia('(max-width:760px)');
 let pref={};try{pref=JSON.parse(localStorage.getItem(storage))||{}}catch{}
 function save(){try{localStorage.setItem(storage,JSON.stringify(pref))}catch{}}
@@ -466,6 +492,11 @@ mobile.onchange=()=>fold(mobile.matches);
 function closeView(){revision++;active=null;el('detail').hidden=true;el('view').replaceChildren();draw()}
 el('close').onclick=closeView;
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!wall.hidden){if(compactGrid.matches&&!library.hidden)libraryView(false);else exitWall()}else closeView()}});
+function providerTile(x,parent){
+ const box=node('div'),link=node('a','Watch on EarthCam ↗');box.className='watchLink';
+ link.href=x.url;link.target='_blank';link.rel='noopener';
+ box.append(node('strong',x.name),node('p','Video opens on EarthCam in a new tab.'),link);parent.replaceChildren(box)
+}
 function show(x,center=true){
  if(x.kind==='ODOT'&&roads[x.id-baseCount][2].length>1){openWall(x);return}
  const rev=++revision;active=x;
@@ -475,7 +506,8 @@ function show(x,center=true){
  el('source').style.color=color;el('title').textContent=x.name;
  el('link').href=x.url||(x.code?'https://www.mesonet.org/local/weather?stid='+x.code.toLowerCase():url);
  el('link').hidden=false;el('refresh').hidden=false;pinButton(x);el('detail').hidden=false;box.replaceChildren();
- if(x.code){
+ if(x.external){providerTile(x,box);el('refresh').hidden=true;el('pinAsset').hidden=false;el('link').hidden=true}
+ else if(x.code){
   box.textContent='Loading station observations…';
   readMeso(x.code).then(o=>{
    if(rev!==revision)return;
@@ -573,7 +605,7 @@ function change(){
 el('none').onclick=()=>{resetExtras();enabled.clear();change()};
 el('all').onclick=()=>{Object.keys(layers).forEach(k=>enabled.add(k));change()};
 const searchCache=new Map(),searchJobs=new Map(),indexed=new WeakMap();
-const aliases={alpr:'DeFlock ALPR automated license plate readers cameras',flock:'Flock Safety ALPR automated license plate reader cameras DeFlock',RADAR:'NWS weather radar reflectivity',ODOT:'ODOT traffic cameras',KFOR:'KFOR cameras',KWTV:'KWTV news 9 news on 6 cameras',MESO:'Oklahoma Mesonet stations',weather:'Mesonet weather metrics',ir:'satellite infrared',vis:'satellite visible',spc:'storm prediction center severe forecast',storm:'hail wind tornado storm reports',alternate:'ODOT roads',events:'Waze accidents road closures congestion',signs:'ODOT highway signs',flight:'airplanes aviation flights ADS-B',flow:'congestion',ev:'electric vehicle chargers',rail:'railroad crossings',hot:'NASA FIRMS thermal fire',fires:'wildfire WFIGS',aqi:'air quality index AirNow',lake:'USGS lake water',gauge:'USGS river water gauges',river:'USGS rivers water flow',quake:'USGS seismic',power:'electricity outages',fema:'disasters',sun:'sunrise sunset terminator',county:'counties',town:'cities towns municipal boundaries',dry:'USDM',tracks:'historic tornadoes'};
+const aliases={OSU:'Oklahoma State University campus Stillwater student union webcam',OMRA:'Oklahoma Model Railroad Association trains BNSF Nowers railcam OKC',BELLE:'Oklahoma Lake Eufaula dock fishing Checotah',EARTH:'EarthCam webcam provider',alpr:'DeFlock ALPR automated license plate readers cameras',flock:'Flock Safety ALPR automated license plate reader cameras DeFlock',RADAR:'NWS weather radar reflectivity',ODOT:'ODOT traffic cameras',KFOR:'KFOR cameras',KWTV:'KWTV news 9 news on 6 cameras',MESO:'Oklahoma Mesonet stations',weather:'Mesonet weather metrics',ir:'satellite infrared',vis:'satellite visible',spc:'storm prediction center severe forecast',storm:'hail wind tornado storm reports',alternate:'ODOT roads',events:'Waze accidents road closures congestion',signs:'ODOT highway signs',flight:'airplanes aviation flights ADS-B',flow:'congestion',ev:'electric vehicle chargers',rail:'railroad crossings',hot:'NASA FIRMS thermal fire',fires:'wildfire WFIGS',aqi:'air quality index AirNow',lake:'USGS lake water',gauge:'USGS river water gauges',river:'USGS rivers water flow',quake:'USGS seismic',power:'electricity outages',fema:'disasters',sun:'sunrise sunset terminator',county:'counties',town:'cities towns municipal boundaries',dry:'USDM',tracks:'historic tornadoes'};
 const normalize=v=>String(v??'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 let searchTimer,searchRedraw,pageSize=50,queryVersion=0,searching=false;
 function query(){return normalize(el('find').value)}
@@ -651,7 +683,7 @@ function directoryList(){
  }
  for(const x of entries){
  const [label,color]=layers[x.kind];
- push(x.name,label+' · '+x.distance.toFixed(1)+' mi',normalize(x.kind+' '+label+' '+aliases[x.kind]),()=>{finishSearch();activate(x.kind);show(x)},color,0,x.distance)
+ push(x.name,label+' · '+x.distance.toFixed(1)+' mi',normalize(x.kind+' '+label+' '+aliases[x.kind]),()=>{finishSearch();activate(x.kind);show(x)},color,x.kind==="BELLE"?-2:0,x.distance)
  }
  for(const [id,[label,color]] of Object.entries(layers)){
  push(label,enabled.has(id)?'Layer · Enabled':'Show layer',normalize(aliases[id]),()=>{finishSearch();activate(id);reveal(menus.querySelector('input[value="'+id+'"]'))},color,-.25)
@@ -842,7 +874,7 @@ function restoreExtras(){extrasReady=true;for(let o of Object.values(extras))pai
 function nearby(p){
  let b=node('button','Nearby cameras');b.className='nearcam';el('view').append(b);
  b.onclick=()=>{b.remove();const v=el('view');v.append(node('h2','Nearest cameras'));
- for(const {x,dist} of entries.filter(x=>!x.code).map(x=>({x,dist:miles(p,x.point)})).sort((a,b)=>a.dist-b.dist).slice(0,5)){
+ for(const {x,dist} of entries.filter(x=>!x.code&&!x.external).map(x=>({x,dist:miles(p,x.point)})).sort((a,b)=>a.dist-b.dist).slice(0,5)){
  const btn=node('button',x.name+' · '+x.kind+' · '+dist.toFixed(1)+' mi');btn.className='nearcam';
  btn.onclick=()=>{if(!enabled.has(x.kind)){enabled.add(x.kind);change();counts()}el('find').value='';filter();show(x)};v.append(btn)
  }}
@@ -1040,7 +1072,7 @@ function paintFlock(rows,{id,color}){
 function setupExtras(){
  
  const old=[...menus.children],cam=group('Cameras',true),closedCams=group('Closed Cameras',true),wx=group('Weather',true);
- for(let item of old)(['KFOR','KWTV','ODOT'].includes(item.querySelector('input')?.value)?cam:wx).append(item);
+ for(let item of old)(['KFOR','KWTV','ODOT','OSU','OMRA','BELLE','EARTH'].includes(item.querySelector('input')?.value)?cam:wx).append(item);
  add(closedCams,'flock','Flock cameras','#fa92d7','https://haveibeenflocked.com/america-is-flocked',flockRecords,1440);
  add(closedCams,'alpr','Other ALPR cameras','#67d6ff','https://deflock.me/',flockRecords,1440);
  const noteFlock=note(closedCams,'Community-mapped locations and facing directions · No live video.');noteFlock.id='flockDate';
@@ -1130,7 +1162,7 @@ const byKey=new Map(choices.map(a=>[a.key,a]));
 let gridItems=[],site=null,filled=false,previousFocus,ownsScreen=false;
 function closest(n){
  const seen=new Set(),items=[];
- for(const a of choices.filter(a=>!a.x.code).sort((a,b)=>a.x.distance-b.x.distance)){
+ for(const a of choices.filter(a=>!a.x.code&&!a.x.external).sort((a,b)=>a.x.distance-b.x.distance)){
  if(!seen.has(a.x)){seen.add(a.x);items.push(a)}
  if(items.length===n)break
  }
@@ -1179,6 +1211,7 @@ function makeTile(a){
  card.className='feed';card.dataset.key=key;head.className='row';title.title=x.name+' · '+layers[x.kind][0];title.style.color=layers[x.kind][1];head.append(title);
  if(dir){const tag=node('span',dir);tag.className='dir';head.append(tag)}
  const refresh=()=>{
+ if(x.external)return providerTile(x,box);
  if(x.code)return stationTile(a,box);
  let stage=node('div'),frame=node('iframe'),sel=node('select');
  frame.allow='autoplay; fullscreen; picture-in-picture';frame.allowFullscreen=true;frame.scrolling='no';frame.title=x.name;
@@ -1191,7 +1224,7 @@ function makeTile(a){
  });
  if(myGrid().includes(a)){pin.textContent='✓';pin.disabled=true;pin.title='In My grid'}head.append(pin)
  }
- head.append(gridButton('Refresh '+x.name+' '+(dir||''),'↻',refresh),gridButton('Remove '+x.name+' '+(dir||''),'×',()=>{gridItems=gridItems.filter(i=>i!==a);saveGrid();renderGrid()}));
+ if(x.video&&!x.external){const src=node('a','↗');src.href=x.url;src.target='_blank';src.rel='noopener';src.title='Open '+x.name+' on YouTube';src.setAttribute('aria-label',src.title);head.append(src)} if(!x.external)head.append(gridButton('Refresh '+x.name+' '+(dir||''),'↻',refresh));head.append(gridButton('Remove '+x.name+' '+(dir||''),'×',()=>{gridItems=gridItems.filter(i=>i!==a);saveGrid();renderGrid()}));
  box.className=x.code?'obs':'screen';card.append(head,box);cells.append(card);card.refresh=refresh;card.asset=a;refresh()
 }
 function optionsList(){

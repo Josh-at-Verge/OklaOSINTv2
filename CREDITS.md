@@ -23,3 +23,10 @@ Media and data belong to their respective providers. OklaOSINT is independent of
 [Have I Been Flocked](https://haveibeenflocked.com/america-is-flocked) provides county statistics and credits [DeFlock](https://deflock.me/). The location layer uses [OpenStreetMap](https://www.openstreetmap.org/copyright) directly via Overpass. The [downloadable database](flock.json) and embedded fallback are © OpenStreetMap contributors, available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), with approximate municipal and county labels from [TIGERweb](https://tigerweb.geo.census.gov/).
 
 The [weekly collector](.github/refresh_flock.py) separates Oklahoma ALPR nodes tagged with Flock as the brand, manufacturer or operator from other reported ALPRs. Other ALPRs include unidentified hardware, which could include Flock devices. The two layers use distinct OpenStreetMap node IDs. Closed Cameras indicates that public video is unavailable. Each marker represents a mapped location, not a count of active devices. Camera-specific direction takes precedence over general direction. Multiple bearings are preserved. Arrows for ranges indicate their midpoint. Bearings are clockwise from north and represent reported camera facing, not travel direction or verified coverage. Data may be outdated, incomplete or incorrect.
+
+## Campus, rail and marina webcams
+
+- [OSU Student Union Smile Cams](https://union.okstate.edu/smile) at Oklahoma State University, Stillwater.
+- [Oklahoma Model Railroad Association & Museum](https://www.omratrains.org/railfan-camera) at Nowers, Oklahoma City.
+- [Belle Starr Marina](https://www.youtube.com/@bellestarrmarina/live) on Lake Eufaula. Approximate location from [Sea Magazine](https://www.seamagazine.com/locations/marina-belle-starr-marina-eufaula-oklahoma-11273).
+- [EarthCam Oklahoma City](https://www.earthcam.com/usa/oklahoma/oklahomacity/) and [University of Central Oklahoma](https://www.earthcam.com/usa/oklahoma/edmond/?cam=oklahoma_central) are external links only under [EarthCam’s linking policy](https://www.earthcam.com/site/linktous.php).

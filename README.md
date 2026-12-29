@@ -37,3 +37,9 @@ See [coverage and limitations](SOURCES.md) and [credits](CREDITS.md). Confirm ur
 ## Closed Cameras
 
 Under **Closed Cameras**, select **Flock cameras** (pink) or **Other ALPR cameras** (blue) and zoom to level 12 or higher for facing arrows. Search for a manufacturer, ALPR or Flock plus a municipality, county or OpenStreetMap node number. Selecting a marker shows reported bearings and a link to its source. This layer contains no video, plate searches or vehicle records.
+
+## Campus, railroad and marina views
+
+In Cameras, enable OSU Smile Cams (four Stillwater views), OMRA Railcams (two Oklahoma City views) and Belle Starr Marina on Lake Eufaula. Markers are approximate venue locations. Zoom into a shared marker to choose a camera. Search Assets and the Grid View picker also support each camera.
+
+Use the hosted site for YouTube playback. Local files may lack the HTTP referrer required by the player. The arrow on a grid tile opens the provider directly. EarthCam’s Oklahoma City and Edmond listings open externally and are excluded from automatic nearest-camera grids. Live broadcasts may stop or change addresses.
