@@ -37,10 +37,18 @@ FIXED = {
 }
 
 
+HANDLES = {
+    "YTELK": "visitelkcityok", "YTSE": "visitelkcityok",
+    "YTWOOD": "VisitWoodward", "YTLAW": "TexomashomepagecomKFDXKJTL",
+    "YTBIRD": "centralokwildlife", "YT9": "OklahomasOwn",
+    "YT6": "OklahomasOwn", "YT2": "2NewsOklahoma",
+}
+
+
 def fixed_status(video):
     req = Request(f"https://www.youtube.com/watch?v={video}&hl=en",
                   headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US"})
-    with urlopen(req, timeout=12) as response:
+    with urlopen(req, timeout=9) as response:
         html = response.read().decode()
     player, _ = json.JSONDecoder().raw_decode(html.split("var ytInitialPlayerResponse = ", 1)[1])
     if player["videoDetails"]["videoId"] != video:
@@ -62,15 +70,26 @@ def main():
         try:
             req = Request(f"https://www.youtube.com/channel/{channel}/streams?hl=en&gl=US",
                           headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US"})
-            with urlopen(req, timeout=15) as response:
+            with urlopen(req, timeout=10) as response:
                 video = next(live_ids(response.read().decode()), None)
             results[key] = video
             print(key, video or "Offline")
         except Exception as err:
             print(key, "Check failed:", type(err).__name__)
+    tabs = {}
     for key, video in FIXED.items():
         try:
-            results[key] = fixed_status(video)
+            handle = HANDLES[key]
+            try:
+                if handle not in tabs:
+                    req = Request(f"https://www.youtube.com/@{handle}/streams?hl=en&gl=US",
+                                  headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US"})
+                    with urlopen(req, timeout=9) as response:
+                        tabs[handle] = set(live_ids(response.read().decode()))
+                results[key] = video if video in tabs[handle] else None
+                print(handle, "Live tab checked")
+            except Exception:
+                results[key] = fixed_status(video)
             print(key, results[key] or "Offline")
         except Exception as err:
             print(key, "Check failed:", type(err).__name__)
