@@ -929,7 +929,15 @@ function info(o,props,p,others=[]){
  ++revision;active=null;draw();if(mobile.matches)fold(true);
  el('source').textContent=o.name;el('source').style.color=o.color;el('title').textContent=props.title;el('refresh').hidden=true;
  el('link').hidden=!o.url;el('link').href=props.url||o.url;el('detail').hidden=false;
- el('view').replaceChildren(node('p',props.body||o.name));nearby(p);
+ el('view').replaceChildren(node('p',props.body||o.name));
+ if(o.receiver){
+  const actions=node('div');actions.style.cssText='display:flex;gap:14px;flex-wrap:wrap;margin:12px 0';
+  for(const [text,url] of [['Tune receiver ↗',o.url],['Alternate link ↗',o.receiver.alternate]]){
+   if(!url)continue;
+   const a=node('a',text);a.href=url;a.target='_blank';a.rel='noopener noreferrer';actions.append(a)
+  }
+  el('view').append(actions);el('link').hidden=true
+ }else nearby(p);
  for(let f of others.slice(0,8)){const b=node('button',f.properties.title);b.className='nearcam';b.onclick=()=>info(extras[f.source],f.properties,p);el('view').append(b)}
 }
 function hit(e){
@@ -1085,6 +1093,17 @@ function setupExtras(){
  const metric=node('select');metric.setAttribute('aria-label','Mesonet measurement');for(let [k,[label]] of Object.entries(metrics))metric.add(new Option(label,k));
  metric.value=weatherCode;metric.onchange=()=>{weatherCode=pref.metric=metric.value;save();extras.weather.input.checked=true;extras.weather.input.onchange()};wx.append(metric);
  for(let [k,label,path,name] of [['lightning','Lightning density','lightning_detection','ldn_lightning_strike_density'],['ir','GOES infrared','satellite','goes_longwave_imagery'],['vis','GOES visible','satellite','goes_visible_imagery']])add(wx,k,label,'#beacff','https://nowcoast.noaa.gov/',()=>raster(path,name,'NOAA nowCOAST'),5);
+ const radio=group('Radio',true);
+ const receivers=[
+  {call:'KJ5MPH',city:'Oklahoma City',grid:'EM15ek',lon:-97.60,lat:35.443,bands:'MF, HF, VHF and UHF',url:'http://home.kyletcreasey.me:7777/',alternate:'http://coldpool.myqnapcloud.com:7777/'}
+ ];
+ for(const rx of receivers){
+  const id='sdr-'+rx.call.toLowerCase(),color='#c9a1ff';
+  aliases[id]='Radio SDR software defined radio receiver OpenWebRX+ RX-TX '+rx.bands+' '+rx.grid;
+  const site=point(rx.lon,rx.lat,rx.call+' · OpenWebRX+',rx.city+' · '+rx.grid+' · Approximate location\nListed bands: '+rx.bands+'\nOpens in a new tab over HTTP. Availability and tuning options depend on the operator.',color,rx.url);
+  const o=add(radio,id,rx.call+' · '+rx.city,color,rx.url,()=>[site],1440);
+  o.receiver=rx
+ }
  const alerts=group('Alerts & outlooks');
  for(let [k,label,c] of [['tornado','Tornado alerts','#ff6262'],['severe','Thunderstorm alerts','#ffbb48'],['flood','Flood alerts','#61eab8'],['other','Other NWS alerts','#c592f3']])add(alerts,k,label,c,nwsURL,()=>forecasts(k),2);
  add(alerts,'spc','SPC day 1 outlook','#ffd481','https://www.spc.noaa.gov/products/outlook/day1otlk.html',()=>dataset('spc',(a,g)=>feature(g,a.LABEL2,'Valid '+date(a.VALID_ISO)+' through '+date(a.EXPIRE_ISO),a.fill)),20);
