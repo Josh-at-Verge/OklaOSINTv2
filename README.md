@@ -47,3 +47,7 @@ Use the hosted site for YouTube playback. Local files may lack the HTTP referrer
 Enable FM-DX · Pryor or KJ5MPH under Radio or search for SDR in Search Assets. The [RX-TX directory](https://rx-tx.info/map-sdr-points) lists two addresses for the same Oklahoma City [OpenWebRX+ receiver](http://home.kyletcreasey.me:7777/). The marker represents the approximate published location in EM15ek. Tuning opens on the operator's HTTP site. The directory entry is bundled and does not report live availability. Each receiver has a separate saved map switch.
 
 The [FM-DX directory](https://servers.fmdx.org/) lists the [Pryor SDR](https://tuner.oocobol.net/) at 87.7–162.55 MHz. The map uses an approximate location. The operator hosts the tuning page over HTTPS. Available frequencies may vary.
+
+### Broadcastify scanners
+
+Enable Radio → Broadcastify scanners, then select a county or search by feed name. The bundled [Oklahoma feed directory](https://www.broadcastify.com/listen/stid/40) snapshot includes 134 distinct feeds listed online across 62 counties when checked. Some serve multiple counties. [Census county reference points](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1) represent coverage areas. Current availability and playback are provided on Broadcastify in a new tab. OklaOSINT does not host audio.
