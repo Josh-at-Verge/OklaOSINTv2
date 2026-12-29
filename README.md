@@ -20,9 +20,9 @@ Search Assets finds cameras, stations, individual map records, measurements, pro
 
 ## Grid View
 
-Drag any corner of a tile to resize it. Width is exchanged with a neighboring tile in that row, and height is exchanged with an adjacent row. A single row uses the full height and a single column uses the full width. Press Escape to cancel a drag. The browser saves relative sizes for My grid and separately for each directional camera grid. Reset sizes restores the automatic layout without changing the current order.
+Select Auto or one of nine fixed DVR layouts. Choose a split, a uniform grid or a layout with one or two featured feeds. Extra feeds continue below the first screen. Narrow windows temporarily use Auto. The browser remembers your preset.
 
-Drag a tile by its header or dotted handle onto another tile to insert it at that position. Use Escape to cancel a drag, or focus the handle and press an arrow key to move by one position. My grid saves the order in your browser. Direction grids remain temporary. Rows rebalance as you resize, open the picker or change the tile count. Small screens scroll vertically when necessary.
+Drag a tile by its header or dotted handle onto another tile to swap their positions. Use Escape to cancel a drag, or focus the handle and press an arrow key to move by one position. My grid saves the order in your browser. Direction grids remain temporary. In Auto, rows rebalance as you resize, open the picker or change the tile count. Small screens scroll vertically when necessary.
 
 Choose the grid icon before Local to open My grid. The first visit shows four nearby cameras. Add cameras, individual ODOT directions and Oklahoma Mesonet stations from the picker or asset details. Up to 20 tiles are saved in this browser. The Nearest menu replaces the layout with cameras closest to your reference point.
 
