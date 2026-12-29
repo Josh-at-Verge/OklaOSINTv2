@@ -198,6 +198,18 @@ h2,.micro{font-size:11px;letter-spacing:1.45px;text-transform:uppercase;color:va
 #location{margin-top:9px;gap:6px}
 #location button{padding:8px}
 #layers{margin-top:8px}
+#tileNotice{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#wall:not(.singlePlayer) .feed:not(.feedWide,:fullscreen)>.row{cursor:grab;touch-action:none;user-select:none}
+#wall .feed button.grip{font-size:20px;padding:0 2px;cursor:grab;color:#94aaba;touch-action:none}
+#wall .feed:is(.feedWide,:fullscreen) .grip,#cells .feed:only-child .grip{display:none}
+#cells.movingTiles iframe{pointer-events:none}
+#cells .feed.moving{opacity:.5}
+#cells .feed.dropHere{outline:3px solid var(--mint);outline-offset:-3px}
+#cells .feed.dropHere>.row{background:#19524e}
+.tileGhost{position:fixed;pointer-events:none;z-index:100;background:#153638;border:1px solid var(--mint);border-radius:8px;padding:8px 12px;color:#e9fffc;box-shadow:0 5px 18px #0008;font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(340px,85vw)}
+#cells:has(.feed:only-child) .feed>.row{cursor:default}
+#cells .feed>.row strong{min-width:0}
+#cells .feed>.row .grip:focus-visible{outline:2px solid var(--mint)}
 .feedTools button[hidden],#wall .feed .feedTools button[hidden]{display:none!important}.feedTools{display:inline-flex;align-items:center;gap:3px}
 #wall .feed .feedTools button,.feedTools button{display:grid;place-items:center;width:26px;height:26px;padding:3px;border-radius:5px;color:#c6dcf1;cursor:pointer}
 .feedTools svg,.tvAdd svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -360,7 +372,7 @@ dt,#view p,#error{color:var(--dim);font-size:13px}dd{margin:0;font-size:19px;fon
 <button id="pick" aria-label="Add assets" title="Add cameras and Mesonet stations">+ Add</button>
 <button id="fillGrid" class="toolsIcon" aria-label="Fill browser" title="Fill browser"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M6 6.5h.1M9 6.5h.1"/></svg></button>
 <button id="fullGrid" class="toolsIcon" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
-<p id="wallStatus" role="status" hidden></p><div id="cells"></div></div></div>
+<p id="wallStatus" role="status" hidden></p><span id="tileNotice" role="status"></span><div id="cells"></div></div></div>
 <script>
 'use strict';
 const el=id=>document.getElementById(id);
@@ -558,7 +570,7 @@ el('fold').onclick=()=>fold(true);el('open').onclick=()=>fold(false);fold(mobile
 mobile.onchange=()=>fold(mobile.matches);
 function closeView(){restoreFeed(el('detail'));revision++;active=null;el('detail').hidden=true;el('view').replaceChildren();draw()}
 el('close').onclick=closeView;
-window.addEventListener('keydown',e=>{if(e.key==='Escape'){const wide=document.querySelector('.feedWide');if(wide){restoreFeed(wide);return}if(standaloneFeed||document.fullscreenElement)return;if(!wall.hidden){if(compactGrid.matches&&!library.hidden)libraryView(false);else exitWall()}else closeView()}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(tileDrag){stopTileDrag();return}const wide=document.querySelector('.feedWide');if(wide){restoreFeed(wide);return}if(standaloneFeed||document.fullscreenElement)return;if(!wall.hidden){if(compactGrid.matches&&!library.hidden)libraryView(false);else exitWall()}else closeView()}});
 function show(x,center=true){
  if(x.kind==='ODOT'&&roads[x.id-baseCount][2].length>1){openWall(x);return}
  const rev=++revision;active=x;
@@ -1404,18 +1416,102 @@ function libraryView(open){
  if(!open&&library.contains(document.activeElement))el('pick').focus()
 }
 function gridSizing(){
- if(wall.hidden||!cells.clientWidth)return;
- const w=cells.clientWidth-12,h=cells.clientHeight-12,n=Math.max(1,gridItems.length);
- let columns=1,rows=n,best=-1;
- for(let c=1;c<=n;c++){
- const r=Math.ceil(n/c),cw=(w-6*(c-1))/c,ch=(h-6*(r-1))/r;
- if(c>1&&cw<202)break;
- const score=Math.min(cw,Math.max(0,ch-34)*16/9);
- if(score>best){best=score;columns=c;rows=r}
+ if(wall.hidden||!cells.clientWidth||standaloneFeed)return;
+ const n=gridItems.length,css=getComputedStyle(cells),gap=parseFloat(css.gap);
+ const w=cells.clientWidth-2*parseFloat(css.paddingLeft),h=cells.clientHeight-2*parseFloat(css.paddingTop);
+ if(!n){cells.style.gridTemplateColumns=cells.style.gridTemplateRows='1fr';return}
+ // Compare balanced row layouts using the visible 16:9 area after the header.
+ const cap=Math.max(1,Math.floor((w+gap)/(240+gap))),minRows=Math.ceil(n/cap);
+ let rows=minRows,best=-1;
+ for(let r=minRows;r<=n;r++){
+  const height=(h+gap)/r-gap;
+  if(r>minRows&&height<144)break;
+  const count=Math.floor(n/r),extra=n%r;
+  const size=c=>Math.min((w+gap)/c-gap,Math.max(1,height-36)*16/9);
+  const score=(r-extra)*count*size(count)+extra*(count+1)*size(count+1);
+  if(score>best){rows=r;best=score}
  }
- cells.style.gridTemplateColumns='repeat('+columns+',minmax(0,1fr))';
- cells.style.gridTemplateRows='repeat('+rows+',minmax('+Math.max(132,Math.min(235,(h-6*(rows-1))/rows-1))+'px,1fr))'
+ const base=Math.floor(n/rows),extra=n%rows,tracks=extra?base*(base+1):base;
+ cells.style.gridTemplateColumns='repeat('+tracks+',minmax(0,1fr))';
+ cells.style.gridTemplateRows='repeat('+rows+',minmax('+((h+gap)/rows-gap<144?Math.max(144,Math.min(240,(w/Math.ceil(n/rows))*9/16+36)):144)+'px,1fr))';
+ const cards=new Map([...cells.children].map(c=>[c.asset,c]));
+ let i=0;
+ for(let row=0;row<rows;row++){
+  const count=base+Number(row<extra),span=tracks/count;
+  for(let col=0;col<count;col++){
+   const card=cards.get(gridItems[i++]);if(!card)continue;
+   card.style.gridArea=(row+1)+' / '+(1+col*span)+' / span 1 / span '+span;
+   card.dataset.position=i;
+  }
+ }
 }
+let tileDrag=null;
+function moveTile(from,to){
+ const index=gridItems.indexOf(from);
+ if(index<0||to<0||to>=gridItems.length||index===to)return;
+ gridItems.splice(to,0,gridItems.splice(index,1)[0]);
+ saveGrid();gridSizing();
+ const card=[...cells.children].find(c=>c.asset===from);
+ card?.scrollIntoView({block:'nearest',inline:'nearest'});
+ el('tileNotice').textContent=from.x.name+' moved to position '+(to+1)+' of '+gridItems.length
+}
+function stopTileDrag(commit=false){
+ const d=tileDrag;if(!d)return;
+ tileDrag=null;cancelAnimationFrame(d.raf);
+ d.ghost?.remove();d.card.classList.remove('moving');d.over?.classList.remove('dropHere');cells.classList.remove('movingTiles');
+ if(d.head.hasPointerCapture(d.id))d.head.releasePointerCapture(d.id);
+ if(commit&&d.over)moveTile(d.card.asset,gridItems.indexOf(d.over.asset))
+}
+function locateTile(){
+ const d=tileDrag;if(!d?.ghost)return;
+ const r=cells.getBoundingClientRect();
+ const inGrid=d.x>=r.left&&d.x<r.right&&d.y>=r.top&&d.y<r.bottom;
+ if(inGrid&&cells.scrollHeight>cells.clientHeight){
+  const dy=d.y-r.top<36?-9:r.bottom-d.y<36?9:0;
+  if(dy)cells.scrollTop+=dy
+ }
+ let target=null,dist=Infinity;
+ if(inGrid)for(const card of cells.children){
+  const b=card.getBoundingClientRect();
+  const delta=Math.max(0,b.left-d.x,d.x-b.right)+Math.max(0,b.top-d.y,d.y-b.bottom);
+  if(delta<dist){dist=delta;target=card}
+ }
+ if(target===d.card)target=null;
+ if(target!==d.over){d.over?.classList.remove('dropHere');d.over=target;target?.classList.add('dropHere')}
+ d.ghost.style.left=Math.max(4,Math.min(innerWidth-d.ghost.offsetWidth-5,d.x+12))+'px';
+ d.ghost.style.top=Math.max(4,Math.min(innerHeight-44,d.y+14))+'px';
+ d.ghost.textContent=(target?'→ '+target.dataset.position+'  ':'')+d.card.asset.x.name;
+ d.raf=requestAnimationFrame(locateTile)
+}
+function reorderable(card,head,a){
+ const handle=gridButton('Move '+a.x.name+' · drag or use arrow keys','⠿',()=>{});
+ handle.className='grip';head.prepend(handle);
+ handle.onkeydown=e=>{
+  const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1}[e.key];if(!delta)return;
+  e.preventDefault();moveTile(a,gridItems.indexOf(a)+delta)
+ };
+ head.onpointerdown=e=>{
+  if(tileDrag||gridItems.length<2||e.button!==0||!e.isPrimary||e.target.closest('a,button:not(.grip)')||card.matches('.feedWide,:fullscreen'))return;
+  head.setPointerCapture(e.pointerId);
+  tileDrag={id:e.pointerId,card,head,startX:e.clientX,startY:e.clientY}
+ };
+ head.onpointermove=e=>{
+  const d=tileDrag;if(!d||e.pointerId!==d.id)return;
+  d.x=e.clientX;d.y=e.clientY;
+  if(!d.ghost&&Math.hypot(d.x-d.startX,d.y-d.startY)>5){
+   d.ghost=node('div');d.ghost.className='tileGhost';wall.append(d.ghost);
+   cells.classList.add('movingTiles');card.classList.add('moving');locateTile()
+  }
+ };
+ head.onpointerup=e=>{
+  const d=tileDrag;if(!d||e.pointerId!==d.id)return;
+  if(d.ghost){cancelAnimationFrame(d.raf);d.x=e.clientX;d.y=e.clientY;locateTile()}
+  stopTileDrag(true)
+ };
+ head.onlostpointercapture=head.onpointercancel=e=>{if(tileDrag?.id===e.pointerId)stopTileDrag()}
+}
+window.addEventListener('blur',()=>stopTileDrag());
+
 new ResizeObserver(gridSizing).observe(cells);
 function stationTile(item,box){
  const x=item.x;const token=box.req=(box.req||0)+1;
@@ -1475,7 +1571,7 @@ function gridButton(label,mark,action){
 }
 function makeTile(a){
  const {x,dir,key}=a,card=node('article'),head=node('div'),title=node('strong',x.name),box=node('div');
- card.className='feed';card.dataset.key=key;head.className='row';title.title=x.name+' · '+layers[x.kind][0];title.style.color=layers[x.kind][1];head.append(title);
+ card.className='feed';card.dataset.key=key;if(!standaloneFeed)reorderable(card,head,a);head.className='row';title.title=x.name+' · '+layers[x.kind][0];title.style.color=layers[x.kind][1];head.append(title);
  if(dir){const tag=node('span',dir);tag.className='dir';head.append(tag)}
  const refresh=()=>{
  
@@ -1539,6 +1635,7 @@ function openWall(x=null){
  renderGrid();el('toMap').focus();syncGridScreen()
 }
 function exitWall(){
+ stopTileDrag();
  if(wall.hidden)return;
  if(ownsScreen&&document.fullscreenElement===wall)document.exitFullscreen().catch(()=>{});
  ownsScreen=false;wall.hidden=true;cells.replaceChildren();el('options').replaceChildren();gridItems=[];site=null;

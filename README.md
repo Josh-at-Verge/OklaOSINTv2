@@ -20,6 +20,8 @@ Search Assets finds cameras, stations, individual map records, measurements, pro
 
 ## Grid View
 
+Drag a tile by its header or dotted handle onto another tile to insert it at that position. Use Escape to cancel a drag, or focus the handle and press an arrow key to move by one position. My grid saves the order in your browser. Direction grids remain temporary. Rows rebalance as you resize, open the picker or change the tile count. Small screens scroll vertically when necessary.
+
 Choose the grid icon before Local to open My grid. The first visit shows four nearby cameras. Add cameras, individual ODOT directions and Oklahoma Mesonet stations from the picker or asset details. Up to 20 tiles are saved in this browser. The Nearest menu replaces the layout with cameras closest to your reference point.
 
 Selecting an ODOT site with multiple directions opens a temporary grid. Use + on a direction to save it to My grid. Fill browser hides the picker and Full screen uses browser fullscreen. Choose Map to return and stop the grid streams.
