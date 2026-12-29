@@ -7,16 +7,14 @@
 | Cameras | KFOR, News 9 / News On 6 and ODOT. Provider availability and stream addresses can change. |
 | Weather | NWS reflectivity, NOAA nowCOAST lightning density and GOES infrared and visible mosaics. Visible imagery depends on sunlight. |
 | Mesonet | Visible Oklahoma stations, temperature, downwind vectors, gusts, humidity, dew point, station pressure, altimeter pressure, solar radiation, apparent temperature, estimated heat index and wind chill, and 1, 6, 12 and 24 hour rain. The page caches readings for five minutes. Gaps are possible. Shading uses inverse distance weighting. |
-| Alerts | NWS watches, warnings and advisories with polygons or affected forecast zones. SPC day one outlook and reports over the last 24 hours via Iowa Environmental Mesonet. |
+| Alerts | NWS watches, warnings and advisories with polygons or affected forecast zones. SPC day one outlook and reports over the last 24 hours via Iowa Environmental Mesonet. FEMA county matches include past declarations from the latest 100 Oklahoma records. |
 | Transportation | ODOT closures and project inventory, public rail crossings and public EV charging sites. Project letting dates do not establish active work. Charger availability is not measured. |
 | Environment | USGS earthquakes over seven days, gauge height, streamflow and reservoir storage. WFIGS fire incidents, NASA VIIRS thermal anomalies over 24 hours via Esri, Oklahoma Forestry burn bans, drought and EPA AirNow observations. A hotspot does not confirm a wildfire. |
 | Geography | Census boundaries and 2020 population density, historical tornado tracks for 2000–2017, approximate day/night shading and FEMA flood hazard tiles from zoom 12. |
-| Public safety | County matches from the latest 100 FEMA Oklahoma declaration records. These include historical designations. |
-| Infrastructure | PowerOutage.com county records via ArcGIS are suppressed after one hour. The feed was stale during testing. Use the utility links for current updates. |
 
 ## Other coverage
 
-Mesonet soil moisture and burning index open as provider images in the details pane. Links open provider pages for reservoir information, emergency agencies, shelter information, utility service and outages. Red Cross shelter listings do not establish tornado shelter availability.
+Mesonet soil moisture and burning index open as provider images in the details pane. Links open provider pages for reservoir information.
 
 No verified statewide direct feed was connected for pavement temperatures, blocked crossings, current detours, local fuel prices, OKC or Tulsa fire dispatch, county emergency notices, public storm shelter availability, or utility-specific electricity, water and internet disruptions. Local data files supports these categories when you have a GeoJSON FeatureCollection with Point, LineString, MultiLineString, Polygon or MultiPolygon geometry. Use a title or name property and include provider and observation time. The map does not verify imported records.
 
