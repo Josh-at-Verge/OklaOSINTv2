@@ -198,6 +198,9 @@ h2,.micro{font-size:11px;letter-spacing:1.45px;text-transform:uppercase;color:va
 #location{margin-top:9px;gap:6px}
 #location button{padding:8px}
 #layers{margin-top:8px}
+#layers .sdrDirectory{margin-left:8px;padding-left:9px;border-left:1px solid #40505e}
+#layers .sdrDirectory summary{font-size:13px}
+#layers .sdrDirectory a{font-size:12px;display:inline-block;margin:3px 0 7px}
 #otherRow{display:flex;align-items:center;gap:9px;padding:6px 0;--c:#bad5ff}
 #otherToggle{display:flex;align-items:center;gap:8px;flex:1;padding:0;background:none;border:0;font:inherit;font-size:13px;font-weight:550}
 #otherToggle small{margin-left:auto;color:var(--dim)}
@@ -699,7 +702,7 @@ function activate(id){
  else if(!enabled.has(id)){enabled.add(id);change();counts()}
 }
 function reveal(control){
- let d=control.closest('details');if(d)d.open=true;
+ for(let d=control.closest('details');d;d=d.parentElement?.closest('details'))d.open=true;
  control.scrollIntoView({block:'nearest'});control.focus({preventScroll:true})
 }
 function openFeature(o,f){
@@ -1093,16 +1096,27 @@ function setupExtras(){
  const metric=node('select');metric.setAttribute('aria-label','Mesonet measurement');for(let [k,[label]] of Object.entries(metrics))metric.add(new Option(label,k));
  metric.value=weatherCode;metric.onchange=()=>{weatherCode=pref.metric=metric.value;save();extras.weather.input.checked=true;extras.weather.input.onchange()};wx.append(metric);
  for(let [k,label,path,name] of [['lightning','Lightning density','lightning_detection','ldn_lightning_strike_density'],['ir','GOES infrared','satellite','goes_longwave_imagery'],['vis','GOES visible','satellite','goes_visible_imagery']])add(wx,k,label,'#beacff','https://nowcoast.noaa.gov/',()=>raster(path,name,'NOAA nowCOAST'),5);
- const radio=group('Radio',true);
+ const radio=group('SDR Radios',pref.groups?.Radio??true);
  const receivers=[
   {id:'pryor',color:'#65d8c3',call:'FM-DX',platform:'FM-DX Webserver',directory:'FM-DX',city:'Pryor',lon:-95.318,lat:36.308,bands:'87.7–162.55 MHz',url:'https://tuner.oocobol.net/'},
   {id:'kj5mph',color:'#c9a1ff',call:'KJ5MPH',platform:'OpenWebRX+',directory:'RX-TX',city:'Oklahoma City',grid:'EM15ek',lon:-97.60,lat:35.443,bands:'MF, HF, VHF and UHF',url:'http://home.kyletcreasey.me:7777/',alternate:'http://coldpool.myqnapcloud.com:7777/'}
  ];
+ const directories=new Map();
+ for(const [name,url] of [['RX-TX','https://rx-tx.info/map-sdr-points'],['WebSDR','http://websdr.org/'],['Receiverbook','https://receiverbook.de/map']]){
+  const panel=node('details'),heading=node('summary',name),sites=node('div'),link=node('a','Browse '+name+' ↗');
+  const n=receivers.filter(rx=>rx.directory===name).length;
+  heading.append(node('small',n+' OK '+(n===1?'site':'sites')));
+  panel.className='sdrDirectory';panel.open=pref.sdrOpen?.[name]??(n>0);
+  panel.ontoggle=()=>{(pref.sdrOpen??={})[name]=panel.open;save()};
+  link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+  if(!n)note(sites,'No Oklahoma tuning sites verified in this directory.');
+  panel.append(heading,sites,link);radio.append(panel);directories.set(name,sites)
+ }
  for(const rx of receivers){
   const id='sdr-'+rx.id,color=rx.color;
   aliases[id]='Radio SDR software defined radio receiver '+rx.platform+' '+rx.directory+' '+rx.bands+' '+(rx.grid||'Pryor Creek Mayes County VHF FM');
   const site=point(rx.lon,rx.lat,(rx.grid?rx.call:rx.city)+' · '+rx.platform,rx.city+(rx.grid?' · '+rx.grid:'')+' · Approximate location\nListed bands: '+rx.bands+'\nOpens in a new tab over '+(rx.url.startsWith('https:')?'HTTPS':'HTTP')+'. Availability and tuning options depend on the operator.',color,rx.url);
-  const o=add(radio,id,rx.call+' · '+rx.city,color,rx.url,()=>[site],1440);
+  const o=add(directories.get(rx.directory)||radio,id,rx.call+' · '+rx.city,color,rx.url,()=>[site],1440);
   o.receiver=rx
  }
  const alerts=group('Alerts & outlooks');
