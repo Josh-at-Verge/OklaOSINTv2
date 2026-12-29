@@ -29,4 +29,8 @@ The [weekly collector](.github/refresh_flock.py) separates Oklahoma ALPR nodes t
 - [OSU Student Union Smile Cams](https://union.okstate.edu/smile) at Oklahoma State University, Stillwater.
 - [Oklahoma Model Railroad Association & Museum](https://www.omratrains.org/railfan-camera) at Nowers, Oklahoma City.
 - [Belle Starr Marina](https://www.youtube.com/@bellestarrmarina/live) on Lake Eufaula. Approximate location from [Sea Magazine](https://www.seamagazine.com/locations/marina-belle-starr-marina-eufaula-oklahoma-11273).
-- [EarthCam Oklahoma City](https://www.earthcam.com/usa/oklahoma/oklahomacity/) and [University of Central Oklahoma](https://www.earthcam.com/usa/oklahoma/edmond/?cam=oklahoma_central) are external links only under [EarthCam’s linking policy](https://www.earthcam.com/site/linktous.php).
+
+
+## Regional cameras
+
+[Mike Collier Weather](https://mikecollierwx.com/skycams/) provides 16 live views via Hazcams in the map, Search Assets and Grid View. Camera sources with fewer than 10 locations share the Other filter. This includes six [KSWO](https://www.kswo.com/weather/cams/) and eight [KJRH](https://www.kjrh.com/weather/weather-cams) stills at approximate locations. Use Refresh image to request the latest available image. The displayed load time is local to Oklahoma and does not establish when the station captured the image. Stills are excluded from Grid View.

@@ -36,6 +36,10 @@ The [weekly collector](.github/refresh_flock.py) separates Oklahoma ALPR nodes t
 
 ## Campus, railroad and marina views
 
-In Cameras, enable OSU Smile Cams (four Stillwater views), OMRA Railcams (two Oklahoma City views) and Belle Starr Marina on Lake Eufaula. Markers are approximate venue locations. Zoom into a shared marker to choose a camera. Search Assets and the Grid View picker also support each camera.
+Enable Cameras → Other for OSU Smile Cams (four Stillwater views), OMRA Railcams (two Oklahoma City views) and Belle Starr Marina on Lake Eufaula. Markers are approximate venue locations. Zoom into a shared marker to choose a camera. Search Assets and the Grid View picker also support each camera.
 
-Use the hosted site for YouTube playback. Local files may lack the HTTP referrer required by the player. The arrow on a grid tile opens the provider directly. EarthCam’s Oklahoma City and Edmond listings open externally and are excluded from automatic nearest-camera grids. Live broadcasts may stop or change addresses.
+Use the hosted site for YouTube playback. Local files may lack the HTTP referrer required by the player. The arrow on a grid tile opens the provider directly. Live broadcasts may stop or change addresses.
+
+## Regional cameras
+
+[Mike Collier Weather](https://mikecollierwx.com/skycams/) provides 16 live views via Hazcams in the map, Search Assets and Grid View. Camera sources with fewer than 10 locations share the Other filter. This includes six [KSWO](https://www.kswo.com/weather/cams/) and eight [KJRH](https://www.kjrh.com/weather/weather-cams) stills at approximate locations. Use Refresh image to request the latest available image. The displayed load time is local to Oklahoma and does not establish when the station captured the image. Stills are excluded from Grid View.
