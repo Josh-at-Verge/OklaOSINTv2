@@ -852,8 +852,8 @@ const feeds={"events":"https://oktraffic.org/api/WazeAlerts?filter=%7B%22order%2
 const extras={},groups={},menus=el('layers'),saved=new Set(pref.extra||[]);
 let extrasReady=false,weatherMarkers=[],weatherCode=pref.metric||'tair',weatherCache=new Map(),inflight=new Map(),trafficPacket=null;
 const roadsURL='https://oktraffic.org/#/map',nwsURL='https://www.weather.gov/oun/',usgsURL='https://waterdata.usgs.gov/state/ok/',geo=(features=[])=>({type:'FeatureCollection',features});
-function group(name,open=false){
- const d=node('details'),s=node('summary',name),count=node('small');s.append(count);d.append(s);d.open=pref.groups?.[name]??open;
+function group(name,open=false,title=name){
+ const d=node('details'),s=node('summary',title),count=node('small');s.append(count);d.append(s);d.open=pref.groups?.[name]??open;
  d.ontoggle=()=>{(pref.groups??={})[name]=d.open;save()};groups[name]=d;menus.append(d);return d
 }
 function note(d,t){const n=node('p',t);n.className='hint';d.append(n);return n}
@@ -1088,7 +1088,6 @@ async function flockRecords(o){
  try{snapshot=await json(flockSource+'?day='+new Date().toISOString().slice(0,10))}
  catch{snapshot=flockBundled}
  if(!Array.isArray(snapshot.others)||!Array.isArray(snapshot.sites))snapshot=flockBundled;
- el('flockDate').textContent='Community reports · '+snapshot.updated.slice(0,10)+' · Arrows show reported camera facing at zoom 12+. No video.';
  return (isFlock?snapshot.sites:snapshot.others).map(([id,x,y,raw,town,county,other,brand])=>{
  if(brand==='Motorolla')brand='Motorola';const dirs=bearings(raw),place=[town.replace(/ (city|town)$/i,''),county].filter(Boolean).join(', ');
  const body=[isFlock?'Flock Safety ALPR':'ALPR · '+(brand||'Manufacturer unidentified'),'Reported facing · '+(dirs.map(d=>d.label).join(' / ')||'Unknown'),
@@ -1119,12 +1118,11 @@ function paintFlock(rows,{id,color}){
 }
 function setupExtras(){
  
- const old=[...menus.children],cam=group('Cameras',true),closedCams=group('Closed Cameras',true),wx=group('Weather',true);
+ const old=[...menus.children],cam=group('Cameras',true),closedCams=group('Closed Cameras',true,'Closed Cameras · No live video'),wx=group('Weather',true);
  for(let item of old)(['KFOR','KWTV','ODOT','OSU','OMRA','BELLE','OTHER','MCWX','KSWO','KJRH'].includes(item.querySelector('input')?.value)?cam:wx).append(item);
  buildOther(cam);
  add(closedCams,'flock','Flock cameras','#fa92d7','https://haveibeenflocked.com/america-is-flocked',flockRecords,1440);
  add(closedCams,'alpr','Other ALPR cameras','#67d6ff','https://deflock.me/',flockRecords,1440);
- const noteFlock=note(closedCams,'Community-mapped locations and facing directions · No live video.');noteFlock.id='flockDate';
  menus.addEventListener('change',counts);el('all').textContent='Core';el('all').addEventListener('click',counts);
  const legend=node('div');legend.id='wxlegend';legend.hidden=true;el('map').after(legend);
  add(wx,'weather','Station readings','#86dbc7','https://www.mesonet.org/',observations,5);
