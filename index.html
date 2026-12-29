@@ -438,6 +438,15 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 .radarHost{position:absolute;inset:0}
 .radarStamp{position:absolute;top:6px;left:6px;background:#08131ee6;color:#eee;padding:4px 7px;border-radius:4px;pointer-events:none}
 :is(.screen,.previewMedia):has(>.radarHost){position:relative}
+
+.radarHost .stationPin,#wall .feed .stationPin{padding:2px 4px;font:600 10px/14px system-ui;color:#c9e6ff;background:#102136ed;border:1px solid #77baff;border-radius:5px}
+.radarHost .wxmark,#wall .feed .wxmark{padding:2px 5px;line-height:16px;font-size:12px;background:#0c1a23e8;border:1px solid var(--c);color:white;z-index:2}
+.radarHost .maplibregl-popup{z-index:3}
+.radarStation{color:#fff;background:#101c27;padding:8px}
+.radarHost .maplibregl-popup-content{background:#101c27}
+.tileLegend{position:absolute;bottom:5px;left:5px;max-width:75%;font:11px/15px system-ui;color:white;padding:4px 6px;background:#08131ee6;border-radius:4px;pointer-events:none}
+.tileLegend>div{height:4px;margin-top:3px}
+.radarStamp,.tileLegend{z-index:2;pointer-events:none}
 </style><aside id="rail">
 <header><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><circle cx="16" cy="16" r="8"/><path d="M16 16L26 6M2 16h4m20 0h4M16 2v4m0 20v4"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg><h1>Okla<span>OSINT</span> <small>v2</small></h1><button id="fold" aria-label="Hide sources" title="Hide sources">‹</button></header>
 <section id="reference"><div class="row"><h2>Reference point</h2><button class="link push" id="locate">Use location</button></div>
@@ -777,7 +786,7 @@ function stop(){pending?.abort();pending=null;clear();scan='';failed=false;label
 
 opacity.oninput=()=>{
  if(ready&&map.getLayer(layer))map.setPaintProperty(layer,'raster-opacity',opacity.value/100);
- pref.radarAlpha=opacity.value;save();label()
+ pref.radarAlpha=opacity.value;save();label();syncWeather("alpha")
 };
 label();
 setInterval(update,120000);
@@ -811,7 +820,7 @@ function buildOther(cam){
  syncOther()
 }
 function change(){
- radar.change();
+ radar.change();syncWeather("base");
  pref.layers=[...enabled];save();
  for(const n of el('layers').querySelectorAll('input[type=checkbox]:not(.extra)'))n.checked=enabled.has(n.value);
  syncOther();counts();
@@ -1093,14 +1102,15 @@ async function dataset(key,fn){
 }
 async function refresh(o){
  const token=++o.rev;o.next=Date.now()+o.minutes*60000;
+ if(o.id==='weather'||!o.input.checked)syncWeather(o.id);
  if(!o.input.checked){if(!active&&el('source').textContent===o.name)closeView();clearExtra(o);o.data=null;status(o,'');scheduleResults();return}
  status(o,'Loading…');
  try{
  const data=(!o.data&&cached(o)?.rows)||await o.get(o,token);if(token!==o.rev)return;
- o.data=data;remember(o,data);clearExtra(o);paint(o);
+ o.data=data;remember(o,data);clearExtra(o);paint(o);if(data.tile)syncWeather(o.id);
  status(o,data.tile?'On':data.weather?data.weather.length+' sites':String(data.length));
  o.status.title='Checked '+date(Date.now())
- }catch(e){if(token===o.rev){o.data=null;clearExtra(o);status(o,e.message==='stale'?'Stale feed':'Unavailable',true);o.status.title=String(e.message).slice(0,130);searchCache.delete(o.id);scheduleResults();o.next=Date.now()+180000}}
+ }catch(e){if(token===o.rev){o.data=null;clearExtra(o);if(o.id!=='weather')syncWeather(o.id);status(o,e.message==='stale'?'Stale feed':'Unavailable',true);o.status.title=String(e.message).slice(0,130);searchCache.delete(o.id);scheduleResults();o.next=Date.now()+180000}}
 }
 function paint(o){
  if(!extrasReady||!o.data||!o.input.checked)return;
@@ -1154,8 +1164,8 @@ const metrics={
  ...Object.fromEntries([1,6,12,24].map(h=>['rain_'+String(h).padStart(2,'0')+'h',[h+' hr rainfall',' in',0,3]]))
 };
 if(!metrics[weatherCode])weatherCode='tair';
-async function observations(o,token){
- let list=entries.filter(x=>x.code&&map.getBounds().contains(ll(x.point))).sort((a,b)=>miles(a.point,origin)-miles(b.point,origin)),out=[];
+async function observations(o,token,view=map){
+ let list=entries.filter(x=>x.code&&view.getBounds().contains(ll(x.point))).sort((a,b)=>miles(a.point,origin)-miles(b.point,origin)),out=[];
  await Promise.all(Array.from({length:4},async()=>{while(list.length&&token===o.rev){
  const x=list.shift();let row=weatherCache.get(x.code);
  if(!row||Date.now()-row.fetched>300000)try{
@@ -1166,14 +1176,15 @@ async function observations(o,token){
  if(t>=80&&r>=40)d.heat=-42.379+2.04901523*t+10.14333127*r-.22475541*t*r-.00683783*t*t-.05481717*r*r+.00122874*t*t*r+.00085282*t*r*r-.00000199*t*t*r*r;
  row={d,time,x,fetched:Date.now()};weatherCache.set(x.code,row)
  }catch{continue}
- out.push(row);if(token===o.rev)status(o,out.length+' sites')
+ out.push(row);if(token===o.rev){status(o,out.length+' sites');o.progress?.(out)}
  }}));
- if(!out.length&&entries.some(x=>x.code&&map.getBounds().contains(ll(x.point))))throw Error('No recent observations');
+ if(token!==o.rev)return;
+ if(!out.length&&entries.some(x=>x.code&&view.getBounds().contains(ll(x.point))))throw Error('No recent observations');
  return {weather:out}
 }
-function heat(rows,ramp,min,max){
+function heat(rows,ramp,min,max,view){
  const a=rows.filter(r=>Number.isFinite(r.d[weatherCode])).map(r=>[r.x.point[1],r.x.point[0],r.d[weatherCode]]);
- if(a.length<2||map.getSource('weather'))return;
+ if(a.length<2||view.getSource('weather'))return;
  const canvas=node('canvas'),width=300,height=156;canvas.width=width;canvas.height=height;
  const ctx=canvas.getContext('2d'),pic=ctx.createImageData(width,height),colors=ramp.map(x=>x.match(/\w\w/g).map(c=>parseInt(c,16)));
  const west=-103.5,east=-94,north=37.5,south=33.2,merc=lat=>Math.asinh(Math.tan(lat*Math.PI/180));
@@ -1191,23 +1202,23 @@ function heat(rows,ramp,min,max){
  pic.data[offset+3]=Math.min(125,(.15-near)*1400)
  }}
  ctx.putImageData(pic,0,0);
- map.addSource('weather',{type:'canvas',canvas,animate:false,coordinates:[[west,north],[east,north],[east,south],[west,south]]});
- map.addLayer({id:'weatherraster',source:'weather',type:'raster',paint:{'raster-fade-duration':0}},map.getStyle().layers.find(l=>l.type==='symbol')?.id)
+ view.addSource('weather',{type:'canvas',canvas,animate:false,coordinates:[[west,north],[east,north],[east,south],[west,south]]});
+ view.addLayer({id:'weatherraster',source:'weather',type:'raster',paint:{'raster-fade-duration':0}},view.getStyle().layers.find(l=>l.type==='symbol')?.id)
 }
 
-function plotWeather(rows){
- weatherMarkers.forEach(m=>m.remove());weatherMarkers=[];
- let [label,unit,min,max]=metrics[weatherCode],legend=el('wxlegend'),ramp=['#4f7fff','#52d5e6','#73db92','#ffd061','#ff6754'];
+function plotWeather(rows,view=map,markers=weatherMarkers,legend=el("wxlegend"),shade=true){
+ markers.splice(0).forEach(m=>m.remove());
+ let [label,unit,min,max]=metrics[weatherCode],ramp=['#4f7fff','#52d5e6','#73db92','#ffd061','#ff6754'];
  legend.replaceChildren(node('span',label+' · '+min+' to '+max+unit+' · '+rows.length+' stations'),node('div'));legend.lastChild.style.background='linear-gradient(90deg,'+ramp.join(',')+')';legend.hidden=false;
- if(rows.length>1)heat(rows,ramp,min,max);const positions=[];
+ if(shade&&rows.length>1)heat(rows,ramp,min,max,view);const positions=[];
  for(let {d,time,x} of rows){
  let value=d[weatherCode];if(!Number.isFinite(value))continue;
- let p=map.project(ll(x.point));if(positions.some(a=>Math.abs(a.x-p.x)<54&&Math.abs(a.y-p.y)<28))continue;positions.push(p);
+ let p=view.project(ll(x.point));if(positions.some(a=>Math.abs(a.x-p.x)<54&&Math.abs(a.y-p.y)<28))continue;positions.push(p);
  let b=node('button',value.toFixed(unit===' in'||weatherCode==='palt'?2:0));b.className='wxmark';b.style.setProperty('--c',ramp[Math.max(0,Math.min(4,Math.round(4*(value-min)/(max-min))))]);
- if(weatherCode==='wspd'&&Number.isFinite(d.wdir)){let a=node('i','↑');a.style.transform='rotate('+(d.wdir+180-map.getBearing())+'deg)';b.prepend(a)}
+ if(weatherCode==='wspd'&&Number.isFinite(d.wdir)){let a=node('i','↑');a.style.transform='rotate('+(d.wdir+180-view.getBearing())+'deg)';b.prepend(a)}
  b.title=x.name+' · '+label+' '+b.textContent+unit+' · '+date(time);
- b.onclick=e=>{e.stopPropagation();info(extras.weather,{title:x.name,body:b.title+'\n'+d.tair.toFixed(1)+'°F · Wind '+(d.wspd?.toFixed(1)??'—')+' mph',url:'https://www.mesonet.org/local/weather?stid='+x.code.toLowerCase()},x.point)};
- weatherMarkers.push(new maplibregl.Marker({element:b}).setLngLat(ll(x.point)).addTo(map))
+ b.onclick=e=>{e.stopPropagation();if(view!==map){stationPopup(view,x);return}info(extras.weather,{title:x.name,body:b.title+'\n'+d.tair.toFixed(1)+'°F · Wind '+(d.wspd?.toFixed(1)??'—')+' mph',url:'https://www.mesonet.org/local/weather?stid='+x.code.toLowerCase()},x.point)};
+ markers.push(new maplibregl.Marker({element:b}).setLngLat(ll(x.point)).addTo(view))
  }
 }
 function raster(path,name,credit){return {tile:'https://nowcoast.noaa.gov/geoserver/observations/'+path+'/ows?service=WMS&request=GetMap&version=1.1.1&layers='+name+'&styles=&format=image/png&transparent=true&srs=EPSG:3857&bbox={bbox-epsg-3857}&width=512&height=512&_='+Math.floor(Date.now()/300000),credit,max:9}}
@@ -1837,6 +1848,14 @@ function gridButton(label,mark,action){
  const b=node('button',mark);b.title=label;b.setAttribute('aria-label',label);b.onclick=action;return b
 }
 const gridRadars=new Map();
+function syncWeather(id){
+ for(const r of gridRadars.values())r.sync(id)
+}
+function stationPopup(view,x){
+ const box=node('div');box.className='obs radarStation';
+ new maplibregl.Popup({maxWidth:'260px',focusAfterOpen:false}).setLngLat(ll(x.point)).setDOMContent(box).addTo(view);
+ stationTile({x},box)
+}
 function gridRadar(box){
  gridRadars.get(box)?.dispose();
  const host=node('div'),stamp=node('small','Loading NWS radar…');
@@ -1850,22 +1869,94 @@ function gridRadar(box){
  function center(){marker.setLngLat(ll(origin));m.jumpTo({center:ll(origin)});dot.title=el('place').textContent}
  center();
  async function refresh(){
-  if(busy||document.hidden||!host.isConnected)return;
+  if(!ready||!enabled.has('RADAR')||busy||document.hidden||!host.isConnected)return;
   busy=true;
   try{
    const scan=await radar.latest(abort.signal);
-   if(abort.signal.aborted)return;
+   if(abort.signal.aborted||!enabled.has('RADAR'))return;
    if(!m.getSource('reflectivity')){
     m.addSource('reflectivity',{type:'raster',tiles:[radar.tile(scan)],tileSize:512,maxzoom:10,attribution:'NOAA / NWS radar'});
-    m.addLayer({id:'reflectivity',source:'reflectivity',type:'raster',paint:{'raster-opacity':.75}},m.getStyle().layers.find(l=>l.type==='symbol')?.id)
+    m.addLayer({id:'reflectivity',source:'reflectivity',type:'raster',paint:{'raster-opacity':(pref.radarAlpha||70)/100}},m.getStyle().layers.find(l=>l.type==='symbol')?.id)
    }else if(last!==scan)m.getSource('reflectivity').setTiles([radar.tile(scan)]);
    last=scan;stamp.textContent='NWS · '+(Date.now()-Date.parse(scan)>1200000?'Delayed · ':'')+new Date(scan).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Chicago',timeZoneName:'short'})
   }catch{stamp.textContent='Radar unavailable · Retrying'}finally{busy=false}
  }
- m.on('error',e=>{if(!e.sourceId||e.sourceId==='reflectivity'){last='';stamp.textContent='Radar unavailable · Retrying'}});
- m.once('style.load',refresh);
+ m.on('error',e=>{if(e.sourceId==='reflectivity'){last='';stamp.textContent='Radar unavailable · Retrying'}});
+ const legend=node('div');legend.className='tileLegend';legend.hidden=true;box.append(legend);
+ const stationMarkers=[],values=[],state={rev:0,status:node('small')};
+ let ready=false,delay;
+ function removeLayer(id,source=id){
+  if(m.getLayer(id))m.removeLayer(id);
+  if(m.getSource(source))m.removeSource(source)
+ }
+ function stations(){
+  stationMarkers.splice(0).forEach(marker=>marker.remove());
+  if(!enabled.has('MESO'))return;
+  const bounds=m.getBounds(),placed=[];
+  for(const x of entries){
+   if(!x.code||!bounds.contains(ll(x.point)))continue;
+   const p=m.project(ll(x.point));
+   if(placed.some(q=>Math.abs(q.x-p.x)<46&&Math.abs(q.y-p.y)<24))continue;
+   placed.push(p);
+   const button=node('button',x.code);
+   button.className='stationPin';button.title=x.name;button.setAttribute('aria-label',x.name);
+   button.onclick=e=>{e.stopPropagation();stationPopup(m,x)};
+   stationMarkers.push(new maplibregl.Marker({element:button}).setLngLat(ll(x.point)).addTo(m))
+  }
+ }
+ function alignPins(){
+  const positions=values.map(v=>m.project(v.getLngLat()));
+  for(const pin of stationMarkers){
+   const p=m.project(pin.getLngLat());
+   pin.getElement().hidden=positions.some(q=>Math.abs(q.x-p.x)<44&&Math.abs(q.y-p.y)<23)
+  }
+ }
+ function clearReadings(){
+  values.splice(0).forEach(marker=>marker.remove());alignPins();
+  removeLayer('weatherraster','weather');legend.hidden=true
+ }
+ function readings(){
+  const token=++state.rev;clearTimeout(delay);
+  if(!extras.weather?.input.checked){clearReadings();return}
+  delay=setTimeout(async()=>{
+   try{
+    let painted=0;
+    state.progress=rows=>{
+     if(token!==state.rev||Date.now()-painted<1200)return;
+     painted=Date.now();plotWeather(rows,m,values,legend,false);alignPins()
+    };
+    const data=await observations(state,token,m);
+    if(token!==state.rev||!data)return;
+    clearReadings();plotWeather(data.weather,m,values,legend);alignPins();state.progress=null
+   }catch{
+    if(token!==state.rev)return;
+    clearReadings();legend.hidden=false;legend.textContent='No recent station readings'
+   }
+  },180)
+ }
+ function sync(id){
+  if(!ready||!host.isConnected)return;
+  if(!id||id==='base'||id==='alpha'){
+   if(!enabled.has('RADAR')){removeLayer('reflectivity');stamp.textContent='Radar off';last=''}
+   else if(m.getLayer('reflectivity'))m.setPaintProperty('reflectivity','raster-opacity',(pref.radarAlpha||70)/100);
+   else{stamp.textContent='Loading NWS radar…';refresh()}
+   if(id!=='alpha'){stations();alignPins()}
+  }
+  if(!id||id==='weather'){clearReadings();readings()}
+  for(const key of ['ir','vis','lightning']){
+   if(id&&id!==key)continue;
+   const o=extras[key],data=o?.data;
+   removeLayer(key+'raster',key);
+   if(!o?.input.checked||!data?.tile)continue;
+   m.addSource(key,{type:'raster',tiles:[data.tile],tileSize:data.size||512,maxzoom:data.max||12,attribution:data.credit});
+   const before=key!=='lightning'&&m.getLayer('reflectivity')?'reflectivity':m.getStyle().layers.find(l=>l.type==='symbol')?.id;
+   m.addLayer({id:key+'raster',type:'raster',source:key,paint:{'raster-opacity':data.opacity||.62}},before)
+  }
+ }
+ m.on('moveend',()=>{if(ready){stations();alignPins();readings()}});
+ m.once('style.load',()=>{ready=true;sync()});
  const timer=setInterval(refresh,120000);
- gridRadars.set(box,{center,dispose(){abort.abort();clearInterval(timer);resize.disconnect();m.remove();gridRadars.delete(box)}})
+ gridRadars.set(box,{view:m,center,sync,dispose(){ready=false;state.rev++;clearTimeout(delay);abort.abort();clearInterval(timer);resize.disconnect();m.remove();gridRadars.delete(box)}})
 }
 new MutationObserver(()=>{for(const [box,r] of gridRadars)if(!box.isConnected)r.dispose()}).observe(document.body,{childList:true,subtree:true});
 function stillFrame(x,box){
@@ -2040,6 +2131,7 @@ function dropAsset(a,target){
    slotOrder.splice(index,0,slot);gridItems.splice(index,0,a)
   }else gridItems.push(a)
  }
+ if(a.x.radar&&!enabled.has('RADAR')){enabled.add('RADAR');change()}
  saveGrid();renderGrid();if(compactGrid.matches)hideSources();
  el('tileNotice').textContent=to<0?'Added '+a.x.name:'Replaced '+target.asset.x.name+' with '+a.x.name
 }

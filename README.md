@@ -24,7 +24,7 @@ YouTube Live also features Visit Elk City’s [downtown](https://www.youtube.com
 
 ## Grid View
 
-Drag Weather Radar from Weather or Search Assets to add an NWS radar map centered on your reference point. It updates every two minutes independently of the main radar overlay. Click a camera once to add it and again to remove it. Core leaves YouTube channel selections unchanged.
+Drag Weather Radar from Weather or Search Assets to add an NWS radar map centered on your reference point. The Weather pane controls radar visibility and opacity, OK Mesonet pins, station readings and measurement, lightning, and GOES imagery on both maps. Adding a radar tile turns radar on. Turning radar off keeps the tile and its other weather layers visible. Each map loads observations for its own bounds. Select a station to see its readings. Radar refreshes every two minutes. Click a camera once to add it and again to remove it. Core leaves YouTube channel selections unchanged.
 
 In Grid View, expand a camera provider, Weather → OK Mesonet, or YouTube Live under Data Sources. Hover to preview and drag an individual station, camera or channel onto a tile. Offline channels wait for the next broadcast. Search Assets also supports dragging. The chevrons switch sections without clearing your query. Camera visibility switches control the map independently. Static tiles need manual refresh. Hover over a camera or station to preview it. Click to add it, or drag a specific camera direction directly from the results. Drag it to an empty slot to add it or onto an occupied tile to replace that feed. If the asset is already displayed, the two tiles swap. On touchscreens, drag using the handle.
 
