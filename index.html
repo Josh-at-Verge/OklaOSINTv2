@@ -371,7 +371,14 @@ dt,#view p,#error{color:var(--dim);font-size:13px}dd{margin:0;font-size:19px;fon
 @media(max-width:390px){.tools button#open{font-size:0}.tools button#open:before{content:'☰';font-size:16px}}
 
 
-#detail:not(:has(.watchLink)) footer:has(#refresh[hidden]) #pinAsset{display:none}#detail footer{flex-wrap:wrap}#pinAsset{color:var(--mint)}#wall .feed button:hover{color:var(--mint)}</style><aside id="rail">
+#detail:not(:has(.watchLink)) footer:has(#refresh[hidden]) #pinAsset{display:none}#detail footer{flex-wrap:wrap}#pinAsset{color:var(--mint)}#wall .feed button:hover{color:var(--mint)}
+#wall #cells.dense{padding:3px;gap:3px}
+#wall #cells.dense .feed{border-radius:5px}
+#wall #cells.dense .feed>.row{min-height:28px;height:28px;flex:none;flex-wrap:nowrap;padding:1px 4px;gap:2px}
+#wall #cells.dense .feed>.row strong,#wall #cells.dense .feed>.row .dir{font-size:clamp(12px,.38vw,16px);min-width:0}
+#wall #cells.dense .feed>.row button,#wall #cells.dense .feed>.row a{font-size:16px;line-height:22px;padding:0 2px}
+#wall #cells.dense .feed>.row .dir{padding:1px 3px}
+</style><aside id="rail">
 <header><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><circle cx="16" cy="16" r="8"/><path d="M16 16L26 6M2 16h4m20 0h4M16 2v4m0 20v4"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg><h1>Okla<span>OSINT</span> <small>v2</small></h1><button id="fold" aria-label="Hide sources" title="Hide sources">‹</button></header>
 <section><div class="row"><h2>Reference point</h2><button class="link push" id="locate">Use location</button></div>
 <form class="row" id="location"><input id="zip" aria-label="Oklahoma ZIP code" pattern="[0-9]{5}" inputmode="numeric" maxlength="5" required><button>Go</button><span id="place"></span></form><small id="msg" role="status"></small></section>
@@ -1318,7 +1325,7 @@ function setupExtras(){
    const addTV=modeButton('Add '+x.name+' to Grid View','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M17.5 14v7 M14 17.5h7',()=>{
     const a=choices.find(a=>a.x===x),items=myGrid();
     if(!items.includes(a)){
-     if(items.length>=20){openWall();gridMessage('Grid full. Remove a tile before adding '+x.name);return}
+     if(items.length>=GRID_LIMIT){openWall();gridMessage('Grid full. Remove a tile before adding '+x.name);return}
      pref.wallKeys=[...items,a].map(v=>v.key);save()
     }
     openWall();const tile=[...cells.children].find(c=>c.asset===a);tile?.scrollIntoView({block:'nearest'})
@@ -1432,7 +1439,7 @@ function closest(n){
  }
  return items
 }
-function myGrid(){return Array.isArray(pref.wallKeys)?[...new Set(pref.wallKeys)].map(k=>byKey.get(k)).filter(Boolean).slice(0,20):closest(4)}
+function myGrid(){return Array.isArray(pref.wallKeys)?[...new Set(pref.wallKeys)].map(k=>byKey.get(k)).filter(Boolean).slice(0,GRID_LIMIT):closest(4)}
 function saveGrid(){
  syncSlots();
  if(!site){pref.wallKeys=gridItems.map(a=>a.key);pref.gridSlots=slotOrder.slice();save()}
@@ -1447,6 +1454,7 @@ function libraryView(open){
 }
 const gridPreset=el('gridPreset');
 // Each preset uses square spans so the featured players keep the small tiles' aspect ratio.
+const GRID_LIMIT=64;
 const layouts={
  auto:['Auto · Fit all'],
  split:['2 · Side by side',2,1],
@@ -1457,7 +1465,7 @@ const layouts={
  dual:['10 · 2 large + 8',4,4,2,2],
  thirteen:['13 · 1 large + 12',4,4,2],
  sixteen:['16 · 4 × 4',4,4],
- twenty:['20 · 5 × 4',5,4]
+ twenty:['20 · Adaptive',5,4],twentyfour:['24 · Adaptive',6,4],thirtytwo:['32 · Adaptive',8,4],thirtysix:['36 · Adaptive',6,6],forty:['40 · Adaptive',8,5],fortyeight:['48 · Adaptive',8,6],sixtyfour:['64 · Adaptive',8,8]
 };
 for(const [id,[name]] of Object.entries(layouts))gridPreset.add(new Option(name,id));
 gridPreset.value=Object.hasOwn(layouts,pref.gridPreset)?pref.gridPreset:'auto';
@@ -1475,11 +1483,15 @@ function presetSlots(cols,rows,spans){
  return slots
 }
 function presetGrid(w,h,gap){
- const [,cols,rows,...spans]=layouts[gridPreset.value];if(cols)cells.querySelector('.empty')?.remove();
+ const mode=gridPreset.value;
+ // Pack featured squares into the same number of slots on panoramic screens.
+ const panorama={dual:[8,2,2,2],twenty:[8,4,2,2,2,2],twentyfour:[8,3],thirtytwo:[8,4],thirtysix:[9,4],forty:[10,4],fortyeight:[12,4],sixtyfour:[14,5,2,2]};
+ const [cols,rows,...spans]=(w/h>2.65&&panorama[mode])||layouts[mode].slice(1);
+ if(cols)cells.querySelector('.empty')?.remove();
  for(const empty of cells.querySelectorAll('.vacant,.dropEmpty'))empty.remove();
  const hint=el('layoutHint');hint.hidden=true;
  if(!cols)return false;
- if((w-gap*(cols-1))/cols<210){
+ if((w-gap*(cols-1))/cols<210||h>w&&cols>=4){
   hint.textContent='Auto · narrow window';hint.hidden=false;return false
  }
  syncSlots();const slots=presetSlots(cols,rows,spans),pages=Math.ceil((Math.max(0,...slotOrder)+1)/slots.length);
@@ -1487,7 +1499,7 @@ function presetGrid(w,h,gap){
  const tileHeight=Math.max(144,(h-gap*(rows-1))/rows);
  cells.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
  cells.style.gridTemplateRows='repeat('+rows*pages+', '+tileHeight+'px)';
- if(pages>1){hint.textContent='Scroll for more ↓';hint.hidden=false}
+ if(pages>1||tileHeight*rows+gap*(rows-1)>h+1){hint.textContent='Scroll for more ↓';hint.hidden=false}
  for(let i=0;i<pages*slots.length;i++){
   const [row,col,size]=slots[i%slots.length],top=row+rows*Math.floor(i/slots.length);
   let card=cards.get(gridItems[slotOrder.indexOf(i)]);
@@ -1502,7 +1514,7 @@ function presetGrid(w,h,gap){
 
 function gridSizing(){
  if(wall.hidden||!cells.clientWidth||standaloneFeed)return;
- const n=gridItems.length,css=getComputedStyle(cells),gap=parseFloat(css.gap);
+ cells.classList.toggle('dense',gridItems.length>=12||layouts[gridPreset.value][1]>=5||cells.clientWidth>cells.clientHeight*2.65);const n=gridItems.length,css=getComputedStyle(cells),gap=parseFloat(css.gap);
  const w=cells.clientWidth-2*parseFloat(css.paddingLeft),h=cells.clientHeight-2*parseFloat(css.paddingTop);
  if(presetGrid(w,h,gap))return;
  if(!n){cells.style.gridTemplateColumns=cells.style.gridTemplateRows='1fr';if(!cells.children.length){const blank=node('div','Drop an asset here');blank.className='dropEmpty';cells.append(blank)};return}
@@ -1513,7 +1525,7 @@ function gridSizing(){
   const height=(h+gap)/r-gap;
   if(r>minRows&&height<144)break;
   const count=Math.floor(n/r),extra=n%r;
-  const size=c=>Math.min((w+gap)/c-gap,Math.max(1,height-36)*16/9);
+  const size=c=>Math.min((w+gap)/c-gap,Math.max(1,height-(cells.classList.contains("dense")?30:36))*16/9);
   const score=(r-extra)*count*size(count)+extra*(count+1)*size(count+1);
   if(score>best){rows=r;best=score}
  }
@@ -1674,7 +1686,7 @@ function makeTile(a){
  };
  if(site){
  const pin=gridButton('Add to My grid','+',()=>{
- let items=myGrid();if(items.length>=20){gridMessage('My grid is full. Remove a tile before adding another.');return}
+ let items=myGrid();if(items.length>=GRID_LIMIT){gridMessage('My grid is full. Remove a tile before adding another.');return}
  pref.wallKeys=[...items,a].map(t=>t.key);save();pin.disabled=true;pin.textContent='✓';gridMessage('Saved to My grid · '+x.name+' '+(dir||''))
  });
  if(myGrid().includes(a)){pin.textContent='✓';pin.disabled=true;pin.title='In My grid'}head.append(pin)
@@ -1761,7 +1773,7 @@ function dropAsset(a,target){
   gridItems[to]=a
  }else{
   if(old>=0)return;
-  if(gridItems.length>=20){gridMessage('Grid full. Drop on a tile to replace it.');return}
+  if(gridItems.length>=GRID_LIMIT){gridMessage('Grid full. Drop on a tile to replace it.');return}
   syncSlots();
   const slot=Number(target.dataset.position)-1;
   if(Number.isInteger(slot)&&slot>=0&&!slotOrder.includes(slot)){
@@ -1781,7 +1793,7 @@ function optionsList(){
  for(let a of results){
  const {x,dir}=a,has=gridItems.includes(a),b=node('button'),label=node('span',x.name+(dir?' · '+dir:''));
  label.append(node('small',(x.tvState||layers[x.kind][0])+' · '+x.distance.toFixed(1)+' mi'));b.append(icon(x.kind),label,node('b',has?'✓':'+'));b.setAttribute('aria-disabled',String(has));const grip=node('span','⠿');grip.className='assetGrip';grip.title='Drag onto a grid tile';b.prepend(grip);bindPicker(b,a);
- b.onclick=()=>{if(gridItems.length>=20){gridMessage('20 tiles maximum. Remove a tile to add another.');return}const empty=cells.querySelector('.vacant');if(empty){dropAsset(a,empty);return}gridItems.push(a);saveGrid();renderGrid();if(compactGrid.matches)libraryView(false);[...cells.children].find(c=>c.asset===a)?.scrollIntoView({block:'nearest'})};
+ b.onclick=()=>{if(gridItems.length>=GRID_LIMIT){gridMessage(GRID_LIMIT+' tiles maximum. Drop on a tile to replace it.');return}const empty=cells.querySelector('.vacant');if(empty){dropAsset(a,empty);return}gridItems.push(a);saveGrid();renderGrid();if(compactGrid.matches)libraryView(false);[...cells.children].find(c=>c.asset===a)?.scrollIntoView({block:'nearest'})};
  list.append(b)
  }
  if(!results.length)list.append(node('p','No matching cameras or stations.'));
@@ -1789,7 +1801,7 @@ function optionsList(){
 }
 function renderGrid(){
  gridMessage('');el('gridTitle').textContent=site?site.name:'My grid';el('gridTitle').title=el('gridTitle').textContent;
- el('nFeeds').textContent=gridItems.length+' / 20';el('myWall').hidden=!site;el('nearest').hidden=!!site;
+ el('nFeeds').textContent=gridItems.length+' / '+GRID_LIMIT;el('myWall').hidden=!site;el('nearest').hidden=!!site;
  for(const c of [...cells.children])if(!gridItems.includes(c.asset))c.remove();
  for(const a of gridItems)if(![...cells.children].some(c=>c.asset===a))makeTile(a);
  if(!gridItems.length&&gridPreset.value==='auto'){let msg=node('div','Add cameras or Oklahoma Mesonet stations to start.');msg.className='empty';msg.append(gridButton('Add assets','+ Add assets',()=>libraryView(true)));cells.append(msg)}
@@ -1803,7 +1815,7 @@ function pinButton(x){
  b.onclick=()=>{
  const items=myGrid();
  if(!items.includes(a)){
- if(items.length>=20){openWall();gridMessage('Grid full. Remove a tile, then add '+x.name+' from the picker.');return}
+ if(items.length>=GRID_LIMIT){openWall();gridMessage('Grid full. Remove a tile, then add '+x.name+' from the picker.');return}
  items.push(a);pref.wallKeys=items.map(i=>i.key);save()
  }
  openWall();const tile=[...cells.children].find(c=>c.asset===a);
@@ -1813,7 +1825,7 @@ function pinButton(x){
 function openWall(x=null){
  if(wall.hidden){previousFocus=document.activeElement;closeView();el('rail').inert=true;document.querySelector('main').inert=true}
  site=x;gridItems=site?choices.filter(a=>a.x===site):myGrid();
- slotOrder=site?[]:(pref.gridSlots||[]).filter((v,i,arr)=>Number.isInteger(v)&&v>=0&&v<40&&arr.indexOf(v)===i);
+ slotOrder=site?[]:(pref.gridSlots||[]).filter((v,i,arr)=>Number.isInteger(v)&&v>=0&&v<GRID_LIMIT*2&&arr.indexOf(v)===i);
  syncSlots();
  el('gridQuery').value='';el('gridType').value='';el('nearest').value='';wall.hidden=false;cells.replaceChildren();libraryView(!compactGrid.matches);
  renderGrid();el('toMap').focus();syncGridScreen()
@@ -1840,8 +1852,8 @@ el('fullGrid').onclick=async()=>{
  catch{gridMessage('Full screen is unavailable in this browser. Use Fill browser instead.')}
 };
 document.addEventListener('fullscreenchange',()=>{syncGridScreen();gridSizing()});
-for(let n of [1,2,4,6,9,12,16,20])el('nearest').add(new Option('Nearest '+n,n));
-el('nearest').onchange=e=>{const n=+e.target.value;if(n){slotOrder=[];gridItems=closest(n);saveGrid();cells.replaceChildren();renderGrid();e.target.value=''}};
+for(let n of [1,2,4,6,9,12,16,20,24,32,36,40,48,64])el('nearest').add(new Option('Nearest '+n,n));
+el('nearest').onchange=e=>{const n=+e.target.value;if(n){gridMessage('');if(gridPreset.value!=='auto'&&n>presetSlots(...layouts[gridPreset.value].slice(1,3),layouts[gridPreset.value].slice(3)).length){pref.gridPreset=gridPreset.value='auto'}cells.scrollTop=0;slotOrder=[];gridItems=closest(n);saveGrid();cells.replaceChildren();renderGrid();e.target.value=''}};
 compactGrid.addEventListener('change',()=>{if(!wall.hidden)libraryView(!compactGrid.matches)});
 for(const [kind,delay] of [['KWTV',275000],['MESO',300000]])setInterval(()=>{
  if(!wall.hidden&&!document.hidden)for(let card of cells.children)if(card.asset?.x.kind===kind)card.refresh()
