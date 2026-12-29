@@ -44,4 +44,6 @@ Use the hosted site for YouTube playback. Local files may lack the HTTP referrer
 
 ## Radio
 
-Enable KJ5MPH under Radio or search for SDR in Search Assets. The [RX-TX directory](https://rx-tx.info/map-sdr-points) lists two addresses for the same Oklahoma City [OpenWebRX+ receiver](http://home.kyletcreasey.me:7777/). The marker represents the approximate published location in EM15ek. Tuning opens on the operator's HTTP site. The directory entry is bundled and does not report live availability. Each receiver has a separate saved map switch.
+Enable FM-DX · Pryor or KJ5MPH under Radio or search for SDR in Search Assets. The [RX-TX directory](https://rx-tx.info/map-sdr-points) lists two addresses for the same Oklahoma City [OpenWebRX+ receiver](http://home.kyletcreasey.me:7777/). The marker represents the approximate published location in EM15ek. Tuning opens on the operator's HTTP site. The directory entry is bundled and does not report live availability. Each receiver has a separate saved map switch.
+
+The [FM-DX directory](https://servers.fmdx.org/) lists the [Pryor SDR](https://tuner.oocobol.net/) at 87.7–162.55 MHz. The map uses an approximate location. The operator hosts the tuning page over HTTPS. Available frequencies may vary.
