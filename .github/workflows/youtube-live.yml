@@ -1,0 +1,27 @@
+name: Check Oklahoma YouTube broadcasts
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+  push:
+    branches: [main]
+    paths: ['.github/youtube_live.py', '.github/workflows/youtube-live.yml']
+permissions:
+  contents: write
+concurrency: youtube-live
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/youtube_live.py
+      - name: Publish changed broadcast IDs
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add youtube-live.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'Refresh Oklahoma YouTube broadcast status'
+          git pull --rebase origin main
+          git push origin HEAD:main

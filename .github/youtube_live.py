@@ -1,0 +1,55 @@
+"""Read the public Live tabs of Oklahoma stations. No API tokens or media downloads."""
+import json
+import re
+import time
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+CHANNELS = {
+    "YT5": "UCoIhMkbeDRBImkGiA5mZp5A",
+    "YT4": "UCEUYiWFyzpEBMZ3aG7ud7xg",
+    "YT25": "UCthvmvq3r_FLYGpBvvEqn8Q",
+    "YT7": "UC6_xZ0d_O3-Q69xrBD-II1A",
+}
+
+
+def live_ids(html):
+    data, _ = json.JSONDecoder().raw_decode(html.split("var ytInitialData = ", 1)[1])
+    tabs = data["contents"]["twoColumnBrowseResultsRenderer"]["tabs"]
+    tab = next(t["tabRenderer"] for t in tabs if t.get("tabRenderer", {}).get("selected"))
+    if tab.get("title") != "Live":
+        raise ValueError("Missing Live tab")
+    cards = [r.get("richItemRenderer", {}).get("content", {}).get("lockupViewModel", {})
+             for r in tab["content"]["richGridRenderer"]["contents"]]
+    if not any(c.get("contentId") for c in cards):
+        raise ValueError("No readable broadcast cards")
+    for c in cards:
+        video = c.get("contentId", "")
+        if re.fullmatch(r"[\w-]{11}", video, re.ASCII) and '"THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE"' in json.dumps(c.get("contentImage")):
+            yield video
+
+
+def main():
+    path = Path("youtube-live.json")
+    old = json.loads(path.read_text()) if path.exists() else {}
+    now = int(time.time())
+    results = {}
+    for key, channel in CHANNELS.items():
+        try:
+            req = Request(f"https://www.youtube.com/channel/{channel}/streams?hl=en&gl=US",
+                          headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US"})
+            with urlopen(req, timeout=15) as response:
+                video = next(live_ids(response.read().decode()), None)
+            results[key] = video
+            print(key, video or "Offline")
+        except Exception as err:
+            print(key, "Check failed:", type(err).__name__)
+    if not results:
+        raise SystemExit("No channel pages readable")
+    # Only write when a status changes or a heartbeat is due.
+    if old.get("stations") != results or now - old.get("checked", 0) >= (600 if any(results.values()) else 3600):
+        path.write_text(json.dumps({"checked": now, "stations": results}, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()
