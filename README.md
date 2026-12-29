@@ -20,6 +20,8 @@ Search Assets finds cameras, stations, individual map records, measurements, pro
 
 ## Grid View
 
+Hover over an entry in Add Asset to preview it. Drag it to an empty slot to add it or onto an occupied tile to replace that feed. If the asset is already displayed, the two tiles swap. On touchscreens, drag using the handle.
+
 Select Auto or one of nine fixed DVR layouts. Choose a split, a uniform grid or a layout with one or two featured feeds. Extra feeds continue below the first screen. Narrow windows temporarily use Auto. The browser remembers your preset.
 
 Drag a tile by its header or dotted handle onto another tile to swap their positions. Use Escape to cancel a drag, or focus the handle and press an arrow key to move by one position. My grid saves the order in your browser. Direction grids remain temporary. In Auto, rows rebalance as you resize, open the picker or change the tile count. Small screens scroll vertically when necessary.
