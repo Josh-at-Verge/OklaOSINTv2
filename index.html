@@ -856,7 +856,7 @@ function scheduleResults(){
  if(!query()||searchRedraw)return;
  searchRedraw=setTimeout(()=>{searchRedraw=null;directoryList()},180)
 }
-function searchable(o){return !['weather','ir','vis','lightning','floodplain'].includes(o.id)}
+function searchable(o){return !['weather','wxheat','ir','vis','lightning','floodplain'].includes(o.id)}
 function remember(o,rows){
  if(Array.isArray(rows)){
  const life=Date.now()+o.minutes*60000;
@@ -1093,9 +1093,11 @@ function add(d,id,name,color,url,get,minutes=15){
  let label=node('label'),dot=node('span'),input=node('input'),status=node('small');
  dot.className='layerdot';label.style.setProperty('--c',color);input.type='checkbox';input.className='extra';input.value=id;input.checked=saved.has(id);input.setAttribute('aria-label',name);label.append(dot,name,status,input);d.append(label);
  let o=extras[id]={id,name,color,url,get,minutes,input,status,rev:0,next:0,alertLayer:d===groups['Alerts & outlooks']};
- input.onchange=()=>{if(input.checked)saved.add(id);else saved.delete(id);pref.extra=[...saved].filter(k=>!k.startsWith('file'));save();counts();refresh(o)};
+ input.onchange=()=>{if(input.checked)saved.add(id);else saved.delete(id);pref.extra=[...saved].filter(k=>!k.startsWith('file'));save();counts();if(id==='wxheat'||id==='weather'){pref.splitStationLayers=true;save();refresh(extras.weather)}else refresh(o)};
  return o
 }
+function readingsOn(){return !!(extras.weather?.input.checked||extras.wxheat?.input.checked)}
+function activeSource(o){return o.id==='weather'?readingsOn():o.id!=='wxheat'&&o.input.checked}
 function resetExtras(){closeView();for(const o of Object.values(extras))if(o.input.checked){o.input.checked=false;o.input.onchange()}setTimeout(counts)}
 function clearExtra(o){
  if(o.id==='weather'){weatherMarkers.forEach(m=>m.remove());weatherMarkers=[];el('wxlegend').hidden=true}
@@ -1121,8 +1123,8 @@ async function dataset(key,fn){
 }
 async function refresh(o){
  const token=++o.rev;o.next=Date.now()+o.minutes*60000;
- if(o.id==='weather'||!o.input.checked)syncWeather(o.id);
- if(!o.input.checked){if(!active&&el('source').textContent===o.name)closeView();clearExtra(o);o.data=null;status(o,'');scheduleResults();return}
+ if(o.id==='weather'){clearExtra(o);syncWeather(o.id)}else if(!o.input.checked)syncWeather(o.id);
+ if(!activeSource(o)){if(!active&&el('source').textContent===o.name)closeView();clearExtra(o);o.data=null;status(o,'');scheduleResults();return}
  status(o,'Loading…');
  try{
  const data=(!o.data&&cached(o)?.rows)||await o.get(o,token);if(token!==o.rev)return;
@@ -1132,7 +1134,7 @@ async function refresh(o){
  }catch(e){if(token===o.rev){o.data=null;clearExtra(o);if(o.id!=='weather')syncWeather(o.id);status(o,e.message==='stale'?'Stale feed':'Unavailable',true);o.status.title=String(e.message).slice(0,130);searchCache.delete(o.id);scheduleResults();o.next=Date.now()+180000}}
 }
 function paint(o){
- if(!extrasReady||!o.data||!o.input.checked)return;
+ if(!extrasReady||!o.data||!activeSource(o))return;
  const {id,data,color}=o;
  if(data.weather)return plotWeather(data.weather);
  if(map.getSource(id))return;
@@ -1232,7 +1234,8 @@ function plotWeather(rows,view=map,markers=weatherMarkers,legend=el("wxlegend"),
  markers.splice(0).forEach(m=>m.remove());
  let [label,unit,min,max]=metrics[weatherCode],ramp=['#4f7fff','#52d5e6','#73db92','#ffd061','#ff6754'];
  legend.replaceChildren(node('span',label+' · '+min+' to '+max+unit+' · '+rows.length+' stations'),node('div'));legend.lastChild.style.background='linear-gradient(90deg,'+ramp.join(',')+')';legend.hidden=false;
- if(shade&&rows.length>1)heat(rows,ramp,min,max,view);const positions=[];
+ if(shade&&extras.wxheat.input.checked&&rows.length>1)heat(rows,ramp,min,max,view);
+ if(!extras.weather.input.checked)return;const positions=[];
  for(let {d,time,x} of rows){
  let value=d[weatherCode];if(!Number.isFinite(value))continue;
  let p=view.project(ll(x.point));if(positions.some(a=>Math.abs(a.x-p.x)<54&&Math.abs(a.y-p.y)<28))continue;positions.push(p);
@@ -1497,9 +1500,11 @@ function setupExtras(){
  add(closedCams,'alpr','Other ALPR cameras','#67d6ff','https://deflock.me/',flockRecords,1440);
  menus.addEventListener('change',counts);el('all').textContent='Core';el('all').addEventListener('click',counts);
  const legend=node('div');legend.id='wxlegend';legend.hidden=true;el('map').after(legend);
+ if(!pref.splitStationLayers&&saved.has('weather'))saved.add('wxheat');
  add(wx,'weather','Station readings','#86dbc7','https://www.mesonet.org/',observations,5);
+ add(wx,'wxheat','Station heat map','#ffbb65','https://www.mesonet.org/',observations,5);
  const metric=node('select');metric.setAttribute('aria-label','Mesonet measurement');for(let [k,[label]] of Object.entries(metrics))metric.add(new Option(label,k));
- metric.value=weatherCode;metric.onchange=()=>{weatherCode=pref.metric=metric.value;save();extras.weather.input.checked=true;extras.weather.input.onchange()};wx.append(metric);
+ metric.value=weatherCode;metric.onchange=()=>{weatherCode=pref.metric=metric.value;save();if(!readingsOn())extras.weather.input.click();else refresh(extras.weather)};wx.append(metric);
  for(let [k,label,path,name] of [['lightning','Lightning density','lightning_detection','ldn_lightning_strike_density'],['ir','GOES infrared','satellite','goes_longwave_imagery'],['vis','GOES visible','satellite','goes_visible_imagery']])add(wx,k,label,'#beacff','https://nowcoast.noaa.gov/',()=>raster(path,name,'NOAA nowCOAST'),5);
  const radio=group('Radio',true);
  const receivers=[
@@ -1572,10 +1577,10 @@ function setupExtras(){
  if(map){
  map.on('click',e=>{const [f,...rest]=hit(e);if(f)info(extras[f.source],f.properties,[e.lngLat.lat,e.lngLat.lng],rest)});
  map.on('mousemove',e=>{if(extrasReady)map.getCanvas().style.cursor=hit(e).length?'pointer':''});
- map.on('moveend',()=>{if(extras.weather.input.checked)refresh(extras.weather)})
+ map.on('moveend',()=>{if(readingsOn())refresh(extras.weather)})
  }
  fileGroups();
- function poll(){if(!document.hidden)for(let o of Object.values(extras))if(o.input.checked&&o.next<=Date.now())refresh(o)}
+ function poll(){if(!document.hidden)for(let o of Object.values(extras))if(activeSource(o)&&o.next<=Date.now())refresh(o)}
  counts();poll();setInterval(poll,30000);document.addEventListener('visibilitychange',poll)
 }
 
@@ -2020,7 +2025,7 @@ function gridRadar(box){
  }
  function readings(){
   const token=++state.rev;clearTimeout(delay);
-  if(!extras.weather?.input.checked){clearReadings();return}
+  if(!readingsOn()){clearReadings();return}
   delay=setTimeout(async()=>{
    try{
     let painted=0;
