@@ -393,10 +393,21 @@ dt,#view p,#error{color:var(--dim);font-size:13px}dd{margin:0;font-size:19px;fon
 #wall #bar{flex-wrap:wrap}
 @media(max-width:850px){#wall #rail{position:absolute;inset:0 auto 0 0;z-index:5;width:min(355px,95vw);box-shadow:0 0 0 100vw #0008}}
 @media(max-height:600px){#railBody.searchActive #layers{max-height:65px}#rail #railBody section{padding:5px 12px}}
+
+#rail #reference{padding:5px 14px 7px}
+#reference>.row{min-height:0;gap:6px}
+#rail #reference h2{margin:0;font-size:11px;line-height:18px}
+#rail #reference #locate{padding:0 2px;font-size:12px;line-height:20px}
+#rail #reference #location{margin:3px 0 0}
+#rail #reference #zip,#rail #reference #location button{box-sizing:border-box;height:28px;padding:2px 8px;font-size:13px}
+#rail #reference #zip{width:67px}
+#reference #place{font-size:13px}
+#reference #msg:empty{display:none}
+#reference #msg:not(:empty){display:block;margin-top:3px}
 </style><aside id="rail">
 <header><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><circle cx="16" cy="16" r="8"/><path d="M16 16L26 6M2 16h4m20 0h4M16 2v4m0 20v4"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg><h1>Okla<span>OSINT</span> <small>v2</small></h1><button id="fold" aria-label="Hide sources" title="Hide sources">‹</button></header>
-<div id="railBody"><section><div class="row"><h2>Reference point</h2><button class="link push" id="locate">Use location</button></div>
-<form class="row" id="location"><input id="zip" aria-label="Oklahoma ZIP code" pattern="[0-9]{5}" inputmode="numeric" maxlength="5" required><button>Go</button><span id="place"></span></form><small id="msg" role="status"></small></section>
+<section id="reference"><div class="row"><h2>Reference point</h2><button class="link push" id="locate">Use location</button></div>
+<form class="row" id="location"><input id="zip" aria-label="Oklahoma ZIP code" pattern="[0-9]{5}" inputmode="numeric" maxlength="5" required><button>Go</button><span id="place"></span></form><small id="msg" role="status"></small></section><div id="railBody">
 <section><div class="row"><h2>Search Assets</h2><small class="push" id="count" aria-live="polite"></small></div><input type="search" id="find" placeholder="Search all assets and layers…" aria-label="Search Assets" aria-controls="list"></section>
 <div id="list" hidden></div>
 <section><div class="row"><h2>Data sources</h2><button id="all" title="Live cameras, stations and radar" class="link push">All</button><button id="none" class="link">None</button></div><div id="layers"></div></section>
