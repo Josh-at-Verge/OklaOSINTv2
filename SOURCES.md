@@ -16,7 +16,7 @@
 
 ## Other coverage
 
-Mesonet soil moisture and burning index open as provider images in the details pane. Links open provider pages for live road conditions, detours, fuel prices, aircraft tracking, reservoir information, emergency agencies, shelter information, utility service and outages. Red Cross shelter listings do not establish tornado shelter availability.
+Mesonet soil moisture and burning index open as provider images in the details pane. Links open provider pages for reservoir information, emergency agencies, shelter information, utility service and outages. Red Cross shelter listings do not establish tornado shelter availability.
 
 No verified statewide direct feed was connected for pavement temperatures, blocked crossings, current detours, local fuel prices, OKC or Tulsa fire dispatch, county emergency notices, public storm shelter availability, or utility-specific electricity, water and internet disruptions. Local data files supports these categories when you have a GeoJSON FeatureCollection with Point, LineString, MultiLineString, Polygon or MultiPolygon geometry. Use a title or name property and include provider and observation time. The map does not verify imported records.
 
