@@ -1944,6 +1944,7 @@ function updateProviders(){
  }
 }
 function cameraProviders(cam){
+ let activeProvider=null;
  for(const label of cam.querySelectorAll('label')){
   const input=label.querySelector('input');if(!input)continue;
   const kind=input.value,assets=choices.filter(a=>a.x.kind===kind);if(!assets.length)continue;
@@ -1952,6 +1953,8 @@ function cameraProviders(cam){
   toggle.setAttribute('aria-label',layers[kind][0]+(kind==='MESO'?' station list':' camera list'));toggle.setAttribute('aria-controls',list.id);
   label.before(line,list);line.append(toggle,label);
   function expand(open){
+   if(open&&activeProvider&&activeProvider!==expand)activeProvider(false);
+   activeProvider=open?expand:null;
    list.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
    if(!open){clearPreview();return}
    if(!list.children.length)for(const a of assets.sort((a,b)=>a.x.name.localeCompare(b.x.name,undefined,{numeric:true}))){
