@@ -24,13 +24,17 @@ YouTube Live also features Visit Elk City’s [downtown](https://www.youtube.com
 
 ## Grid View
 
-Hover over an entry in Add Asset to preview it. Drag it to an empty slot to add it or onto an occupied tile to replace that feed. If the asset is already displayed, the two tiles swap. On touchscreens, drag using the handle.
+Mesonet tiles adjust to the available width and height, showing up to 16 observations and the observation time.
 
-Select Auto or a DVR preset. For 3840 × 1080 try 40 · Adaptive (10 columns by 4 rows). For 4K try 64 · Adaptive (8 by 8). Larger grids use compact headers. The 64-asset limit covers saved positions. Simultaneous playback depends on your device, connection and stream providers. Selecting a Nearest count larger than the current preset switches to Auto. Choose a split, a uniform grid or a layout with one or two featured feeds. Extra feeds continue below the first screen. Narrow windows temporarily use Auto. The browser remembers your preset.
+Drag Weather Radar from Weather or Search Assets to add an NWS radar map centered on your reference point. The Weather pane controls radar visibility and opacity, OK Mesonet pins, independent Station readings and Station heat map switches with a shared measurement, lightning, and GOES imagery on both maps. Adding a radar tile turns radar on. Turning radar off keeps the tile and its other weather layers visible. Each map loads observations for its own bounds. Select a station to see its readings. Radar refreshes every two minutes. Alerts & outlooks also controls both maps. Select a shaded area or storm report in the radar tile to read the details. Click a camera once to add it and again to remove it. Core leaves YouTube channel selections unchanged.
+
+In Grid View, expand a camera provider, Weather → OK Mesonet, or YouTube Live under Data Sources. Hover to preview and drag an individual station, camera or channel onto a tile. Offline channels wait for the next broadcast. Search Assets also supports dragging. The chevrons switch sections without clearing your query. Camera visibility switches control the map independently. Static tiles need manual refresh. Hover over a camera or station to preview it. Click to add it, or drag a specific camera direction directly from the results. Drag it to an empty slot to add it or onto an occupied tile to replace that feed. If the asset is already displayed, the two tiles swap. On touchscreens, drag using the handle.
+
+Choose Auto · Fit all, Equal tiles, or Featured feeds. Center stage places six smaller feeds around a main feed. Quad center gives four featured feeds a surrounding ring of 20. Video wall fits 36 tiles in 9 × 4 on panoramic screens or 6 × 6 on standard landscape displays. Older grids above 36 retain their previous layout in the browser preferences under previousLargeGrid and open with the first 36 assets. The 36-asset limit covers saved positions. Simultaneous playback depends on your device, connection and stream providers. Selecting a Nearest count larger than the current preset switches to Auto. Choose a split, a uniform grid or a layout with one or two featured feeds. Extra feeds continue below the first screen. Narrow windows temporarily use Auto. The browser remembers your preset.
 
 Drag a tile by its header or dotted handle onto another tile to swap their positions. Use Escape to cancel a drag, or focus the handle and press an arrow key to move by one position. My grid saves the order in your browser. Direction grids remain temporary. In Auto, rows rebalance as you resize, open the picker or change the tile count. Small screens scroll vertically when necessary.
 
-Choose the grid icon before Local to open My grid. The first visit shows four nearby cameras. Add cameras, individual ODOT directions and Oklahoma Mesonet stations from the picker or asset details. Up to 64 tiles are saved in this browser. The Nearest menu replaces the layout with cameras closest to your reference point.
+Choose the grid icon before Local to open My grid. The first visit shows four nearby cameras. Add cameras, individual ODOT directions and Oklahoma Mesonet stations from Search Assets or asset details. Up to 36 tiles are saved in this browser. The Nearest menu replaces the layout with cameras closest to your reference point.
 
 Selecting an ODOT site with multiple directions opens a temporary grid. Use + on a direction to save it to My grid. Fill browser hides the picker and Full screen uses browser fullscreen. Choose Map to return and stop the grid streams.
 
@@ -50,7 +54,7 @@ Use the hosted site for YouTube playback. Local files may lack the HTTP referrer
 
 ## Regional cameras
 
-[Mike Collier Weather](https://mikecollierwx.com/skycams/) provides 16 live views via Hazcams in the map, Search Assets and Grid View. Camera sources with fewer than 10 locations share the Other filter. Expand Other to switch individual map providers on or off. The switch beside Other controls the entire group. The browser remembers your choices and whether the list is expanded. This includes six [KSWO](https://www.kswo.com/weather/cams/) and eight [KJRH](https://www.kjrh.com/weather/weather-cams) stills at approximate locations. Use Refresh image to request the latest available image. The displayed load time is local to Oklahoma and does not establish when the station captured the image. Stills are excluded from Grid View.
+[Mike Collier Weather](https://mikecollierwx.com/skycams/) provides 16 live views via Hazcams in the map, Search Assets and Grid View. Camera sources with fewer than 10 locations share the Other filter. Expand Other to switch individual map providers on or off. The switch beside Other controls the entire group. The browser remembers your choices and whether the list is expanded. This includes six [KSWO](https://www.kswo.com/weather/cams/) and eight [KJRH](https://www.kjrh.com/weather/weather-cams) stills at approximate locations. Use Refresh image to request the latest available image. The displayed load time is local to Oklahoma and does not establish when the station captured the image. Grid View labels stills as Static.
 
 ## Radio
 
@@ -83,7 +87,7 @@ Pin an occasional broadcaster to Grid View or keep its map card open. The player
 
 ### Feed viewing controls
 
-Use the grid icon beside any YouTube station to add it to My grid, even when the station is offline. The same stations appear in the YouTube Live picker in Grid View. Each embedded map and grid player has three viewing controls.
+Use the grid icon beside any YouTube station to add it to My grid, even when the station is offline. The same stations appear in the Search Assets results in Grid View. Each embedded map and grid player has three viewing controls.
 
 - Open in Borderless Window requests a separate minimal browser window for one feed. The browser may retain its toolbar or require pop-up permission.
 - Full Window fills the current browser tab. Select Restore view to return.
