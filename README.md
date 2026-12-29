@@ -10,7 +10,7 @@ Download [index.html](index.html) using GitHub’s Download raw file button. Ope
 
 ## Explore
 
-Search Assets finds cameras, stations, individual map records, measurements, provider links and layers, including ones that are switched off. Try a county, road, airport, USGS gauge ID or a sign message. Results arrive as the browser downloads public datasets. The search text stays in your browser. Selecting a mapped result turns on its layer and zooms to it. Imagery is searchable by layer name. Imported GeoJSON is searchable while loaded.
+Search Assets finds cameras, stations, individual map records, measurements, provider links and layers, including ones that are switched off. Try a county, road, airport, USGS gauge ID or a sign message. Results arrive as the browser downloads public datasets. The search text stays in your browser. Selecting a mapped result turns on its layer and zooms to it. Imagery is searchable by layer name.
 
 - Set the reference ZIP code or choose Use location. Local and Statewide change the map extent.
 - Expand a category and select layers. Core enables the cameras, stations and radar. None clears the map. Display preferences are saved in this browser.
@@ -24,9 +24,7 @@ Choose the grid icon before Local to open My grid. The first visit shows four ne
 
 Selecting an ODOT site with multiple directions opens a temporary grid. Use + on a direction to save it to My grid. Fill browser hides the picker and Full screen uses browser fullscreen. Choose Map to return and stop the grid streams.
 
-## Optional data
-
-Local data files accepts GeoJSON exports in longitude, latitude order. Choose a category and file. Each file replaces the corresponding local layer. Files remain in the tab and are cleared on reload. The limit is 5 MB and 5,000 features per file.
+## Coverage and credits
 
 See [coverage and limitations](SOURCES.md) and [credits](CREDITS.md). Confirm urgent information with the issuing agency. The page does not deliver emergency notifications.
 

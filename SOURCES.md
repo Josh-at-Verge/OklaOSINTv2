@@ -16,11 +16,11 @@
 
 Mesonet soil moisture and burning index open as provider images in the details pane. Links open provider pages for reservoir information.
 
-No verified statewide direct feed was connected for pavement temperatures, blocked crossings, current detours, local fuel prices, OKC or Tulsa fire dispatch, county emergency notices, public storm shelter availability, or utility-specific electricity, water and internet disruptions. Local data files supports these categories when you have a GeoJSON FeatureCollection with Point, LineString, MultiLineString, Polygon or MultiPolygon geometry. Use a title or name property and include provider and observation time. The map does not verify imported records.
+No verified statewide direct feed was connected for pavement temperatures, blocked crossings, current detours, local fuel prices, OKC or Tulsa fire dispatch, county emergency notices, public storm shelter availability, or utility-specific electricity, water and internet disruptions.
 
 ## Snapshot handling
 
-The optional collector reads public OKTraffic reports and highway sign messages and an adsb.lol regional aircraft snapshot. It filters records to an Oklahoma bounding box that includes parts of adjacent states. A generated snapshot is public when committed by GitHub Actions. Locally selected files are not uploaded.
+The optional collector reads public OKTraffic reports and highway sign messages and an adsb.lol regional aircraft snapshot. It filters records to an Oklahoma bounding box that includes parts of adjacent states. A generated snapshot is public when committed by GitHub Actions.
 
 The collector runs separately from the map. The Transportation panel does not load traffic.json.
 
