@@ -1125,7 +1125,6 @@ function setupExtras(){
  add(closedCams,'flock','Flock cameras','#fa92d7','https://haveibeenflocked.com/america-is-flocked',flockRecords,1440);
  add(closedCams,'alpr','Other ALPR cameras','#67d6ff','https://deflock.me/',flockRecords,1440);
  const noteFlock=note(closedCams,'Community-mapped locations and facing directions · No live video.');noteFlock.id='flockDate';
- const credit=node('a','© OpenStreetMap contributors · ODbL ↗');credit.href='https://www.openstreetmap.org/copyright';credit.target='_blank';credit.rel='noopener';closedCams.append(credit);
  menus.addEventListener('change',counts);el('all').textContent='Core';el('all').addEventListener('click',counts);
  const legend=node('div');legend.id='wxlegend';legend.hidden=true;el('map').after(legend);
  add(wx,'weather','Station readings','#86dbc7','https://www.mesonet.org/',observations,5);
