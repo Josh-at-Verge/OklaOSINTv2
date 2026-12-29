@@ -198,6 +198,15 @@ h2,.micro{font-size:11px;letter-spacing:1.45px;text-transform:uppercase;color:va
 #location{margin-top:9px;gap:6px}
 #location button{padding:8px}
 #layers{margin-top:8px}
+#otherRow{display:flex;align-items:center;gap:9px;padding:6px 0;--c:#bad5ff}
+#otherToggle{display:flex;align-items:center;gap:8px;flex:1;padding:0;background:none;border:0;font:inherit;font-size:13px;font-weight:550}
+#otherToggle small{margin-left:auto;color:var(--dim)}
+#otherToggle:before{content:'▸';color:var(--c)}
+#otherToggle[aria-expanded=true]:before{content:'▾'}
+#otherRow input:indeterminate{background:#708aa2}
+#otherRow input:indeterminate:before{left:10px}
+#otherProviders{border-left:1px solid #40505e;padding-left:12px;margin-left:5px}
+#otherProviders label{font-size:12px}
 label{cursor:pointer;padding:6px 0;font-weight:550;font-size:13px}
 label small{color:var(--dim);margin-left:auto;font-variant-numeric:tabular-nums}
 input[type=checkbox]{appearance:none;padding:0;width:32px;height:19px;border:0;border-radius:20px;background:#40505e;position:relative;flex:none;margin:0}
@@ -490,7 +499,7 @@ const smallCams=Object.keys(layers).filter(k=>!['MESO','RADAR'].includes(k)&&ent
 const category=k=>smallCams.includes(k)?'OTHER':k;
 if(smallCams.length)layers.OTHER=['Other','#bad5ff',camera,''];
 for(const opt of [...el('gridType').options])if(smallCams.includes(opt.value)||opt.value==='OTHER'&&!smallCams.some(k=>entries.some(x=>x.kind===k&&!x.image)))opt.remove();
-const enabled=new Set(pref.layers?.map(category).filter(k=>Object.hasOwn(layers,k))||Object.keys(layers).filter(k=>category(k)===k&&k!=='RADAR')),ll=p=>[p[1],p[0]];
+const enabled=new Set(pref.layers?.flatMap(k=>k==='OTHER'?smallCams:[k]).filter(k=>Object.hasOwn(layers,k))||Object.keys(layers).filter(k=>k!=='OTHER'&&k!=='RADAR')),ll=p=>[p[1],p[0]];
 let origin,visible=[],active=null,map,pin,revision=0;
 const node=(t,v)=>{const n=document.createElement(t);if(v!=null)n.textContent=v;return n};
 function icon(kind){const b=node('span');b.className='badge';b.style.setProperty('--c',layers[kind][1]);b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+layers[kind][2]+'</svg>';return b}
@@ -544,10 +553,10 @@ el('refresh').onclick=()=>active&&show(active,false);
 setInterval(()=>{if(active?.code&&!document.hidden)show(active,false)},300000);
 setInterval(()=>{if(active?.kind==='KWTV'&&!document.hidden)show(active,false)},275000);
 for(const [k,[name,color]] of Object.entries(layers)){
- if(category(k)!==k)continue;
+ if(k==='OTHER')continue;
  const label=node('label'),input=node('input');input.type='checkbox';input.checked=enabled.has(k);input.value=k;input.setAttribute('aria-label',name);
  input.onchange=()=>{input.checked?enabled.add(k):enabled.delete(k);change()};
- if(k==='OTHER')label.title=smallCams.map(id=>layers[id][0]).join(' · ');label.style.setProperty('--c',color);label.append(icon(k),name,node('small',k==='RADAR'?'NWS':entries.filter(x=>category(x.kind)===k).length),input);el('layers').append(label)
+ label.style.setProperty('--c',color);label.append(icon(k),name,node('small',k==='RADAR'?'NWS':entries.filter(x=>x.kind===k).length),input);el('layers').append(label)
 }
 const radar=(()=>{
 const box=node('div'),opacity=node('input'),status=node('small'),link=node('a','NWS ↗');
@@ -612,14 +621,35 @@ return {
  error(e){if(e.sourceId!==source)return false;if(on){failed=true;label()}return true}
 }
 })();
+function syncOther(){
+ const master=el('otherMaster');if(!master)return;
+ const n=smallCams.filter(k=>enabled.has(k)).length;
+ master.checked=n===smallCams.length;master.indeterminate=n>0&&!master.checked;
+ el('otherCount').textContent=n+' / '+smallCams.length+' on'
+}
+function buildOther(cam){
+ if(!smallCams.length)return;
+ const row=node('div'),toggle=node('button','Other'),count=node('small'),master=node('input'),list=node('div');
+ row.id='otherRow';toggle.id='otherToggle';count.id='otherCount';master.id='otherMaster';list.id='otherProviders';
+ toggle.setAttribute('aria-controls',list.id);
+ function expand(open){list.hidden=!open;toggle.setAttribute('aria-expanded',String(open))}
+ expand(!!pref.otherOpen);
+ toggle.onclick=()=>{pref.otherOpen=list.hidden;expand(pref.otherOpen);save()};
+ master.type='checkbox';master.value='OTHER';master.setAttribute('aria-label','All Other camera providers');
+ master.onchange=()=>{for(const k of smallCams)master.checked?enabled.add(k):enabled.delete(k);change()};
+ toggle.append(count);row.append(toggle,master);cam.append(row,list);
+ for(const k of smallCams)list.append(cam.querySelector('input[value="'+k+'"]').closest('label'));
+ syncOther()
+}
 function change(){
  radar.change();
  pref.layers=[...enabled];save();
  for(const n of el('layers').querySelectorAll('input[type=checkbox]:not(.extra)'))n.checked=enabled.has(n.value);
+ syncOther();counts();
  filter()
 }
 el('none').onclick=()=>{resetExtras();enabled.clear();change()};
-el('all').onclick=()=>{Object.keys(layers).forEach(k=>enabled.add(category(k)));change()};
+el('all').onclick=()=>{Object.keys(layers).filter(k=>k!=='OTHER').forEach(k=>enabled.add(k));change()};
 const searchCache=new Map(),searchJobs=new Map(),indexed=new WeakMap();
 const aliases={MCWX:'Mike Collier Weather Hazcams',KSWO:'7 News tower camera snapshot',KJRH:'2 News Oklahoma camera snapshot',OSU:'Oklahoma State University campus Stillwater student union webcam',OMRA:'Oklahoma Model Railroad Association trains BNSF Nowers railcam OKC',BELLE:'Oklahoma Lake Eufaula dock fishing Checotah',OTHER:'Other cameras',alpr:'DeFlock ALPR automated license plate readers cameras',flock:'Flock Safety ALPR automated license plate reader cameras DeFlock',RADAR:'NWS weather radar reflectivity',ODOT:'ODOT traffic cameras',KFOR:'KFOR cameras',KWTV:'KWTV news 9 news on 6 cameras',MESO:'Oklahoma Mesonet stations',weather:'Mesonet weather metrics',ir:'satellite infrared',vis:'satellite visible',spc:'storm prediction center severe forecast',storm:'hail wind tornado storm reports',alternate:'ODOT roads',events:'Waze accidents road closures congestion',signs:'ODOT highway signs',flight:'airplanes aviation flights ADS-B',flow:'congestion',ev:'electric vehicle chargers',rail:'railroad crossings',hot:'NASA FIRMS thermal fire',fires:'wildfire WFIGS',aqi:'air quality index AirNow',lake:'USGS lake water',gauge:'USGS river water gauges',river:'USGS rivers water flow',quake:'USGS seismic',power:'electricity outages',fema:'disasters',sun:'sunrise sunset terminator',county:'counties',town:'cities towns municipal boundaries',dry:'USDM',tracks:'historic tornadoes'};
 const normalize=v=>String(v??'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -663,7 +693,7 @@ function finishSearch(){
  el('find').value='';runSearch();closeView()
 }
 function activate(id){
- id=category(id);
+ if(id==='OTHER'){smallCams.forEach(k=>enabled.add(k));change();return}
  const o=extras[id];
  if(o){if(!o.input.checked)o.input.click()}
  else if(!enabled.has(id)){enabled.add(id);change();counts()}
@@ -685,7 +715,7 @@ function openFeature(o,f){
 }
 function filter(){
  const q=query(),words=q.split(' ');
- visible=entries.filter(x=>enabled.has(category(x.kind))&&words.every(w=>normalize([x.name,x.kind,layers[x.kind][0],aliases[x.kind]].join(' ')).includes(w))).sort((a,b)=>a.distance-b.distance);
+ visible=entries.filter(x=>enabled.has(x.kind)&&words.every(w=>normalize([x.name,x.kind,layers[x.kind][0],aliases[x.kind]].join(' ')).includes(w))).sort((a,b)=>a.distance-b.distance);
  if(active&&!visible.includes(active))closeView();
  directoryList();draw()
 }
@@ -700,11 +730,11 @@ function directoryList(){
  }
  for(const x of entries){
  const [label,color]=layers[x.kind];
- push(x.name,label+' · '+x.distance.toFixed(1)+' mi',normalize(x.kind+' '+label+' '+aliases[x.kind]),()=>{finishSearch();activate(category(x.kind));show(x)},color,x.kind==="BELLE"?-2:0,x.distance)
+ push(x.name,label+' · '+x.distance.toFixed(1)+' mi',normalize(x.kind+' '+label+' '+aliases[x.kind]),()=>{finishSearch();activate(x.kind);show(x)},color,x.kind==="BELLE"?-2:0,x.distance)
  }
  for(const [id,[label,color]] of Object.entries(layers)){
  if(category(id)!==id)continue;
- push(label,enabled.has(id)?'Layer · Enabled':'Show layer',normalize(aliases[id]),()=>{finishSearch();activate(id);reveal(menus.querySelector('input[value="'+category(id)+'"]'))},color,-.25)
+ push(label,(id==='OTHER'?smallCams.every(k=>enabled.has(k)):enabled.has(id))?'Layer · Enabled':'Show layer',normalize(aliases[id]),()=>{finishSearch();activate(id);reveal(menus.querySelector('input[value="'+category(id)+'"]'))},color,-.25)
  }
  for(const o of Object.values(extras)){
  const groupName=Object.keys(groups).find(k=>groups[k].contains(o.input)),terms=normalize([o.name,aliases[o.id],groupName].join(' '));
@@ -828,7 +858,7 @@ function group(name,open=false){
 }
 function note(d,t){const n=node('p',t);n.className='hint';d.append(n);return n}
 function links(d,items){for(const [text,url] of items){let a=node('a',text+' ↗');a.href=url;a.target='_blank';a.rel='noopener';d.append(a)}}
-function counts(){for(const d of Object.values(groups)){let n=d.querySelectorAll('input:checked').length;d.querySelector('summary small').textContent=n?n+' on':''}}
+function counts(){for(const d of Object.values(groups)){let n=d.querySelectorAll('input:checked:not(#otherMaster)').length;d.querySelector('summary small').textContent=n?n+' on':''}}
 function status(o,t,bad=false){o.status.textContent=t;o.status.className=bad?'bad':''}
 function add(d,id,name,color,url,get,minutes=15){
  let label=node('label'),dot=node('span'),input=node('input'),status=node('small');
@@ -894,7 +924,7 @@ function nearby(p){
  b.onclick=()=>{b.remove();const v=el('view');v.append(node('h2','Nearest cameras'));
  for(const {x,dist} of entries.filter(x=>!x.code&&!x.image).map(x=>({x,dist:miles(p,x.point)})).sort((a,b)=>a.dist-b.dist).slice(0,5)){
  const btn=node('button',x.name+' · '+x.kind+' · '+dist.toFixed(1)+' mi');btn.className='nearcam';
- btn.onclick=()=>{if(!enabled.has(category(x.kind))){enabled.add(category(x.kind));change();counts()}el('find').value='';filter();show(x)};v.append(btn)
+ btn.onclick=()=>{if(!enabled.has(x.kind)){enabled.add(x.kind);change();counts()}el('find').value='';filter();show(x)};v.append(btn)
  }}
 }
 function info(o,props,p,others=[]){
@@ -1091,6 +1121,7 @@ function setupExtras(){
  
  const old=[...menus.children],cam=group('Cameras',true),closedCams=group('Closed Cameras',true),wx=group('Weather',true);
  for(let item of old)(['KFOR','KWTV','ODOT','OSU','OMRA','BELLE','OTHER','MCWX','KSWO','KJRH'].includes(item.querySelector('input')?.value)?cam:wx).append(item);
+ buildOther(cam);
  add(closedCams,'flock','Flock cameras','#fa92d7','https://haveibeenflocked.com/america-is-flocked',flockRecords,1440);
  add(closedCams,'alpr','Other ALPR cameras','#67d6ff','https://deflock.me/',flockRecords,1440);
  const noteFlock=note(closedCams,'Community-mapped locations and facing directions · No live video.');noteFlock.id='flockDate';
