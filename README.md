@@ -26,10 +26,6 @@ Selecting an ODOT site with multiple directions opens a temporary grid. Use + on
 
 ## Optional data
 
-Traffic flow uses a personal TomTom key entered in Transportation. The page keeps the key in memory and sends it to TomTom for map tiles.
-
-Traffic reports, highway signs and aircraft positions use a [short-lived snapshot](SOURCES.md). GitHub Actions requests a refresh every ten minutes. For a manual update, run `python .github/traffic_v2.py` with Python 3.9+ and select the resulting `traffic.json` under Transportation. The optional collector uses only the Python standard library.
-
 Local data files accepts GeoJSON exports in longitude, latitude order. Choose a category and file. Each file replaces the corresponding local layer. Files remain in the tab and are cleared on reload. The limit is 5 MB and 5,000 features per file.
 
 See [coverage and limitations](SOURCES.md) and [credits](CREDITS.md). Confirm urgent information with the issuing agency. The page does not deliver emergency notifications.
