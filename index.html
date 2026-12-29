@@ -323,7 +323,7 @@ dt,#view p,#error{color:var(--dim);font-size:13px}dd{margin:0;font-size:19px;fon
 <div id="view"></div><footer><a id="link" target="_blank" rel="noopener">Open source ↗</a><button id="pinAsset">+ Add to grid</button><button id="refresh">Refresh</button></footer></div></main><div id="wall" hidden role="dialog" aria-modal="true" aria-label="Grid View">
 <div id="library"><div class="row"><h2>Add assets</h2><button id="libraryClose" class="push" aria-label="Close asset picker">×</button></div>
 <input id="gridQuery" type="search" placeholder="Search cameras and stations…" aria-label="Search grid assets">
-<select id="gridType" aria-label="Asset type"><option value="">All assets</option><option value="ODOT">Oklahoma Traffic</option><option value="KFOR">KFOR cameras</option><option value="KWTV">News 9 / News On 6</option><option value="OSU">OSU Smile Cams</option><option value="OMRA">OMRA Railcams</option><option value="BELLE">Belle Starr Marina</option><option value="MCWX">MCWX Skycams</option><option value="OTHER">Other</option><option value="MESO">OK Mesonet</option></select>
+<select id="gridType" aria-label="Asset type"><option value="">All assets</option><option value="ODOT">Oklahoma Traffic</option><option value="KFOR">KFOR cameras</option><option value="KWTV">News 9 / News On 6</option><option value="OSU">OSU Smile Cams</option><option value="OMRA">OMRA Railcams</option><option value="BELLE">Belle Starr Marina</option><option value="TV">YouTube Live</option><option value="MCWX">MCWX Skycams</option><option value="OTHER">Other</option><option value="MESO">OK Mesonet</option></select>
 <p id="libHint"></p><div id="options"></div></div>
 <div id="workspace"><div id="bar">
 <button id="toMap" title="Back to map">← Map</button><h2 id="gridTitle">My grid</h2><small id="nFeeds"></small>
@@ -469,6 +469,13 @@ return {raw:d,id,time,temp:d.tair,feels:d.tapp,humidity:d.relh,dew:d.tdew,wind:w
 }
 const camera='<rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3"/>';
 const photo='<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 17l6-6 4 4 3-3 5 5"/><circle cx="16" cy="8" r="1"/>';
+const tvStations={
+ YT9:['KWTV News 9','Oklahoma City','44nvRDCFob0','OklahomasOwn',35.469,-97.517],
+ YT5:['KOCO 5','Oklahoma City',null,'KOCO',35.598,-97.493],
+ YT6:['KOTV News On 6','Tulsa','fRqYSbxV5YQ','OklahomasOwn',36.161,-95.993],
+ YT2:['KJRH 2 News','Tulsa','h2VDPvmtgXI','2NewsOklahoma',36.118,-95.975]
+};
+const tvIcon='<rect x="2" y="4" width="20" height="15" rx="3"/><path d="m10 8 6 3.5-6 3.5z"/>';
 const layers={
  MCWX:['MCWX Skycams','#fa96bc',camera,'https://mikecollierwx.com/skycams/'],
  KSWO:['KSWO · Static','#ffd37c',photo,'https://www.kswo.com/weather/cams/'],
@@ -483,7 +490,8 @@ const layers={
  MESO:['OK Mesonet','#77baff','<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0M12 11v7M17 6h3m-3 4h2"/>','https://www.mesonet.org/'],
  KWTV:['News 9 / News On 6','#c6a6ff',camera,'https://www.news9.com/skycam-network']
 };
-const partners=[...[["MCWX","South Tulsa, OK ORU/KGEB","https://hazcams.com/embed/station/tulsa-ok-us-005?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.043171,-95.953375],["MCWX","Owasso, OK","https://hazcams.com/embed/station/owasso-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.322,-95.80995639288157],["MCWX","Broken Arrow, OK","https://hazcams.com/embed/station/broken-arrow-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.05455,-95.79052],["MCWX","Tulsa, OK · Downtown","https://hazcams.com/embed/station/tulsa-ok-us-003?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.14880538371791,-95.98386481372363],["MCWX","Vinita, OK","https://hazcams.com/embed/station/vinita-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.63804409881608,-95.15474205489473],["MCWX","Pawhuska, OK","https://hazcams.com/embed/station/pawhuska-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.66355921971243,-96.33981541754954],["MCWX","Miami, OK","https://hazcams.com/embed/station/miami-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.870405,-94.87263],["MCWX","NSU Broken Arrow, OK","https://hazcams.com/embed/station/broken-arrow-ok-us-002?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.01948,-95.74916],["MCWX","Tahlequah, OK","https://hazcams.com/embed/station/tahlequah-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",35.92104452660282,-94.96459157965981],["MCWX","Tulsa, OK 46th & 169","https://hazcams.com/embed/station/tulsa-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.096451,-95.861188],["MCWX","Tulsa, OK · Southeast","https://hazcams.com/embed/station/tulsa-ok-us-004?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.01512,-95.88595],["MCWX","Bartlesville, OK","https://hazcams.com/embed/station/bartlesville-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.75045,-95.97154],["MCWX","Okmulgee, OK","https://hazcams.com/embed/station/okmulgee-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",35.672606,-95.964725],["MCWX","Jenks, OK Riverside Airport","https://hazcams.com/embed/station/jenks-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.039966,-95.988651],["MCWX","Pryor, OK","https://hazcams.com/embed/station/pryor-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.30780431212786,-95.31823313244323],["MCWX","Jenks, OK  Main Street","https://hazcams.com/embed/station/jenks-ok-us-002?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true&branding=false",36.02294,-95.9692]],
+for(const [id,[name,,,channel]] of Object.entries(tvStations))layers[id]=[name,'#ff8989',tvIcon,'https://www.youtube.com/@'+channel+'/streams'];
+const partners=[...Object.entries(tvStations).map(([id,[name,city,video,,lat,lon]])=>[id,name+' · '+city,video,lat,lon]),...[["MCWX","South Tulsa, OK ORU/KGEB","https://hazcams.com/embed/station/tulsa-ok-us-005?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.043171,-95.953375],["MCWX","Owasso, OK","https://hazcams.com/embed/station/owasso-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.322,-95.80995639288157],["MCWX","Broken Arrow, OK","https://hazcams.com/embed/station/broken-arrow-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.05455,-95.79052],["MCWX","Tulsa, OK · Downtown","https://hazcams.com/embed/station/tulsa-ok-us-003?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.14880538371791,-95.98386481372363],["MCWX","Vinita, OK","https://hazcams.com/embed/station/vinita-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.63804409881608,-95.15474205489473],["MCWX","Pawhuska, OK","https://hazcams.com/embed/station/pawhuska-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.66355921971243,-96.33981541754954],["MCWX","Miami, OK","https://hazcams.com/embed/station/miami-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.870405,-94.87263],["MCWX","NSU Broken Arrow, OK","https://hazcams.com/embed/station/broken-arrow-ok-us-002?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.01948,-95.74916],["MCWX","Tahlequah, OK","https://hazcams.com/embed/station/tahlequah-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",35.92104452660282,-94.96459157965981],["MCWX","Tulsa, OK 46th & 169","https://hazcams.com/embed/station/tulsa-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.096451,-95.861188],["MCWX","Tulsa, OK · Southeast","https://hazcams.com/embed/station/tulsa-ok-us-004?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.01512,-95.88595],["MCWX","Bartlesville, OK","https://hazcams.com/embed/station/bartlesville-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.75045,-95.97154],["MCWX","Okmulgee, OK","https://hazcams.com/embed/station/okmulgee-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",35.672606,-95.964725],["MCWX","Jenks, OK Riverside Airport","https://hazcams.com/embed/station/jenks-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.039966,-95.988651],["MCWX","Pryor, OK","https://hazcams.com/embed/station/pryor-ok-us-001?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true",36.30780431212786,-95.31823313244323],["MCWX","Jenks, OK  Main Street","https://hazcams.com/embed/station/jenks-ok-us-002?keep_aspect=false&backgroundColor=ffffff&hd=false&sponsor=true&link_out=true&branding=false",36.02294,-95.9692]],
  ['OSU','Stillwater · Student Union Atrium','RacbTByh41Y',36.12094,-97.06848],
  ['OSU','Stillwater · Student Union North Plaza','LzImRKBjooo',36.12148,-97.06848],
  ['OSU','Stillwater · West Porch / Formal Gardens','e6aHxuFH-j0',36.12108,-97.06973],
@@ -497,18 +505,18 @@ const partners=[...[["MCWX","South Tulsa, OK ORU/KGEB","https://hazcams.com/embe
 const entries=data.map(([name,url,net],i)=>({name:names[i],id:i,point:points[i],kind:net==='News 9'?'KWTV':net,url:net==='ODOT'?url:null}));
 for(const [code,[lat,lon,name]] of stations)entries.push({name:name+' · '+code,code,kind:'MESO',point:[lat,lon]});
 for(const [idx,[kind,name,video,lat,lon]] of partners.entries()){
- const external=kind==='EARTH',url=kind==='MCWX'?layers.MCWX[3]:external?video:kind==='BELLE'?layers.BELLE[3]:'https://www.youtube.com/watch?v='+video;
+ const url=tvStations[kind]&&!video?layers[kind][3]:kind==='MCWX'?layers.MCWX[3]:kind==='BELLE'?layers.BELLE[3]:'https://www.youtube.com/watch?v='+video;
  entries.push({kind,name,video,url,id:data.length+idx,point:[lat,lon]})
 }
 for(const [kind,name,image,lat,lon] of [["KSWO","Altus Towercam","https://webpubcontent.gray.tv/kswo/tc_altus.jpg",34.638,-99.334],["KSWO","Chickasha Towercam","https://webpubcontent.gray.tv/kswo/tc_chickasha.jpg",35.052,-97.937],["KSWO","Devol Towercam","https://webpubcontent.gray.tv/kswo/tc_devol.jpg",34.195,-98.59],["KSWO","Duncan Towercam","https://webpubcontent.gray.tv/kswo/tc_duncan.jpg",34.503,-97.958],["KSWO","Lawton Towercam","https://webpubcontent.gray.tv/kswo/tc_lawton.jpg",34.608,-98.39],["KSWO","Medicine Park Towercam","https://webpubcontent.gray.tv/kswo/tc_medicinepark.jpg",34.729,-98.503],["KJRH","Tulsa · Tower","https://mediaassets.kjrh.com/weatherimages/TOWER_CAM.jpg",36.134,-95.987],["KJRH","Tulsa · CityPlex Towers","https://mediaassets.kjrh.com/weatherimages/CITYPLEX_CAM.jpg",36.044,-95.953],["KJRH","Pensacola Dam","https://mediaassets.kjrh.com/weatherimages/PENSACOLA_DAM%20CAM.jpg",36.472,-95.046],["KJRH","Grand Lake · Shangri-La","https://mediaassets.kjrh.com/weatherimages/SHANGRI-LA_CAM.jpg",36.574,-94.878],["KJRH","Bartlesville","https://mediaassets.kjrh.com/weatherimages/BARTLESVILLE_CAM.jpg",36.747,-95.98],["KJRH","Tulsa · Renaissance","https://mediaassets.kjrh.com/weatherimages/RENAISSANCE_CAM.jpg",36.103,-95.853],["KJRH","Tulsa International Airport","https://mediaassets.kjrh.com/weatherimages/AIRPORT_CAM.jpg",36.198,-95.888],["KJRH","Tulsa · BOK Downtown","https://mediaassets.kjrh.com/weatherimages/DOWNTOWN_CAM.jpg",36.154,-95.991]])entries.push({kind,name:name+' · Static',image,point:[lat,lon]});
 const storage='oklaosint.v1',mobile=matchMedia('(max-width:760px)');
 let pref={};try{pref=JSON.parse(localStorage.getItem(storage))||{}}catch{}
 function save(){try{localStorage.setItem(storage,JSON.stringify(pref))}catch{}}
-const smallCams=Object.keys(layers).filter(k=>!['MESO','RADAR'].includes(k)&&entries.filter(x=>x.kind===k).length<10);
+const smallCams=Object.keys(layers).filter(k=>!tvStations[k]&&!['MESO','RADAR'].includes(k)&&entries.filter(x=>x.kind===k).length<10);
 const category=k=>smallCams.includes(k)?'OTHER':k;
 if(smallCams.length)layers.OTHER=['Other','#bad5ff',camera,''];
 for(const opt of [...el('gridType').options])if(smallCams.includes(opt.value)||opt.value==='OTHER'&&!smallCams.some(k=>entries.some(x=>x.kind===k&&!x.image)))opt.remove();
-const enabled=new Set(pref.layers?.flatMap(k=>k==='OTHER'?smallCams:[k]).filter(k=>Object.hasOwn(layers,k))||Object.keys(layers).filter(k=>k!=='OTHER'&&k!=='RADAR')),ll=p=>[p[1],p[0]];
+const enabled=new Set(pref.layers?.flatMap(k=>k==='OTHER'?smallCams:[k]).filter(k=>Object.hasOwn(layers,k))||Object.keys(layers).filter(k=>!tvStations[k]&&k!=='OTHER'&&k!=='RADAR')),ll=p=>[p[1],p[0]];
 let origin,visible=[],active=null,map,pin,revision=0;
 const node=(t,v)=>{const n=document.createElement(t);if(v!=null)n.textContent=v;return n};
 function icon(kind){const b=node('span');b.className='badge';b.style.setProperty('--c',layers[kind][1]);b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+layers[kind][2]+'</svg>';return b}
@@ -531,7 +539,11 @@ function show(x,center=true){
  el('link').hidden=false;el('refresh').hidden=false;pinButton(x);el('detail').hidden=false;box.replaceChildren();
  el('pinAsset').hidden=!!x.image;
  el('refresh').textContent=x.image?'Refresh image':'Refresh';
- if(x.image){
+ if(tvStations[x.kind]&&!x.video){
+  el('pinAsset').hidden=true;el('refresh').hidden=true;el('link').hidden=true;
+  box.append(node('p','KOCO streams weather and breaking news at selected times. Check the Live tab for a current broadcast.'));
+  const link=node('a','Open KOCO Live on YouTube ↗');link.href=x.url;link.target='_blank';link.rel='noopener';box.append(link)
+ }else if(x.image){
   const img=new Image(),status=node('p','Loading snapshot…');
   img.alt=x.name;img.style.cssText='display:block;width:100%;height:auto;border-radius:6px';
   status.setAttribute('role','status');
@@ -554,6 +566,9 @@ function show(x,center=true){
   const stage=node('div'),frame=node('iframe'),select=node('select');stage.id='stage';select.id='bearing';select.setAttribute('aria-label','Camera direction');
   frame.allow='autoplay; fullscreen; picture-in-picture';frame.allowFullscreen=true;frame.scrolling='no';frame.title=x.name;
   stage.append(frame);box.append(stage,select);attachView(frame,select,x.id)
+  if(tvStations[x.kind]){
+   const a=node('a','More broadcasts on YouTube ↗');a.href=layers[x.kind][3];a.target='_blank';a.rel='noopener';box.append(a)
+  }
  }
  if(center&&map)map.easeTo({center:ll(x.point),zoom:Math.max(map.getZoom(),12),offset:mobile.matches?[0,-innerHeight*.21]:[-Math.min(220,el('map').clientWidth*.21),0]});
  draw()
@@ -565,7 +580,7 @@ for(const [k,[name,color]] of Object.entries(layers)){
  if(k==='OTHER')continue;
  const label=node('label'),input=node('input');input.type='checkbox';input.checked=enabled.has(k);input.value=k;input.setAttribute('aria-label',name);
  input.onchange=()=>{input.checked?enabled.add(k):enabled.delete(k);change()};
- label.style.setProperty('--c',color);label.append(icon(k),name,node('small',k==='RADAR'?'NWS':entries.filter(x=>x.kind===k).length),input);el('layers').append(label)
+ label.style.setProperty('--c',color);label.append(icon(k),name,node('small',tvStations[k]?(tvStations[k][2]?'24/7':'Occasional'):k==='RADAR'?'NWS':entries.filter(x=>x.kind===k).length),input);el('layers').append(label)
 }
 const radar=(()=>{
 const box=node('div'),opacity=node('input'),status=node('small'),link=node('a','NWS ↗');
@@ -660,7 +675,7 @@ function change(){
 el('none').onclick=()=>{resetExtras();enabled.clear();change()};
 el('all').onclick=()=>{Object.keys(layers).filter(k=>k!=='OTHER').forEach(k=>enabled.add(k));change()};
 const searchCache=new Map(),searchJobs=new Map(),indexed=new WeakMap();
-const aliases={MCWX:'Mike Collier Weather Hazcams',KSWO:'7 News tower camera snapshot',KJRH:'2 News Oklahoma camera snapshot',OSU:'Oklahoma State University campus Stillwater student union webcam',OMRA:'Oklahoma Model Railroad Association trains BNSF Nowers railcam OKC',BELLE:'Oklahoma Lake Eufaula dock fishing Checotah',OTHER:'Other cameras',alpr:'DeFlock ALPR automated license plate readers cameras',flock:'Flock Safety ALPR automated license plate reader cameras DeFlock',RADAR:'NWS weather radar reflectivity',ODOT:'ODOT traffic cameras',KFOR:'KFOR cameras',KWTV:'KWTV news 9 news on 6 cameras',MESO:'Oklahoma Mesonet stations',weather:'Mesonet weather metrics',ir:'satellite infrared',vis:'satellite visible',spc:'storm prediction center severe forecast',storm:'hail wind tornado storm reports',alternate:'ODOT roads',flow:'congestion',ev:'electric vehicle chargers',rail:'railroad crossings',hot:'NASA FIRMS thermal fire',fires:'wildfire WFIGS',aqi:'air quality index AirNow',lake:'USGS lake water',gauge:'USGS river water gauges',river:'USGS rivers water flow',quake:'USGS seismic',fema:'disasters',sun:'sunrise sunset terminator',county:'counties',town:'cities towns municipal boundaries',dry:'USDM',tracks:'historic tornadoes'};
+const aliases={...Object.fromEntries(Object.keys(tvStations).map(id=>[id,'YouTube Live TV local news television weather '+tvStations[id][3]])),MCWX:'Mike Collier Weather Hazcams',KSWO:'7 News tower camera snapshot',KJRH:'2 News Oklahoma camera snapshot',OSU:'Oklahoma State University campus Stillwater student union webcam',OMRA:'Oklahoma Model Railroad Association trains BNSF Nowers railcam OKC',BELLE:'Oklahoma Lake Eufaula dock fishing Checotah',OTHER:'Other cameras',alpr:'DeFlock ALPR automated license plate readers cameras',flock:'Flock Safety ALPR automated license plate reader cameras DeFlock',RADAR:'NWS weather radar reflectivity',ODOT:'ODOT traffic cameras',KFOR:'KFOR cameras',KWTV:'KWTV news 9 news on 6 cameras',MESO:'Oklahoma Mesonet stations',weather:'Mesonet weather metrics',ir:'satellite infrared',vis:'satellite visible',spc:'storm prediction center severe forecast',storm:'hail wind tornado storm reports',alternate:'ODOT roads',flow:'congestion',ev:'electric vehicle chargers',rail:'railroad crossings',hot:'NASA FIRMS thermal fire',fires:'wildfire WFIGS',aqi:'air quality index AirNow',lake:'USGS lake water',gauge:'USGS river water gauges',river:'USGS rivers water flow',quake:'USGS seismic',fema:'disasters',sun:'sunrise sunset terminator',county:'counties',town:'cities towns municipal boundaries',dry:'USDM',tracks:'historic tornadoes'};
 const normalize=v=>String(v??'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 let searchTimer,searchRedraw,pageSize=50,queryVersion=0,searching=false;
 function query(){return normalize(el('find').value)}
@@ -929,7 +944,7 @@ function restoreExtras(){extrasReady=true;for(let o of Object.values(extras))pai
 function nearby(p){
  let b=node('button','Nearby cameras');b.className='nearcam';el('view').append(b);
  b.onclick=()=>{b.remove();const v=el('view');v.append(node('h2','Nearest cameras'));
- for(const {x,dist} of entries.filter(x=>!x.code&&!x.image).map(x=>({x,dist:miles(p,x.point)})).sort((a,b)=>a.dist-b.dist).slice(0,5)){
+ for(const {x,dist} of entries.filter(x=>!x.code&&!x.image&&!tvStations[x.kind]).map(x=>({x,dist:miles(p,x.point)})).sort((a,b)=>a.dist-b.dist).slice(0,5)){
  const btn=node('button',x.name+' · '+x.kind+' · '+dist.toFixed(1)+' mi');btn.className='nearcam';
  btn.onclick=()=>{if(!enabled.has(x.kind)){enabled.add(x.kind);change();counts()}el('find').value='';filter();show(x)};v.append(btn)
  }}
@@ -1221,8 +1236,17 @@ function fileGroups(){
 
 function setupExtras(){
  
- const old=[...menus.children],cam=group('Cameras',true),closedCams=group('Closed Cameras',true,'Closed Cameras · No live video'),wx=group('Weather',true);
- for(let item of old)(['KFOR','KWTV','ODOT','OSU','OMRA','BELLE','OTHER','MCWX','KSWO','KJRH'].includes(item.querySelector('input')?.value)?cam:wx).append(item);
+ const old=[...menus.children],cam=group('Cameras',true),tv=group('YouTube Live',true),closedCams=group('Closed Cameras',true,'Closed Cameras · No live video'),wx=group('Weather',true);
+ for(let item of old){
+  const k=item.querySelector('input')?.value;
+  if(tvStations[k]){
+   const x=entries.find(v=>v.kind===k),row=node('div'),watch=node('button',x.video?'▶':'↗');
+   row.className='fileRow';watch.title=(x.video?'Play ':'View live schedule for ')+x.name;watch.setAttribute('aria-label',watch.title);
+   watch.onclick=()=>{finishSearch();activate(k);show(x)};
+   row.append(item,watch);tv.append(row);continue
+  }
+  (['KFOR','KWTV','ODOT','OSU','OMRA','BELLE','OTHER','MCWX','KSWO','KJRH'].includes(item.querySelector('input')?.value)?cam:wx).append(item);
+ }
  buildOther(cam);
  add(closedCams,'flock','Flock cameras','#fa92d7','https://haveibeenflocked.com/america-is-flocked',flockRecords,1440);
  add(closedCams,'alpr','Other ALPR cameras','#67d6ff','https://deflock.me/',flockRecords,1440);
@@ -1314,7 +1338,7 @@ function setupExtras(){
 
 const wall=el('wall'),cells=el('cells'),library=el('library'),compactGrid=matchMedia('(max-width:850px)');
 const choices=entries.flatMap(x=>{
- if(x.image)return [];
+ if(x.image||tvStations[x.kind]&&!x.video)return [];
  const dirs=x.kind==='ODOT'?roads[x.id-baseCount][2]:[null];
  return dirs.map(d=>({x,dir:d?.[0],key:d?'odot:'+d[1]:x.code?'station:'+x.code:x.kind+':'+x.name}))
 });
@@ -1322,7 +1346,7 @@ const byKey=new Map(choices.map(a=>[a.key,a]));
 let gridItems=[],site=null,filled=false,previousFocus,ownsScreen=false;
 function closest(n){
  const seen=new Set(),items=[];
- for(const a of choices.filter(a=>!a.x.code).sort((a,b)=>a.x.distance-b.x.distance)){
+ for(const a of choices.filter(a=>!a.x.code&&!tvStations[a.x.kind]).sort((a,b)=>a.x.distance-b.x.distance)){
  if(!seen.has(a.x)){seen.add(a.x);items.push(a)}
  if(items.length===n)break
  }
@@ -1389,7 +1413,7 @@ function makeTile(a){
 }
 function optionsList(){
  const q=normalize(el('gridQuery').value),kind=el('gridType').value,list=el('options'),position=list.scrollTop;list.replaceChildren();
- const results=choices.filter(({x,dir})=>(!kind||kind===category(x.kind))&&q.split(' ').every(v=>normalize([x.name,x.kind,dir,layers[x.kind][0],aliases[x.kind]].join(' ')).includes(v))).sort((a,b)=>a.x.distance-b.x.distance);
+ const results=choices.filter(({x,dir})=>(!kind||kind===category(x.kind)||kind==='TV'&&tvStations[x.kind])&&q.split(' ').every(v=>normalize([x.name,x.kind,dir,layers[x.kind][0],aliases[x.kind]].join(' ')).includes(v))).sort((a,b)=>a.x.distance-b.x.distance);
  el('libHint').textContent='Nearest to '+el('place').textContent+' · '+(site?'Temporary grid':'My grid saves automatically');
  for(let a of results){
  const {x,dir}=a,has=gridItems.includes(a),b=node('button'),label=node('span',x.name+(dir?' · '+dir:''));

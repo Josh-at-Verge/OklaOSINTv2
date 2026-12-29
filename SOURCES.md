@@ -58,3 +58,7 @@ Each switch displays one KMZ layer. Use the down arrow to save a copy. These sna
 
 - [Census 2024 cartographic boundary KML, Oklahoma (40), 1:500,000](https://www2.census.gov/geo/tiger/GENZ2024/kml/) — [119th Congress](data/maps/cd119.kmz), [state Senate](data/maps/sldu.kmz), [state House](data/maps/sldl.kmz), [unified schools](data/maps/unsd.kmz), [elementary schools](data/maps/elsd.kmz).
 - [58 historical tornado tracks](data/maps/paths.kmz) from five NWS Norman events in 2024 — [04/26](https://www.weather.gov/oun/events-20240426), [04/27](https://www.weather.gov/oun/events-20240427), [04/30](https://www.weather.gov/oun/events-20240430), [05/06](https://www.weather.gov/oun/events-20240506), [05/19](https://www.weather.gov/oun/events-20240519). This is a selection of historical surveys, not a warning feed or a complete statewide record.
+
+## YouTube Live
+
+Select a station in YouTube Live or Search Assets to open its player. Map markers are approximate. Grid View includes [KWTV News 9](https://www.youtube.com/watch?v=44nvRDCFob0), [KOTV News On 6](https://www.youtube.com/watch?v=fRqYSbxV5YQ) and [KJRH 2 News](https://www.youtube.com/watch?v=h2VDPvmtgXI). [KOCO 5](https://www.youtube.com/@KOCO/streams) has occasional broadcasts and a channel link only. The 24/7 label describes station programming. Stream addresses may change. Use the station link for new broadcasts. Playback starts muted and may include ads.
