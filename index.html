@@ -197,7 +197,7 @@ h2,.micro{font-size:11px;letter-spacing:1.45px;text-transform:uppercase;color:va
 #place{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #location{margin-top:9px;gap:6px}
 #location button{padding:8px}
-#layers{margin-top:8px}
+#layers{margin-top:3px}
 
 #list .assetGrip{font-size:21px;color:#92abba;touch-action:none;padding:4px 3px;flex:none}
 
@@ -420,7 +420,11 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 
 #railBody.searchActive>section:has(#layers:not([hidden])){display:flex;flex-direction:column;min-height:0;flex:1}
 #railBody.searchActive #layers{overflow:auto;scrollbar-width:thin}
-#rail .providerList .assetGrip{padding:4px}
+#rail .providerList .assetGrip{padding:2px 4px;line-height:21px}
+#rail .providerList .gridMatch{align-items:stretch}
+#rail .providerList .gridMatch button{padding:3px 4px;min-height:32px}
+#rail .providerList .gridMatch button:last-child{padding-inline:9px}
+@media(pointer:coarse){#rail .providerList .gridMatch button{min-height:44px}}
 
 #rail .fileRow .streamChoice{display:flex;align-items:center;gap:5px;flex:1;min-width:0;background:transparent;color:inherit;border:0;text-align:left;padding:6px 2px;font-size:12px;overflow-wrap:anywhere;user-select:none}
 #rail .streamChoice .badge{flex:none;width:21px;height:21px}
@@ -1435,7 +1439,7 @@ function setupExtras(){
    });
    const stream=node('button'),grip=node('span','⠿'),switcher=item.querySelector('input'),asset=choices.find(a=>a.x===x);
    grip.className='assetGrip';stream.className='streamChoice';stream.style.cssText=item.style.cssText;
-   switcher.remove();stream.append(grip,...item.childNodes);
+   switcher.remove();stream.append(grip,...item.childNodes);item.remove();
    stream.title='Preview '+x.name+' · Drag to a grid tile';
    stream.setAttribute('aria-label',x.name);
    bindPicker(stream,asset);
