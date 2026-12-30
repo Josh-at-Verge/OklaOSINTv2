@@ -1,7 +1,9 @@
 name: Refresh provider directories and public maps
 on:
   schedule:
-    - cron: '21 9 * * *'
+    # Tuesday includes ODOT in the full refresh. Other days run ODOT alone.
+    - cron: '21 9 * * 2'
+    - cron: '21 9 * * 0,1,3,4,5,6'
   workflow_dispatch:
   push:
     branches: [main]
@@ -26,9 +28,15 @@ jobs:
       - name: Refresh camera, station and radio directories
         id: directories
         continue-on-error: true
-        run: node .github/refresh_providers.mjs
+        run: |
+          if [ "${{ github.event.schedule }}" = '21 9 * * 0,1,3,4,5,6' ]; then
+            node .github/refresh_providers.mjs roads
+          else
+            node .github/refresh_providers.mjs
+          fi
       - name: Check published Census and NWS reference maps
         id: maps
+        if: github.event.schedule != '21 9 * * 0,1,3,4,5,6'
         continue-on-error: true
         run: python3 .github/refresh_maps.py
       - name: Publish changed snapshots
