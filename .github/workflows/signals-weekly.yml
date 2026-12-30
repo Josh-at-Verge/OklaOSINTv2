@@ -1,0 +1,36 @@
+name: Refresh Oklahoma sirens and towers
+on:
+  schedule:
+    - cron: '37 15 * * 2'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/refresh_signals.py', '.github/workflows/signals-weekly.yml']
+permissions:
+  contents: write
+concurrency:
+  group: refresh-oklahoma-signals
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check each source independently
+        id: update
+        continue-on-error: true
+        run: python3 .github/refresh_signals.py
+      - name: Publish changed map data
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git add signals.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh Oklahoma tower and siren data'
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Flag incomplete refresh
+        if: steps.update.outcome == 'failure'
+        run: exit 1
