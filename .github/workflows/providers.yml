@@ -1,0 +1,46 @@
+name: Refresh provider directories and public maps
+on:
+  schedule:
+    - cron: '21 9 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/refresh_providers.mjs'
+      - '.github/refresh_maps.py'
+      - '.github/workflows/providers.yml'
+permissions:
+  contents: write
+concurrency:
+  group: oklaosint-provider-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Refresh camera, station and radio directories
+        id: directories
+        continue-on-error: true
+        run: node .github/refresh_providers.mjs
+      - name: Check published Census and NWS reference maps
+        id: maps
+        continue-on-error: true
+        run: python3 .github/refresh_maps.py
+      - name: Publish changed snapshots
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git add providers.json data/maps/*.kmz
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh Oklahoma provider directories and public reference maps'
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Flag failed jobs
+        if: steps.directories.outcome == 'failure' || steps.maps.outcome == 'failure'
+        run: exit 1
