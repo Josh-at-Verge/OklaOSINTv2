@@ -272,6 +272,10 @@ body:has(#detail.feedWide) main{z-index:45}
 .fileRow a{font-size:17px;line-height:1;text-decoration:none}
 #layers input[type=file]{max-width:100%;font-size:12px}
 #layers .hint{overflow-wrap:anywhere}
+#view .scannerRow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:2px;margin:6px 0}
+#view .scannerRow .scannerLink{margin:0;border-radius:8px 0 0 8px}
+#view .scannerPop{display:grid;place-items:center;min-height:44px;background:#203245;border-radius:0 8px 8px 0;color:#ffd074;font-size:21px;text-decoration:none}
+#view .scannerPop:hover,#view .scannerPop:focus-visible{background:#304861}
 #view .scannerLink{display:grid;gap:4px;padding:10px;border-radius:8px;background:#203245;margin:6px 0;font-size:14px;overflow-wrap:anywhere}
 #view .scannerLink small{color:#ffd074;font-size:11px}
 #view .scannerLink:hover,#view .scannerLink:focus-visible{background:#304861}
@@ -1542,7 +1546,17 @@ function setupExtras(){
   const box=el('view');box.replaceChildren(node('p','County coverage · Select a feed to check availability and listen on Broadcastify.'));
   for(const [id,title,genre] of scanner.directory.get(props.url)||[]){
    const a=node('a');a.className='scannerLink';a.href=scannerBase+'feed/'+id;a.target='_blank';a.rel='noopener noreferrer';
-   a.append(node('small',genre),node('span',title+' ↗'));box.append(a)
+   a.append(node('small',genre),node('span',title));
+   const row=node('div'),pop=node('a','↗');
+   row.className='scannerRow';pop.className='scannerPop';
+   pop.href=scannerBase+'feed/popout.php?feedId='+id;pop.target='_blank';pop.rel='noopener noreferrer';
+   pop.title='Open '+title+' in a new player window';pop.setAttribute('aria-label',pop.title);
+   pop.onclick=e=>{
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;
+    e.preventDefault();
+    window.open(pop.href,'_blank','popup=yes,width=480,height=360,resizable=yes,scrollbars=yes,noopener,noreferrer')
+   };
+   row.append(a,pop);box.append(row)
   }
  };
  menus.append(tv);const alerts=group('Alerts & outlooks');
