@@ -549,7 +549,6 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 <button id="myWall">Grid View</button>
 <select id="nearest" aria-label="Load nearest cameras" title="Replace grid with nearest cameras"><option value="">Nearest…</option></select>
 <select id="gridPreset" aria-label="Grid layout" title="Grid layout"></select><small id="layoutHint" hidden></small>
-<button id="fillGrid" class="toolsIcon" aria-label="Fill browser" title="Fill browser"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M6 6.5h.1M9 6.5h.1"/></svg></button>
 <button id="fullGrid" class="toolsIcon" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
 <p id="wallStatus" role="status" hidden></p><span id="tileNotice" role="status"></span><div id="cells"></div></div></div>
 <script>
@@ -2100,8 +2099,6 @@ function paneControls(open){
  el('gridSources').textContent=open?'← Close':'→ Open';
  el('gridSources').title=open?'Close left pane':'Open left pane';
  el('gridSources').setAttribute('aria-expanded',String(open));
- el('fillGrid').setAttribute('aria-pressed',String(!open));
- el('fillGrid').title=open?'Fill browser':'Restore sources'
 }
 function hideSources(){
  clearPreview();
@@ -2988,10 +2985,9 @@ function syncGridScreen(){
  const on=!!document.fullscreenElement;el('fullGrid').title=on?'Exit full screen':'Full screen';el('fullGrid').setAttribute('aria-pressed',String(on))
 }
 el('gridOpen').onclick=()=>openWall();el('myWall').onclick=()=>openWall();el('toMap').onclick=exitWall;
-el('fillGrid').onclick=()=>sharedRail.hidden?showSources():hideSources();
 el('fullGrid').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else{await wall.requestFullscreen();ownsScreen=true}}
- catch{gridMessage('Full screen is unavailable in this browser. Use Fill browser instead.')}
+ catch{gridMessage('Full screen is unavailable in this browser. Close the left pane for more space.')}
 };
 document.addEventListener('fullscreenchange',()=>{syncGridScreen();gridSizing()});
 for(let n of [1,2,4,6,7,8,9,10,13,16,17,18,24,36])el('nearest').add(new Option('Nearest '+n,n));
