@@ -378,7 +378,7 @@ dt,#view p,#error{color:var(--dim);font-size:13px}dd{margin:0;font-size:19px;fon
 .brief{display:block;margin-top:5px;width:100%;text-align:left;font-size:12px}
 </style><style>.watchLink{background:#142334;padding:15px;display:grid;gap:8px;text-align:center;place-content:center;width:100%;height:100%;overflow:auto}.watchLink p{font-size:12px;color:var(--dim)}.watchLink a{font-size:14px;font-weight:600}
 #gridOpen{color:var(--mint);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-@media(max-width:410px){.tools button#open{font-size:0}.tools button#open:before{content:"☰";font-size:16px}}
+#open,#fold{white-space:nowrap;flex:none}@media(max-width:390px){.tools .row button,.tools .row select,#open{padding-inline:3px}.tools{flex-wrap:wrap}}
 @media(max-width:350px){.tools .row button,.tools .row select{padding-inline:3px}#gridOpen{gap:3px}}
 #wall{position:fixed;inset:0;z-index:25;display:flex;background:#080e14;isolation:isolate}
 #wall :is(button,select):not(#railBody *,#reference *,#rail header *){padding:7px 10px;font-weight:600;font-size:13px}
@@ -527,7 +527,7 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 #wall .feed iframe.windyMap,.assetPreview iframe.windyMap{display:block;width:100%;height:100%;border:0;min-height:0;min-width:0}
 #rail .gridMatch button:only-child{width:100%;color:inherit}
 </style><aside id="rail">
-<header><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><circle cx="16" cy="16" r="8"/><path d="M16 16L26 6M2 16h4m20 0h4M16 2v4m0 20v4"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg><h1>Okla<span>OSINT</span> <small>v2</small></h1><button id="fold" aria-label="Hide sources" title="Hide sources">‹</button></header>
+<header><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><circle cx="16" cy="16" r="8"/><path d="M16 16L26 6M2 16h4m20 0h4M16 2v4m0 20v4"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg><h1>Okla<span>OSINT</span> <small>v2</small></h1><button id="fold" aria-controls="rail" title="Close left pane">← Close</button></header>
 <section id="reference"><div class="row"><h2>Reference point</h2><button class="link push" id="locate">Use location</button></div>
 <form class="row" id="location"><input id="zip" aria-label="Oklahoma ZIP code" pattern="[0-9]{5}" inputmode="numeric" maxlength="5" required><button>Go</button><span id="place"></span></form><small id="msg" role="status"></small></section><div id="railBody">
 <section><div class="row"><h2><button class="paneToggle" id="searchToggle" aria-expanded="true" aria-controls="find list">Search Assets</button></h2><small class="push" id="count" aria-live="polite"></small></div><input type="search" id="find" placeholder="Search all assets and layers…" aria-label="Search Assets" aria-controls="list"></section>
@@ -536,7 +536,7 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 </div><footer>Oklahoma <time id="clock" class="push"></time></footer>
 </aside>
 <main><div id="map" aria-label="Oklahoma source map"></div>
-<div class="tools"><button id="open" hidden>☰ Sources</button><div class="row">
+<div class="tools"><button id="open" aria-controls="rail" title="Open left pane" hidden>→ Open</button><div class="row">
 <button id="gridOpen" title="Grid View" aria-label="Grid View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Grid</span></button><button id="near">Local</button><button id="state">Statewide</button><select id="style" aria-label="Map style"><option value="dark">Dark</option><option value="bright">Bright</option><option value="liberty">3D</option></select><button id="full" aria-label="Full screen" title="Full screen">⛶</button></div></div>
 <div id="error" hidden></div><div id="readout"></div>
 <div id="detail" hidden><div class="row"><div><div class="micro" id="source"></div><h2 id="title" style="text-transform:none;letter-spacing:0;color:inherit"></h2></div><button id="close" class="push" aria-label="Close details">×</button></div>
