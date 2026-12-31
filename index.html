@@ -133,6 +133,20 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 #rail #layers .psCredit a{display:inline;padding:0;font-size:11px}
 #style{max-width:106px}
 @media(max-width:550px){#style{max-width:74px}}
+.wsDialog{width:min(420px,90vw);max-height:88dvh;overflow:auto;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:14px;padding:18px}
+.wsDialog::backdrop{background:#0009}
+.wsDialog h2{margin:0;font-size:20px}
+.wsDialog a{color:var(--mint);display:block;margin:2px 0 14px}
+.wsDialog form>label,.wsDialog footer{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0}
+.wsDialog select{width:60%;padding:5px}
+.wsDialog fieldset{border:1px solid var(--line);border-radius:8px;margin:14px 0 6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:6px}
+.wsDialog fieldset label{display:flex;align-items:center;font-size:13px;gap:6px}
+.wsDialog input[type=checkbox]{appearance:auto;width:15px;height:15px;accent-color:var(--mint);margin:0}
+.wsDialog input:before,.wsDialog input:after{display:none}
+.wsDialog footer{position:sticky;bottom:-18px;background:var(--bg);padding:10px 0 4px}
+.wsDialog footer button:first-child{margin-right:auto}
+.wsDialog footer button:last-child{background:var(--mint);color:#102129}
+.wsDialog small{color:#ffae75}
 </style><script>/*Copyright (c) 2023, MapLibre contributors
 
 All rights reserved.
@@ -1327,7 +1341,7 @@ function directoryList(){
  for(const a of mapAssets)push(a.x.name,'Independent layers and view','grid map radar layers',()=>{finishSearch();flightGrid(a)},'#9bde82',0,0,a,'g');
  push(exchangeAsset.x.name,'Aviation · Interactive map','adsb exchange aviation flight tracker',()=>{finishSearch();flightGrid(exchangeAsset)},airColor,0,0,null,'g');
  push(psDirectory.x.name,'Braden · FCC ULS','public safety radio frequencies megahertzok callsigns',()=>{finishSearch();flightGrid(psDirectory)},psDirectory.x.color,0,0,psDirectory,'g');
- push('RetroWX','WeatherStar 4000+ · '+origin[2],'retro wx ws4kp weather forecast local weatherstar 4000',()=>{finishSearch();flightGrid(retroAsset)},retroAsset.x.color,0,0,retroAsset,'g');
+ push('WeatherStar','WeatherStar 4000+ · '+origin[2],'retro wx ws4kp weather forecast local weatherstar 4000',()=>{finishSearch();flightGrid(retroAsset)},retroAsset.x.color,0,0,retroAsset,'g');
  push(windyAsset.x.name,'Surface wind · '+origin[2],'windy ecmwf wind surface weather radar',openWindy,'#ff9670',0,0,null,'g');
  matches.sort((a,b)=>a.score-b.score||a.dist-b.dist||a.title.localeCompare(b.title));
  const frag=document.createDocumentFragment();let restore;
@@ -2009,8 +2023,8 @@ function setupExtras(){
  const retroRow=node('div'),retroButton=node('button'),handleRetro=node('span','⠿');
  retroRow.className='fileRow';retroButton.id='retroChoice';retroButton.className='streamChoice';handleRetro.className='assetGrip';
  const tvIcon=node('span');tvIcon.className='badge';tvIcon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M7 22h10M8 2l4 3 4-3M6 10h8m-8 4h5M18 10v1m0 3v1"/></svg>';
- retroButton.title='WeatherStar 4000+ · Uses your reference location on weatherstar.netbymatt.com';
- retroButton.append(handleRetro,tvIcon,'RetroWX',node('small','WeatherStar 4000+'));
+ retroButton.title='WeatherStar 4000+ by Matt Walsh · Uses your reference location on weatherstar.netbymatt.com';
+ retroButton.append(handleRetro,tvIcon,'WeatherStar',node('small','WeatherStar 4000+'));
  bindPicker(retroButton,retroAsset);retroButton.onclick=()=>wall.hidden?flightGrid(retroAsset):toggleTile(retroAsset);
  retroRow.append(retroButton);windyRow.after(retroRow);
  bindPicker(windyButton,windyAsset);windyButton.onclick=()=>wall.hidden?openWindy():toggleTile(windyAsset);
@@ -2174,21 +2188,73 @@ const choices=entries.flatMap(x=>{
 });
 const mapAssets=[1,2,3,4].map(n=>({key:n===1?'weather:radar':'weather:radar:'+n,x:{kind:'RADAR',name:'Grid Map '+n,radar:n}}));
 const radarAsset=mapAssets[0];
-const retroAsset={key:'weather:retro',x:{kind:'RADAR',name:'RetroWX',provider:'WeatherStar 4000+',color:'#ffbb68',retro:true}};
-function retroURL(){
- const [lat,lon,city]=origin;
- const params=new URLSearchParams({latLon:JSON.stringify({lat:+lat.toFixed(3),lon:+lon.toFixed(3)}),latLonQuery:city,kiosk:'true',mediaPlaying:'false',mediaVolume:'0',units:'us',viewMode:'standard',customTextEnable:'false'});
+const retroAsset={key:'weather:retro',x:{kind:'RADAR',name:'WeatherStar',provider:'WeatherStar 4000+',color:'#ffbb68',retro:true}};
+const wsScreens={'hazards':'Hazards','active-warnings':'Active warnings','current-weather':'Current conditions','latest-observations':'Latest observations',hourly:'Hourly forecast','hourly-graph':'Hourly graph',travel:'Travel forecast','regional-forecast':'Regional forecast','local-forecast':'Local forecast','extended-forecast':'Extended forecast',almanac:'Almanac','spc-outlook':'SPC outlook',climate:'Climate information',radar:'Local radar','future-radar':'Future radar'};
+const wsDefaults={mode:'auto',units:'us',speed:'1',refreshTime:'600000',lines:'off',kiosk:true,disabled:['hourly','travel']};
+function retroURL(ratio=16/9,controls=false){
+ const [lat,lon,city]=origin,s=pref.weatherStar||wsDefaults;
+ const viewMode=s.mode==='auto'?(ratio<.87?'portrait-enhanced':ratio<1.54?'standard':'wide-enhanced'):s.mode;
+ const params=new URLSearchParams({latLon:JSON.stringify({lat:+lat.toFixed(3),lon:+lon.toFixed(3)}),latLonQuery:city,kiosk:controls?false:s.kiosk,mediaPlaying:'false',mediaVolume:'0',units:s.units,viewMode,customTextEnable:'false',scanLines:s.lines!=='off',scanLineMode:s.lines==='off'?'auto':s.lines,speed:s.speed,refreshTime:s.refreshTime});
+ for(const key of Object.keys(wsScreens))params.set(key,!s.disabled.includes(key));
  return 'https://weatherstar.netbymatt.com/?'+params
 }
 function placeRetro(frame){
- const url=retroURL();
+ const w=frame.clientWidth,h=frame.clientHeight;
+ if(!w||!h)return;
+ const url=retroURL(w/h);
  if(frame.src!==url)frame.src=url;
- frame.title='RetroWX · '+origin[2]+' · WeatherStar 4000+'
+ frame.title='WeatherStar · '+origin[2]+' · WeatherStar 4000+ by Matt Walsh'
 }
 function showRetro(box){
  const frame=node('iframe');frame.className='retroWX';frame.referrerPolicy='no-referrer';frame.allowFullscreen=true;
  frame.allow="autoplay 'none'; geolocation 'none'";
- placeRetro(frame);box.replaceChildren(frame)
+ box.replaceChildren(frame);
+ let timer;
+ const observer=new ResizeObserver(()=>{
+  clearTimeout(timer);
+  if(!frame.isConnected){observer.disconnect();return}
+  timer=setTimeout(()=>placeRetro(frame),300)
+ });
+ observer.observe(frame);placeRetro(frame)
+}
+function weatherStarSettings(){
+ const dlg=node('dialog'),form=node('form'),s=pref.weatherStar||wsDefaults;
+ dlg.className='wsDialog';dlg.setAttribute('aria-label','WeatherStar settings');
+ const heading=node('h2','WeatherStar'),credit=node('a','WeatherStar 4000+ by Matt Walsh ↗');
+ credit.href='https://github.com/netbymatt/ws4kp';credit.target='_blank';credit.rel='noopener noreferrer';
+ form.append(heading,credit);
+ function choice(name,label,options){
+  const row=node('label',label),sel=node('select');sel.name=name;
+  for(const [key,title] of Object.entries(options))sel.add(new Option(title,key));
+  sel.value=String(s[name]);row.append(sel);form.append(row);
+ }
+ choice('mode','Display',{auto:'Auto · fit tile',standard:'Standard',wide:'Widescreen','wide-enhanced':'Widescreen enhanced','portrait-enhanced':'Portrait enhanced'});
+ choice('kiosk','Player',{true:'Forecast only',false:'Full controls'});
+ choice('units','Units',{us:'US',si:'Metric'});
+ choice('speed','Cycle speed',{'0.5':'Very fast','0.75':'Fast','1':'Normal','1.25':'Slow','1.5':'Very slow'});
+ choice('refreshTime','Refresh',{300000:'5 minutes',600000:'10 minutes',900000:'15 minutes',1800000:'30 minutes'});
+ choice('lines','Scan lines',{off:'Off',auto:'Adaptive',thin:'Thin',medium:'Medium',thick:'Thick'});
+ const screens=node('fieldset');screens.append(node('legend','Forecast screens'));
+ for(const [key,title] of Object.entries(wsScreens)){
+  const row=node('label'),input=node('input');input.type='checkbox';input.name='screen';input.value=key;input.checked=!s.disabled.includes(key);
+  row.append(input,title);screens.append(row)
+ }
+ const error=node('small'),actions=node('footer'),cancel=node('button','Cancel'),reset=node('button','Defaults'),apply=node('button','Apply');
+ error.role='alert';cancel.type=reset.type='button';cancel.onclick=()=>dlg.close();
+ function update(next){
+  pref.weatherStar=next;save();dlg.close();document.querySelectorAll('iframe.retroWX').forEach(placeRetro)
+ }
+ reset.onclick=()=>update(wsDefaults);
+ actions.append(reset,cancel,apply);form.append(screens,error,actions);
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const data=new FormData(form),enabled=data.getAll('screen');
+  if(!enabled.length){error.textContent='Select at least one forecast screen.';return}
+  data.delete('screen');
+  update({...Object.fromEntries(data),kiosk:data.get('kiosk')==='true',disabled:Object.keys(wsScreens).filter(k=>!enabled.includes(k))})
+ };
+ dlg.append(form);(document.fullscreenElement||document.body).append(dlg);
+ dlg.onclose=()=>dlg.remove();dlg.showModal()
 }
 const windyAsset={key:'weather:windy',x:{kind:'RADAR',name:'Weather Radar (Windy)',windy:true}};
 const apiKeys={wind:''};
@@ -3644,6 +3710,7 @@ function stillFrame(x,box){
 function makeTile(a){
  const {x,dir,key}=a,card=node('article'),head=node('div'),title=node('strong',x.name),box=node('div');
  card.className='feed';card.dataset.key=key;if(!standaloneFeed)reorderable(card,head,a);head.className='row';title.title=x.name+' · '+(x.provider||layers[x.kind][0]);title.style.color=x.windy?'#ff9670':x.color||layers[x.kind][1];head.append(title);
+ if(x.retro)head.append(gridButton('WeatherStar settings','⚙',weatherStarSettings));
  let layersButton;
  if(x.radar){
   layersButton=gridButton('Grid Map layers','☷ Layers',()=>{});layersButton.className='gridLayerButton';head.append(layersButton);
