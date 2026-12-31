@@ -32,7 +32,8 @@
 #gridMapPick{--c:#65ddc3}
 #bar{position:relative;container-type:inline-size}
 #bar #gridTitle{text-align:center;order:9;flex-basis:100%;margin:0}
-#bar #myWall,#bar #myWall[hidden]+.gridSelectors{margin-left:auto}#bar .gridSelectors{display:flex;align-items:center;gap:inherit}
+#bar .gridActions{display:flex;align-items:center;gap:inherit;margin-left:auto} @container (max-width:630px){#bar .gridSelectors{order:2;flex:1 0 100%;justify-content:center}}
+#bar .gridSelectors{display:flex;align-items:center;gap:inherit}
 @container (min-width:1200px){
  #bar #gridTitle{position:absolute;left:50%;transform:translateX(-50%);max-width:22%;order:0}
 }
@@ -611,11 +612,11 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 <div id="detail" hidden><div class="row"><div><div class="micro" id="source"></div><h2 id="title" style="text-transform:none;letter-spacing:0;color:inherit"></h2></div><button id="close" class="push" aria-label="Close details">×</button></div>
 <div id="view"></div><footer><a id="link" target="_blank" rel="noopener">Open source ↗</a><button id="pinAsset">+ Add to grid</button><button id="refresh">Refresh</button></footer></div></main><div id="wall" hidden role="dialog" aria-modal="true" aria-label="Grid View">
 <div id="workspace"><div id="bar">
-<button id="gridSources" aria-controls="rail" aria-expanded="false">→ Open</button><button id="toMap" title="Return to Map View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg><span>Map View</span></button><h2 id="gridTitle">Grid View</h2>
+<button id="gridSources" aria-controls="rail" aria-expanded="false">→ Open</button><h2 id="gridTitle">Grid View</h2>
 <button id="myWall">Grid View</button>
 <div class="gridSelectors"><select id="gridPreset" aria-label="Grid layout" title="Grid layout"></select>
 <button id="nearGear" aria-label="Load settings for Nearest" title="Nearest settings" aria-haspopup="dialog" aria-controls="nearOptions"><span aria-hidden="true">⚙</span> Load</button><select id="nearest" aria-label="Load nearest assets" title="Replace grid with nearest selected assets"><option value="">Nearest…</option></select></div><small id="layoutHint" hidden></small>
-<button id="fullGrid" class="toolsIcon" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
+<div class="gridActions"><button id="toMap" title="Return to Map View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg><span>Map View</span></button><button id="fullGrid" class="toolsIcon" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div></div>
 <p id="wallStatus" role="status" hidden></p><span id="tileNotice" role="status"></span><div id="cells"></div></div></div>
 <script>
 'use strict';
