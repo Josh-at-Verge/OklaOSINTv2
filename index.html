@@ -52,6 +52,24 @@
 #nearOptions button[type=submit]{background:var(--mint);color:#0d2325;font-weight:bold}
 #nearOptions button:disabled{opacity:.45}
 @media(max-width:420px){#wall #bar #gridPreset{max-width:110px}#wall #bar #nearest{width:90px}}@media(max-width:355px){#wall #bar #gridPreset{max-width:88px}#wall #bar #nearest{width:81px}#wall #bar #nearGear{padding:4px 2px}}
+#wall #bar #layoutTrigger{width:clamp(116px,15vw,190px);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#wall #bar #gridPreset[hidden],#layoutPanel[hidden]{display:none}
+#layoutPanel{position:fixed;z-index:1000;width:min(500px,calc(100vw - 12px));grid-template-columns:repeat(auto-fit,minmax(132px,1fr));display:grid;gap:7px;overflow:auto;padding:9px;background:#0e1924;border:1px solid #415568;box-shadow:0 12px 30px #0009;border-radius:12px}
+#layoutPanel button{display:grid;gap:5px;text-align:left;font-size:12px;background:#172632;padding:7px;min-width:0;border:1px solid #314657}
+#layoutPanel button:is(:hover,:focus-visible,[aria-checked=true]){background:#1b3940;color:#6ff4da;border-color:#55dcbf}
+.layoutDiagram{position:relative;display:block;width:100%;height:62px}
+.layoutDiagram i{position:absolute;border-radius:3px;border:1px solid #172632;box-sizing:border-box;background:#577792}
+.layoutDiagram .featured,#layoutPanel [aria-checked=true] i{background:#57d6bb}
+#layoutPanel [aria-checked=true] i.featured{background:#b1ffeb}
+@media(max-width:365px){#wall #bar #layoutTrigger{width:92px}}
+.mediaLibrary{padding:10px 0;--c:var(--mint)}
+.mediaLibrary label{display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.mediaLine{display:flex;align-items:center;gap:3px}.mediaLine .gridMatch{flex:1;min-width:0}
+.mediaBox{width:min(275px,60vw);height:165px;background:#081018;margin:7px 0;display:grid;place-items:center;overflow:hidden}
+.mediaPin{padding:4px 7px;border:2px solid var(--mint);color:white;background:#124944;border-radius:8px;z-index:3}
+.userMedia{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;max-width:100%;max-height:100%}
+audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;color:white;overflow:auto;padding:9px;margin:0}
+.radarCard .userMedia{max-height:160px}
 </style><script>/*Copyright (c) 2023, MapLibre contributors
 
 All rights reserved.
@@ -1108,12 +1126,13 @@ function directoryList(){
  const label=a.textContent.replace('↗','').trim();
  push(label,a.tagName==='A'?'Open provider ↗':'Open Mesonet map',normalize(a.hostname||'Mesonet'),()=>{finishSearch();a.click()},'#78cfba',.35)
  }
+ for(const a of mediaLibrary.values())push(a.x.name,'Local asset','local media image audio video notes',()=>showMedia(a),a.x.color,0,miles(origin,a.x.point),a);
  push('Grid Map','Map with independent layers','grid map radar layers',()=>{finishSearch();flightGrid(radarAsset)},'#9bde82');
  push(exchangeAsset.x.name,'Aviation · Interactive map','adsb exchange aviation flight tracker',()=>{finishSearch();flightGrid(exchangeAsset)},airColor);
  push(windyAsset.x.name,'Surface wind · '+origin[2],'windy ecmwf wind surface weather radar',openWindy,'#ff9670');
  matches.sort((a,b)=>a.score-b.score||a.dist-b.dist||a.title.localeCompare(b.title));
  const frag=document.createDocumentFragment();let restore;
- const results=el('wall').hidden?matches:matches.flatMap(r=>r.asset?.x?.air?{...r,choice:r.asset}:r.title===aircraftAsset.x.name?{...r,choice:aircraftAsset}:r.title===exchangeAsset.x.name?{...r,choice:exchangeAsset}:r.title===windyAsset.x.name?{...r,choice:windyAsset}:r.title==='Grid Map'?{...r,choice:radarAsset}:r.title===layers.RADAR[0]&&!r.asset?{...r,choice:radarAsset,subtitle:'NWS · '+el('place').textContent,action:()=>{exitWall();finishSearch();activate('RADAR')}}:r.asset?choices.filter(a=>a.x===r.asset).map(a=>({...r,choice:a})):r);
+ const results=el('wall').hidden?matches:matches.flatMap(r=>(r.asset?.x?.air||r.asset?.x?.media)?{...r,choice:r.asset}:r.title===aircraftAsset.x.name?{...r,choice:aircraftAsset}:r.title===exchangeAsset.x.name?{...r,choice:exchangeAsset}:r.title===windyAsset.x.name?{...r,choice:windyAsset}:r.title==='Grid Map'?{...r,choice:radarAsset}:r.title===layers.RADAR[0]&&!r.asset?{...r,choice:radarAsset,subtitle:'NWS · '+el('place').textContent,action:()=>{exitWall();finishSearch();activate('RADAR')}}:r.asset?choices.filter(a=>a.x===r.asset).map(a=>({...r,choice:a})):r);
  for(const r of results.slice(0,pageSize)){
  const b=node('button'),dot=node('span'),desc=node('span',r.title);
  dot.className='layerdot';dot.style.setProperty('--c',r.color);desc.append(node('small',r.subtitle));b.append(dot,desc);b.onclick=r.action;
@@ -1535,7 +1554,7 @@ async function parseMapFile(file){
 }
 function fileGroups(){
  const other=group('Other'),local=group('API Keys and Local Data',pref.groups?.['Local Data Files']??false);
- local.append(settings,node('strong','Local data files'));
+ local.append(settings);mediaControls(local);local.append(node('strong','Local data files'));
  note(other,'Oklahoma · 2024 boundaries and historical tornado tracks. ↓ downloads a KMZ.');
  for(const [key,title,color] of [
   ['cd119','U.S. House · 119th','#e595cc'],['sldu','State Senate','#85afff'],['sldl','State House','#ffc16b'],
@@ -2094,15 +2113,113 @@ const byKey=new Map([...choices,radarAsset,windyAsset,aircraftAsset,exchangeAsse
 for(const k of [...(Array.isArray(pref.wallKeys)?pref.wallKeys:[]),new URLSearchParams(location.search).get('player')])if(/^aviation:~?[0-9a-f]{6}$/.test(k))flightKey(k.slice(9));
 let gridItems=[],site=null,previousFocus,ownsScreen=false;
 const nearProviders=[...new Set(choices.filter(({x})=>!x.code&&!x.image&&!tvStations[x.kind]).map(a=>a.x.kind))];
-function nearDefaults(){return {providers:[...nearProviders],directions:false,mesonet:false}}
+const mediaLibrary=new Map();
+let mediaDB;
+function mediaStore(action){
+ return new Promise((resolve,reject)=>{
+  const tx=mediaDB.transaction('assets','readwrite'),req=action(tx.objectStore('assets'));
+  tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error)
+ })
+}
+function mediaTile(x,box){
+ const elem=node(x.media);elem.className='userMedia';elem.title=x.name;
+ if(x.media==='pre')elem.textContent=x.text;
+ else{
+  if(x.media==='img')elem.alt=x.name;
+  else{elem.controls=true;elem.preload='metadata';elem.playsInline=true}
+  elem.onerror=()=>box.replaceChildren(node('small','File could not be displayed in this browser.'));
+  elem.src=x.src
+ }
+ box.replaceChildren(elem)
+}
+function addMediaRecord(record){
+ const {key,name,media,point,file,text}=record;
+ if(!['img','video','audio','pre'].includes(media))return;
+ const a={key,x:{kind:'LOCAL',name,media,point,text,src:file?URL.createObjectURL(file):'',provider:'Local asset',color:'#70e4cf'},record};
+ mediaLibrary.set(key,a);byKey.set(key,a);return a
+}
+function showMedia(a){
+ finishSearch();if(!wall.hidden)exitWall();if(mobile.matches)fold(true);
+ const {x}=a;closeView();if(!map)return;
+ map.easeTo({center:ll(x.point),zoom:Math.max(10,map.getZoom())});
+ const pane=node('div'),box=node('div'),add=node('button','Open in Grid View');
+ box.className='mediaBox';mediaTile(x,box);
+ const popup=new maplibregl.Popup({offset:18,maxWidth:'340px'}).setLngLat(ll(x.point)).setDOMContent(pane);
+ pane.append(node('strong',x.name),box,add);popup.addTo(map);
+ add.onclick=()=>{popup.remove();flightGrid(a)};
+ popup.on('close',()=>box.replaceChildren());a.popup?.remove();a.popup=popup
+}
+function mediaPin(a,view,drag){
+ const b=node('button',a.x.media==='img'?'▧':a.x.media==='video'?'▶':a.x.media==='audio'?'♫':'≡');
+ b.className='mediaPin';b.title=a.x.name+(drag?' · Drag to reposition':'');b.setAttribute('aria-label',b.title);
+ const m=new maplibregl.Marker({element:b,draggable:drag}).setLngLat(ll(a.x.point)).addTo(view);
+ b.onclick=e=>{e.stopPropagation();if(drag)showMedia(a);else mediaTile(a.x,radarCard(view,a.x.name))};
+ if(drag)m.on('dragend',async()=>{
+  const p=m.getLngLat();a.popup?.remove();a.record.point=a.x.point=[p.lat,p.lng];syncWeather('localMedia');
+  if(a.saved)try{await mediaStore(store=>store.put(a.record))}catch{el('mediaStatus').textContent='Position changed for this tab only.'}
+ });
+ return m
+}
+function attachMedia(a){
+ const {x}=a,dot=node('span');dot.className='layerdot';dot.style.setProperty('--c',x.color);
+ const row=cameraRow({choice:a,title:x.name,subtitle:a.saved?'Saved on device':'This tab',action:()=>showMedia(a)},dot);
+ const remove=node('button','×');remove.title='Delete '+x.name;remove.setAttribute('aria-label',remove.title);
+ const line=node('div');line.className='mediaLine';line.append(row,remove);el('mediaList').append(line);
+ if(map)a.marker=mediaPin(a,map,true);
+ remove.onclick=async()=>{
+  if(!confirm('Remove '+x.name+' from this dashboard and its local library?'))return;
+  if(a.saved)try{await mediaStore(st=>st.delete(a.key))}catch{el('mediaStatus').textContent='Unable to remove the saved file.';return}
+  a.marker?.remove();a.popup?.remove();clearPreview();line.remove();mediaLibrary.delete(a.key);byKey.delete(a.key);
+  if(gridItems.includes(a))toggleTile(a);
+  const index=pref.wallKeys?.indexOf(a.key);
+  if(index>=0){pref.wallKeys.splice(index,1);pref.gridSlots?.splice(index,1);save()}
+  if(x.src)URL.revokeObjectURL(x.src);syncWeather('localMedia');directoryList()
+ }
+}
+function mediaControls(local){
+ const body=node('div');body.className='mediaLibrary';
+ body.innerHTML=`<strong>Local assets</strong><p class="hint">Images, video, audio or TXT · Start at the Reference Point. Drag pins on Map View to reposition.</p><label>Save on this device<input id="keepMedia" type="checkbox"></label><button id="pickMedia">＋ Add local assets</button><input hidden multiple type="file" id="mediaFiles" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.mp4,.webm,.mov,.mp3,.wav,.ogg,.m4a,.txt"><p role="status" class="hint" id="mediaStatus"></p><div id="mediaList"></div>`;
+ local.append(body);
+ const files=el('mediaFiles'),keep=el('keepMedia'),status=el('mediaStatus');
+ keep.disabled=!mediaDB;
+ el('pickMedia').onclick=()=>files.click();
+ for(const a of mediaLibrary.values())attachMedia(a);
+ files.onchange=async()=>{
+  const batch=Array.from(files.files),store=keep.checked,point=origin.slice(0,2);files.value='';
+  const report=[];
+  for(const file of batch){
+   const ext=file.name.split('.').pop().toLowerCase();
+   const media=['jpg','jpeg','png','gif','avif','webp'].includes(ext)?'img':['mp4','webm','mov'].includes(ext)?'video':['mp3','wav','ogg','m4a'].includes(ext)?'audio':ext==='txt'?'pre':null;
+   if(!media||!file.size||media==='pre'&&file.size>1048576){report.push(file.name+' · Unsupported or empty file (TXT up to 1 MB).');continue}
+   const record={name:file.name,key:'media:'+crypto.randomUUID(),media,point};
+   if(media==='pre')record.text=await file.text();else record.file=file;
+   const a=addMediaRecord(record);
+   if(store)try{await mediaStore(db=>db.put(record));a.saved=true}catch{report.push(file.name+' · Storage unavailable, using this tab only.')}
+   attachMedia(a)
+  }
+  status.textContent=report.join(' ')||'Click for map details or drag into Grid View.';
+  updateProviders();syncWeather('localMedia');if(query())directoryList()
+ }
+}
+try{
+ mediaDB=await new Promise((resolve,reject)=>{
+  const db=indexedDB.open('OklaOSINT.localAssets',1);
+  db.onupgradeneeded=()=>db.result.createObjectStore('assets',{keyPath:'key'});
+  db.onsuccess=()=>resolve(db.result);db.onerror=db.onblocked=reject
+ });
+ for(const record of await mediaStore(st=>st.getAll())){const a=addMediaRecord(record);if(a)a.saved=true}
+}catch{mediaDB=null}
+
+function nearDefaults(){return {providers:[...nearProviders],directions:false,mesonet:false,gridMap:false}}
 function nearSettings(){
  const config=pref.nearestOptions;
  if(!Array.isArray(config?.providers))return nearDefaults();
  const providers=nearProviders.filter(k=>config.providers.includes(k));
- return providers.length||config.mesonet?{providers,directions:!!config.directions,mesonet:!!config.mesonet}:nearDefaults()
+ return providers.length||config.mesonet||config.gridMap?{providers,gridMap:!!config.gridMap,directions:!!config.directions,mesonet:!!config.mesonet}:nearDefaults()
 }
 function closest(n){
- const {providers,directions,mesonet}=nearSettings(),seen=new Set(),items=[];
+ const {providers,directions,mesonet,gridMap}=nearSettings(),seen=new Set(),items=gridMap?[radarAsset]:[];
+ if(items.length===n)return items;
  const candidates=choices.filter(({x})=>x.code?mesonet:providers.includes(x.kind));
  candidates.sort((a,b)=>a.x.distance-b.x.distance);
  for(const a of candidates){
@@ -2155,13 +2272,20 @@ function directionalSlots(items,points,reference){
 function arrangeNearest(){
  if(!origin.slice(0,2).every(Number.isFinite))return;
  const rects=[...cells.children].filter(c=>c.dataset.position).sort((a,b)=>a.dataset.position-b.dataset.position).map(c=>c.getBoundingClientRect());
- if(rects.length<gridItems.length||!rects.every(r=>r.width&&r.height)||gridItems.some(a=>!Number.isFinite(a.x.point?.[0])||!Number.isFinite(a.x.point?.[1])))return;
+ if(rects.length<gridItems.length||!rects.every(r=>r.width&&r.height)||gridItems.some(a=>a!==radarAsset&&(!Number.isFinite(a.x.point?.[0])||!Number.isFinite(a.x.point?.[1]))))return;
  const normalized=(lo,hi)=>{
   const min=Math.min(...rects.map(r=>r[lo])),max=Math.max(...rects.map(r=>r[hi]));
   return r=>(r[lo]+r[hi]-min-max)/(max-min)
  };
  const x=normalized('left','right'),y=normalized('top','bottom');
- const ordered=directionalSlots(gridItems,rects.map(r=>[x(r),y(r)]),origin);
+ const points=rects.map((r,i)=>({slot:i,xy:[x(r),y(r)],area:r.width*r.height}));
+ const hasMap=gridItems.includes(radarAsset);
+ const focus=hasMap?points.reduce((a,b)=>b.area>a.area*1.01||b.area>=a.area*.99&&Math.hypot(...b.xy)<Math.hypot(...a.xy)?b:a):null;
+ const free=points.filter(p=>p!==focus);
+ const ordered=directionalSlots(gridItems.filter(a=>a!==radarAsset),free.map(p=>p.xy),origin);
+ for(const v of ordered)v.slot=free[v.slot].slot;
+ if(focus)ordered.push({asset:radarAsset,slot:focus.slot});
+ ordered.sort((a,b)=>a.slot-b.slot);
  gridItems=ordered.map(v=>v.asset);slotOrder=ordered.map(v=>v.slot);
  gridSizing()
 }
@@ -2190,16 +2314,17 @@ function setupNearest(){
    dirs.parentElement.className='nearDirections'
   }
  }
+ const includeMap=option(el('nearStations'),'Grid Map · uses one tile','var(--mint)');
  const meso=option(el('nearStations'),'OK Mesonet stations','var(--mint)');
  const selected=()=>nearProviders.filter(id=>cameras[id].checked);
  function update(){
   dirs.disabled=!cameras.ODOT.checked;
-  saveBtn.disabled=!selected().length&&!meso.checked;
-  el('nearInfo').textContent=saveBtn.disabled?'Select a camera provider or OK Mesonet stations.':(dirs.checked&&!dirs.disabled?'Each direction uses a tile. ':'')+'Changes apply next time you choose Nearest.'
+  saveBtn.disabled=!selected().length&&!meso.checked&&!includeMap.checked;
+  el('nearInfo').textContent=saveBtn.disabled?'Choose at least one source.':(dirs.checked&&!dirs.disabled?'Each direction uses a tile. ':'')+'Changes apply next time you choose Nearest.'
  }
  function fill(config){
   for(const id of nearProviders)cameras[id].checked=config.providers.includes(id);
-  dirs.checked=config.directions;meso.checked=config.mesonet;update()
+  includeMap.checked=config.gridMap;dirs.checked=config.directions;meso.checked=config.mesonet;update()
  }
  el('nearGear').onclick=()=>{fill(nearSettings());dialog.showModal()};
  dialog.querySelector('[aria-label="Close settings"]').onclick=()=>dialog.close();
@@ -2209,7 +2334,7 @@ function setupNearest(){
  form.onchange=update;
  form.onsubmit=e=>{
   e.preventDefault();if(saveBtn.disabled)return;
-  pref.nearestOptions={providers:selected(),directions:dirs.checked,mesonet:meso.checked};save();dialog.close()
+  pref.nearestOptions={providers:selected(),gridMap:includeMap.checked,directions:dirs.checked,mesonet:meso.checked};save();dialog.close()
  }
 }
 setupNearest();
@@ -2293,6 +2418,75 @@ gridPreset.value=Object.hasOwn(layouts,pref.gridPreset)?pref.gridPreset:'auto';
 gridPreset.onchange=()=>{
  stopTileDrag();slotOrder=[];pref.gridSlots=[];pref.gridPreset=gridPreset.value;save();cells.scrollTop=0;gridSizing()
 };
+const layoutTrigger=node('button'),layoutPanel=node('div');
+layoutTrigger.id='layoutTrigger';layoutTrigger.title='Choose grid layout';layoutTrigger.setAttribute('aria-haspopup','menu');layoutTrigger.setAttribute('aria-expanded','false');
+layoutPanel.id='layoutPanel';layoutPanel.setAttribute('role','menu');layoutPanel.setAttribute('aria-label','Grid layouts');layoutPanel.hidden=true;
+gridPreset.hidden=true;gridPreset.after(layoutTrigger);wall.append(layoutPanel);
+function layoutDiagram(id,w,h,gap){
+ const diagram=node('span');diagram.className='layoutDiagram';diagram.setAttribute('aria-hidden','true');
+ const design=fitPreset(id,w,h,gap,gridItems.length);
+ function tile(left,top,width,height,large){
+  const cell=node('i');cell.style.cssText='left:'+left*100+'%;top:'+top*100+'%;width:'+width*100+'%;height:'+height*100+'%';
+  if(large)cell.className='featured';diagram.append(cell)
+ }
+ if(design){
+  const {cols,rows,slots}=design;
+  for(const [r,c,size] of slots)tile(c/cols,r/rows,size/cols,size/rows,size>1)
+ }else{
+  const n=gridItems.length||1,rows=balancedRows(n,w,h,gap);
+  for(let r=0;r<rows;r++){
+   const count=Math.floor(n/rows)+Number(r<n%rows);
+   for(let c=0;c<count;c++)tile(c/count,r/rows,1/count,1/rows,false)
+  }
+ }
+ return diagram
+}
+function closeLayouts(focus=false){
+ layoutPanel.hidden=true;layoutTrigger.setAttribute('aria-expanded','false');if(focus)layoutTrigger.focus()
+}
+function renderLayouts(w,h,gap){
+ const label=layouts[gridPreset.value][0];layoutTrigger.textContent=label+' ▾';layoutTrigger.setAttribute('aria-label','Grid layout · '+label);
+ if(layoutPanel.hidden)return;
+ const active=document.activeElement?.dataset.layout;layoutPanel.replaceChildren();
+ for(const opt of gridPreset.options){
+  if(opt.disabled)continue;
+  const b=node('button');b.type='button';b.dataset.layout=opt.value;b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(opt.selected));
+  b.append(layoutDiagram(opt.value,w,h,gap),node('span',opt.text));
+  b.onclick=()=>{closeLayouts(true);gridPreset.value=opt.value;gridPreset.onchange()};
+  layoutPanel.append(b)
+ }
+ const r=layoutTrigger.getBoundingClientRect();layoutPanel.style.top=(r.bottom+5)+'px';layoutPanel.style.right=Math.max(6,Math.min(innerWidth-layoutPanel.offsetWidth-6,innerWidth-r.right))+'px';
+ layoutPanel.style.maxHeight=Math.max(80,innerHeight-r.bottom-13)+'px';
+ const current=[...layoutPanel.children].find(b=>b.dataset.layout===active)||layoutPanel.querySelector('[aria-checked=true]');
+ current?.focus({preventScroll:true});current?.scrollIntoView({block:'nearest'})
+}
+layoutTrigger.onclick=()=>{
+ if(!layoutPanel.hidden)return closeLayouts();
+ layoutPanel.hidden=false;layoutTrigger.setAttribute('aria-expanded','true');gridSizing()
+};
+layoutPanel.onkeydown=e=>{
+ if(e.key==='Escape'){e.stopPropagation();closeLayouts(true);return}
+ const list=[...layoutPanel.children],i=list.indexOf(document.activeElement);
+ const cols=Math.max(1,list.filter(b=>b.offsetTop===list[0].offsetTop).length);
+ const step={ArrowDown:cols,ArrowUp:-cols,ArrowLeft:-1,ArrowRight:1,Home:-i,End:list.length-i-1}[e.key];
+ if(step!==undefined){e.preventDefault();list[Math.min(list.length-1,Math.max(0,i+step))].focus()}
+};
+for(const event of ['pointerdown','focusin'])document.addEventListener(event,e=>{if(!layoutPanel.hidden&&!layoutPanel.contains(e.target)&&!layoutTrigger.contains(e.target))closeLayouts()});
+
+function balancedRows(n,w,h,gap){
+ // Compare balanced row layouts using the visible 16:9 area after the header.
+ const minRows=1;
+ let rows=minRows,best=-1;
+ for(let r=minRows;r<=n;r++){
+  const height=(h+gap)/r-gap;
+  if(r>1&&height<48)break;
+  const count=Math.floor(n/r),extra=n%r;
+  const size=c=>Math.max(0,Math.min((w+gap)/c-gap,Math.max(1,height-(cells.classList.contains("dense")?30:36))*16/9));
+  const score=(r-extra)*count*size(count)+extra*(count+1)*size(count+1);
+  if(score>best){rows=r;best=score}
+ }
+ return rows
+}
 function presetSlots(cols,rows,featured){
  const taken=new Set(),slots=featured.slice();
  for(const [row,col,size] of featured){
@@ -2326,6 +2520,7 @@ function presetGrid(w,h,gap){
  const desired=site?gridPreset.value:pref.gridPreset;
  const mode=available.has(desired)?desired:'auto';
  if(gridPreset.value!==mode)gridPreset.value=mode;
+ renderLayouts(w,h,gap);
  for(const empty of cells.querySelectorAll('.vacant,.dropEmpty'))empty.remove();
  el('layoutHint').hidden=true;
  cells.scrollTop=0;
@@ -2354,17 +2549,7 @@ function gridSizing(){
  if(!w||h<=0)return;
  if(presetGrid(w,h,gap))return;
  if(!n){cells.style.gridTemplateColumns=cells.style.gridTemplateRows='1fr';if(!cells.children.length){const blank=node('div','Drop an asset here');blank.className='dropEmpty';cells.append(blank)};return}
- // Compare balanced row layouts using the visible 16:9 area after the header.
- const minRows=1;
- let rows=minRows,best=-1;
- for(let r=minRows;r<=n;r++){
-  const height=(h+gap)/r-gap;
-  if(r>1&&height<48)break;
-  const count=Math.floor(n/r),extra=n%r;
-  const size=c=>Math.max(0,Math.min((w+gap)/c-gap,Math.max(1,height-(cells.classList.contains("dense")?30:36))*16/9));
-  const score=(r-extra)*count*size(count)+extra*(count+1)*size(count+1);
-  if(score>best){rows=r;best=score}
- }
+ const rows=balancedRows(n,w,h,gap);
  const base=Math.floor(n/rows),extra=n%rows,tracks=extra?base*(base+1):base;
  cells.style.gridTemplateColumns='repeat('+tracks+',minmax(0,1fr))';
  cells.style.gridTemplateRows='repeat('+rows+',minmax(0,1fr))';
@@ -2572,6 +2757,7 @@ delete pref.radarAircraft;
 for(const id of Object.keys(gridChoices))if(/^file\d+$/.test(id))delete gridChoices[id];
 const cameraKinds=Object.keys(layers).filter(id=>!['RADAR','MESO','OTHER'].includes(id));
 function gridOn(id){
+ if(id==='localMedia')return gridChoices.localMedia??true;
  return gridChoices[id]??(id==='RADAR'||(extras[id]?extras[id].input.checked:enabled.has(id)))
 }
 function setGridLayer(ids,value){
@@ -2602,7 +2788,7 @@ function layerMenu(box,button){
    })
   }
   const one=(id,name)=>option(panel,[id],name||extras[id]?.name||layers[id]?.[0]);
-  one('RADAR','Weather radar (NWS)');one('aircraft','ADSB-lol Aircraft');one('MESO','OK Mesonet stations');
+  one('RADAR','Weather radar (NWS)');one('aircraft','ADSB-lol Aircraft');one('MESO','OK Mesonet stations');one('localMedia','Local assets');
   for(const id of ['weather','wxheat','lightning','storm','ir','vis','fires','hot','gauge','river','alternate'])if(extras[id])one(id);
   const alerts=Object.values(extras).filter(o=>o.alertLayer&&!used.has(o.id)&&o.id!=='sirensOK').map(o=>o.id);
   const cameras=cameraKinds.filter(k=>!tvStations[k]);
@@ -2779,6 +2965,7 @@ function gridRadar(box,layersButton){
    if(ready&&token===loads.get(key)){box.gridErrors.add(key);expiry.set(key,Date.now()+180000)}
   }finally{if(ready)refreshMenu()}
  }
+ const mediaMarkers=[];
  function sync(id){
   refreshMenu();
   if(!ready||!host.isConnected)return;
@@ -2788,6 +2975,10 @@ function gridRadar(box,layersButton){
     for(const suffix of ['point','line','fill'])if(m.getLayer(id+suffix))m.removeLayer(id+suffix);
     if(m.getSource(id))m.removeSource(id)
    }
+  }
+  if(!id||id==='localMedia'){
+   mediaMarkers.splice(0).forEach(pin=>pin.remove());
+   if(gridOn('localMedia'))for(const a of mediaLibrary.values())mediaMarkers.push(mediaPin(a,m,false))
   }
   if(!id||id==='aircraft')updateAircraft();
   if(!id||id==='base'||id==='alpha'||id==='RADAR'){
@@ -2884,7 +3075,7 @@ function makeTile(a){
  if(dir||x.image){const tag=node('span',dir||'Static');tag.className='dir';head.append(tag)}
  const refresh=()=>{
  
- if(x.air)return flightTile(x,box);if(x.radio)return radioTile(x,box);if(x.windy)return showWindy(box);if(x.radar)return gridRadar(box,layersButton);if(x.image)return stillFrame(x,box);
+ if(x.media)return mediaTile(x,box);if(x.air)return flightTile(x,box);if(x.radio)return radioTile(x,box);if(x.windy)return showWindy(box);if(x.radar)return gridRadar(box,layersButton);if(x.image)return stillFrame(x,box);
  if(x.code)return stationTile(a,box);
  if(tvStations[x.kind]&&!x.video)return tvWaiting(x,box);
  let stage=node('div'),frame=node('iframe'),sel=node('select');
@@ -2898,7 +3089,7 @@ function makeTile(a){
  });
  if(myGrid().includes(a)){pin.textContent='✓';pin.disabled=true;pin.title='In Grid View'}head.append(pin)
  }
- if(!x.air&&!x.radio&&!x.code&&!x.image&&!x.radar&&!x.windy)head.append(feedTools(a,card));
+ if(!x.media&&!x.air&&!x.radio&&!x.code&&!x.image&&!x.radar&&!x.windy)head.append(feedTools(a,card));
  if(x.video||tvStations[x.kind]){const src=node('a','↗');src.href=x.video?x.url:layers[x.kind][3];src.target='_blank';src.rel='noopener';src.title='Open '+x.name+(x.kind==='MCWX'?' on MCWX':' on YouTube');src.setAttribute('aria-label',src.title);head.append(src)} head.append(gridButton('Refresh '+x.name+' '+(dir||''),'↻',refresh));if(!standaloneFeed)head.append(gridButton('Remove '+x.name+' '+(dir||''),'×',()=>{slotOrder.splice(gridItems.indexOf(a),1);gridItems=gridItems.filter(i=>i!==a);saveGrid();renderGrid()}));
  box.className=x.code?'obs stationGrid':'screen';card.append(head,box);cells.append(card);card.refresh=refresh;card.asset=a;refresh();syncFeedTools()
 }
@@ -2916,7 +3107,7 @@ function previewAsset(b,a){if(previewChoice===a)return;
   const title=node('strong',x.name+(dir?' · '+dir:''));
   panel.append(title,box);(wall.hidden?document.body:wall).append(panel);previewPanel=panel;
   box.className=x.code?'obs':'previewMedia';
-  if(x.air){box.className='radioPlayer';box.append(node('strong',x.hex?x.name:origin[2]),node('small',x.air==='exchange'?'Interactive ADS-B Exchange map':airCaption()))}else if(x.radio)radioTile(x,box,true);else if(x.windy)showWindy(box);else if(x.radar)gridRadar(box);else if(x.image)stillFrame(x,box);else if(x.code)stationTile(a,box);
+  if(x.media)mediaTile(x,box);else if(x.air){box.className='radioPlayer';box.append(node('strong',x.hex?x.name:origin[2]),node('small',x.air==='exchange'?'Interactive ADS-B Exchange map':airCaption()))}else if(x.radio)radioTile(x,box,true);else if(x.windy)showWindy(box);else if(x.radar)gridRadar(box);else if(x.image)stillFrame(x,box);else if(x.code)stationTile(a,box);
   else if(tvStations[x.kind]&&!x.video)tvWaiting(x,box);
   else{
    const frame=node('iframe');frame.title='Preview '+x.name;frame.tabIndex=-1;
@@ -3122,6 +3313,7 @@ function openWall(x=null){
  renderGrid();el('toMap').focus();syncGridScreen()
 }
 function exitWall(){
+ closeLayouts();
  clearPreview();
  stopTileDrag();
  if(wall.hidden)return;
