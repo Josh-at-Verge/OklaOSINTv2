@@ -85,6 +85,23 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 #mapUploads .hint{overflow-wrap:anywhere}
 #mapUploads .fileRow label{overflow-wrap:anywhere;min-width:0}
 #assetUploads .mediaLibrary{padding:2px 0}
+
+#rail .capHidden,#rail section:has(#find[hidden]) #searchFilter,#rail section:has(#layers[hidden]) #sourceFilter{display:none!important}
+#rail .capBar{display:flex;gap:3px;padding:4px 0 7px;flex:none}
+#rail .capBar button{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;padding:6px 2px;min-width:0;background:transparent;color:#afc4d3;border:1px solid #2a404f;border-radius:6px}
+#rail .capBar button:hover{background:#20333f}
+#rail .capBar button[aria-pressed=true]{background:#163c3b;border-color:#389c90;color:#88f7df}
+#rail .capIcons{display:inline-flex;align-items:center;vertical-align:middle;gap:3px;color:#74dcca;flex:none;font-size:0}
+#rail .capIcons svg{width:13px;height:13px;display:block}
+#rail :is(#list,.gridMatch,h2) .capIcons{margin-left:6px}
+#rail h2:has(.capIcons){display:flex;align-items:center;justify-content:space-between}
+#rail #layers .subject>.subject{margin:2px 0 2px 6px;padding-left:8px;border-left:1px solid #304555}
+#rail #layers .subject>.subject>summary{font-size:13px;color:#c7d6df}
+#rail #layers :is(label,.fileRow,.streamChoice){gap:5px;overflow-wrap:anywhere}
+#rail .capIcons>span{display:inline-flex}
+#rail .fileRow>input[type=checkbox]:checked{background:var(--c,#63ddc4)}
+#rail .fileRow:has(#radarChoice){--c:#9bde82}
+#rail .sourceNote{color:var(--dim);font-size:10px;font-weight:400}
 </style><script>/*Copyright (c) 2023, MapLibre contributors
 
 All rights reserved.
@@ -1113,22 +1130,24 @@ function directoryList(){
  }
  list.hidden=el("find").hidden||!q;if(!q){list.replaceChildren();el('count').textContent='';return}
  const words=q.split(' '),matches=[],unknown=[],has=t=>words.every(w=>t.includes(w));
- function push(title,subtitle,terms,action,color,weight=0,dist=0,asset=null){
+ function push(title,subtitle,terms,action,color,weight=0,dist=0,asset=null,views=asset?"mgl":"ml"){
+ if(!supports(views))return;
  const t=normalize(title);if(!has(t+' '+terms))return;
  const score=(t===q?0:t.startsWith(q)?1:has(t)?2:3)+weight;
- matches.push({title,subtitle,action,color,score,dist,asset})
+ matches.push({title,subtitle,action,color,score,dist,asset,views})
  }
  for(const x of entries){
  const [label,color]=layers[x.kind];
- push(x.name,(x.tvState?'YouTube · '+x.tvState:label)+' · '+x.distance.toFixed(1)+' mi',normalize(x.kind+' '+label+' '+aliases[x.kind]),()=>{finishSearch();activate(x.kind);show(x)},color,x.kind==="BELLE"?-2:0,x.distance,x)
+ push(x.name,(x.tvState?'YouTube · '+x.tvState:label)+' · '+x.distance.toFixed(1)+' mi',normalize(x.kind+' '+label+' '+aliases[x.kind]+' '+(x.tvState?'live broadcasts youtube '+x.tvState:x.kind==='MESO'?'weather stations':'cameras')),()=>{finishSearch();activate(x.kind);show(x)},color,x.kind==="BELLE"?-2:0,x.distance,x)
  }
  for(const [id,[label,color]] of Object.entries(layers)){
  if(category(id)!==id)continue;
- push(label,(id==='OTHER'?smallCams.every(k=>enabled.has(k)):enabled.has(id))?'Layer · Enabled':'Show layer',normalize(aliases[id]),()=>{finishSearch();activate(id);reveal(menus.querySelector('input[value="'+category(id)+'"]'))},color,-.25)
+ push(label,(id==='OTHER'?smallCams.every(k=>enabled.has(k)):enabled.has(id))?'Layer · Enabled':'Show layer',normalize(aliases[id]),()=>{finishSearch();activate(id);reveal(menus.querySelector('input[value="'+category(id)+'"]'))},color,-.25,0,null,id==="RADAR"?"ml":"mgl")
  }
  for(const o of Object.values(extras)){
- const groupName=Object.keys(groups).find(k=>groups[k].contains(o.input)),terms=normalize([o.name,aliases[o.id],groupName].join(' '));
- push(o.name,(o.input.checked?'Layer · ':'Show layer · ')+groupName,terms,()=>{finishSearch();activate(o.id);reveal(o.input)},o.color,has(normalize(o.name))?-.25:.25);
+ const groupName=o.input.closest("details")?.querySelector("summary")?.firstChild.textContent||"Local data",terms=normalize([o.name,aliases[o.id],groupName,o.input.closest("#layers > details")?.querySelector("summary")?.firstChild.textContent].join(' '));
+ push(o.name,(o.input.checked?'Layer · ':'Show layer · ')+groupName,terms,()=>{finishSearch();activate(o.id);reveal(o.input)},o.color,has(normalize(o.name))?-.25:.25,0,null,o.audioAssets||o.id==="aircraft"?"mgl":"ml");
+ if(o.audioAssets){for(const a of o.audioAssets)push(a.x.name,a.x.subtitle+(a.x.stream?"":" · External player ↗"),terms+" "+normalize(a.x.subtitle),a.show,o.color,0,0,a);if(o.id!=="broadcastify")continue}
  if(!searchable(o))continue;
  const cache=cached(o),rows=o.stationSearch||(o.input.checked?o.data:cache?.rows);
  if((!o.input.checked&&cache?.failed)||(o.input.checked&&o.status.classList.contains('bad')))unknown.push(o.name);
@@ -1147,18 +1166,18 @@ function directoryList(){
  if(metric)for(let v of metric.options)push(v.text,'Mesonet · Show readings','mesonet station readings weather',()=>{finishSearch();metric.value=v.value;metric.onchange();reveal(metric)},'#86dbc7');
  for(const a of menus.querySelectorAll('a:not([download]),.brief')){
  const label=a.textContent.replace('↗','').trim();
- push(label,a.tagName==='A'?'Open provider ↗':'Open Mesonet map',normalize(a.hostname||'Mesonet'),()=>{finishSearch();a.click()},'#78cfba',.35)
+ push(label,a.tagName==='A'?'Open provider ↗':'Open Mesonet map',normalize(a.hostname||'Mesonet'),()=>{finishSearch();a.click()},'#78cfba',.35,0,null,'')
  }
  for(const a of mediaLibrary.values())push(a.x.name,'Local asset','local media image audio video notes',()=>showMedia(a),a.x.color,0,miles(origin,a.x.point),a);
- push('Grid Map','Map with independent layers','grid map radar layers',()=>{finishSearch();flightGrid(radarAsset)},'#9bde82');
- push(exchangeAsset.x.name,'Aviation · Interactive map','adsb exchange aviation flight tracker',()=>{finishSearch();flightGrid(exchangeAsset)},airColor);
- push(windyAsset.x.name,'Surface wind · '+origin[2],'windy ecmwf wind surface weather radar',openWindy,'#ff9670');
+ push('Grid Map','Map with independent layers','grid map radar layers',()=>{finishSearch();flightGrid(radarAsset)},'#9bde82',0,0,null,'g');
+ push(exchangeAsset.x.name,'Aviation · Interactive map','adsb exchange aviation flight tracker',()=>{finishSearch();flightGrid(exchangeAsset)},airColor,0,0,null,'g');
+ push(windyAsset.x.name,'Surface wind · '+origin[2],'windy ecmwf wind surface weather radar',openWindy,'#ff9670',0,0,null,'g');
  matches.sort((a,b)=>a.score-b.score||a.dist-b.dist||a.title.localeCompare(b.title));
  const frag=document.createDocumentFragment();let restore;
- const results=el('wall').hidden?matches:matches.flatMap(r=>(r.asset?.x?.air||r.asset?.x?.media)?{...r,choice:r.asset}:r.title===aircraftAsset.x.name?{...r,choice:aircraftAsset}:r.title===exchangeAsset.x.name?{...r,choice:exchangeAsset}:r.title===windyAsset.x.name?{...r,choice:windyAsset}:r.title==='Grid Map'?{...r,choice:radarAsset}:r.title===layers.RADAR[0]&&!r.asset?{...r,choice:radarAsset,subtitle:'NWS · '+el('place').textContent,action:()=>{exitWall();finishSearch();activate('RADAR')}}:r.asset?choices.filter(a=>a.x===r.asset).map(a=>({...r,choice:a})):r);
+ const results=el('wall').hidden?matches:matches.flatMap(r=>(r.asset?.x?.radio||r.asset?.x?.air||r.asset?.x?.media)?{...r,choice:r.asset}:r.title===aircraftAsset.x.name?{...r,choice:aircraftAsset}:r.title===exchangeAsset.x.name?{...r,choice:exchangeAsset}:r.title===windyAsset.x.name?{...r,choice:windyAsset}:r.title==='Grid Map'?{...r,choice:radarAsset}:r.title===layers.RADAR[0]&&!r.asset?{...r,choice:radarAsset,subtitle:'NWS · '+el('place').textContent,action:()=>{exitWall();finishSearch();activate('RADAR')}}:r.asset?choices.filter(a=>a.x===r.asset).map(a=>({...r,choice:a})):r);
  for(const r of results.slice(0,pageSize)){
  const b=node('button'),dot=node('span'),desc=node('span',r.title);
- dot.className='layerdot';dot.style.setProperty('--c',r.color);desc.append(node('small',r.subtitle));b.append(dot,desc);b.onclick=r.action;
+ dot.className='layerdot';dot.style.setProperty('--c',r.color);desc.append(capabilityIcons(r.views),node('small',r.subtitle));b.append(dot,desc);b.onclick=r.action;
  if(list.contains(focused)&&focused?.textContent===b.textContent)restore=b;
  if(r.choice){
    frag.append(cameraRow(r,dot))
@@ -1166,7 +1185,7 @@ function directoryList(){
  }
  const total=results.length;el('count').textContent=total+(total===1?' result':' results')+(searching?' · Searching…':'');
  if(results.length>pageSize){const more=node('button','Show more results');more.onclick=()=>{pageSize+=50;directoryList()};frag.append(more)}
- if(!matches.length)frag.append(node('p',searching?'Checking data sources…':'No matches in available sources.'));
+ if(!matches.length)frag.append(node('p',searching?'Checking data sources…':viewFilter()==='all'?'No matches in available sources.':'No matches for this filter. Try All.'));
  if(!searching&&unknown.length){let n=node('small','Unavailable · '+unknown.join(', '));n.style.padding='8px 16px';frag.append(n)}
  list.replaceChildren(frag);list.scrollTop=scroll;
  if(!el('wall').hidden){
@@ -1680,6 +1699,88 @@ function setupSignalLayers(radio,alerts){
  }
  check();setInterval(check,7*86400000)
 }
+function filterKey(){return el('wall').hidden?'mapFilter':'gridFilter'}
+function viewFilter(){return ['m','g','l'].includes(pref[filterKey()])?pref[filterKey()]:'all'}
+function supports(v){return viewFilter()==='all'||v.includes(viewFilter())}
+function capabilityIcons(v){
+ const box=node('span');box.className='capIcons';
+ for(const [k,title,path] of [
+ ['m','Map View','M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17 M15 5v17'],
+ ['g','Grid View tile','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
+ ['l','Layer inside Grid Map','M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5']
+ ]){
+ if(!v.includes(k))continue;
+ const icon=node('span');icon.title=title;icon.setAttribute('role','img');icon.setAttribute('aria-label',title);
+ icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';box.append(icon)
+ }
+ return box
+}
+function applyCapabilities(){
+ for(const bar of document.querySelectorAll('.capBar'))for(const b of bar.children)b.setAttribute('aria-pressed',String(b.dataset.mode===viewFilter()));
+ for(const row of menus.querySelectorAll('[data-views]'))row.classList.toggle('capHidden',!supports(row.dataset.views));
+ for(const d of menus.querySelectorAll('details:not(.streamGroup)'))d.classList.toggle('capHidden',!d.querySelector('[data-views]:not(.capHidden)'));
+}
+function organizeSources(){
+ const g=groups,cam=g.Cameras,wx=g.Weather,radio=g.Radio,env=g.Environment,geo=g['Geography & history'],tv=g['YouTube Live'],alerts=g['Alerts & outlooks'];
+ for(const [d,title] of [[tv,'Live Broadcasts'],[alerts,'Alerts & Public Safety'],[geo,'Geography & Reference'],[radio,'Radio & Communications'],[g['Radio Stations'],'AM/FM Radio Stations']]){
+ d.dataset.subject=title;d.firstChild.firstChild.textContent=title
+ }
+ for(const k of ['MCWX','KWTV','KFOR','ODOT']){
+ const list=el('cameras-'+k);cam.firstChild.after(list.previousElementSibling,list)
+ }
+ const yt=node('span',' · YouTube Live');yt.className='sourceNote';tv.firstChild.querySelector('small').before(yt);
+ el('otherToggle').firstChild.textContent='Other Cameras';
+ cam.append(g['Closed Cameras']);
+ function nest(parent,name,ids){
+ const sub=group(name);parent.append(sub);
+ for(const id of ids){const input=extras[id].input;sub.append(input.closest('.fileRow')||input.closest('label'))}
+ return sub
+ }
+ nest(wx,'Satellite Imagery',['ir','vis']);
+ nest(radio,'Radio & TV Towers',['radioTX','tvTX','asrOK']);
+ nest(env,'Wildfires & Burn Bans',['fires','hot','ban']);
+ nest(env,'Rivers & Reservoirs',['gauge','river','lake']);
+ const bounds=nest(geo,'Political Boundaries',['county','town','public-cd119','public-sldu','public-sldl']);
+ const schools=nest(geo,'School Districts',['public-unsd','public-elsd']);
+ geo.firstChild.after(bounds,schools);
+ nest(geo,'Historical Tornado Tracks',['tracks','public-paths']);
+ geo.append(extras.sun.input.closest('label'),g.Other.querySelector('.hint'));g.Other.remove();delete g.Other;
+ menus.append(cam,wx,alerts,g.Aviation,radio,tv,g.Transportation,env,geo);
+ for(const d of menus.querySelectorAll('details'))d.classList.add('subject');
+ function tag(row,v,host){
+ row.dataset.views=v;
+ if(host){const icons=capabilityIcons(v),next=host.querySelector('small,input');if(next)next.before(icons);else host.append(icons)}
+ }
+ for(const row of menus.querySelectorAll('.providerLine,.fileRow,#otherRow,label')){
+ if(row.matches('label')&&row.closest('.fileRow,.providerLine'))continue;
+ const input=row.querySelector('input'),id=input?.value;
+ const v=row.querySelector('#gridMapPick,#windyChoice,#air-exchange')?'g':
+ row.matches('.providerLine,#otherRow')||tv.contains(row)||id==='aircraft'?'mgl':'ml';
+ const host=row.querySelector('label,.streamChoice,#otherToggle')||(row.matches('label:not(.airToggle)')?row:null);
+ tag(row,v,host);
+ if(row.matches('.fileRow')&&input)row.style.setProperty('--c',host?.style.getPropertyValue('--c')||layers[id]?.[1]||'#63ddc4');
+ if(row.matches('.providerLine'))tag(row.nextElementSibling,v)
+ }
+ tag(el('otherProviders'),'mgl');
+ for(const row of wx.querySelectorAll(':scope > .row,:scope > select'))tag(row,'ml');
+ for(const row of menus.querySelectorAll('.hint'))tag(row,row.closest('.radioGroup')&&row.parentElement===g['Radio Stations']?'mgl':'ml');
+ for(const link of menus.querySelectorAll('details > a,details > .brief'))tag(link,'');
+ tag(el('tvChecked'),'mgl');
+ note(g['Broadcastify Stations'],'Grid tiles open the Broadcastify player in a separate window.');
+ note(g['Radio Stations'],'Embedded audio where available · ↗ opens the station player.');
+ for(const [key,v] of [['asset','mgl'],['map','ml']])el(key+'Toggle').after(capabilityIcons(v));
+ for(const [target,id] of [[menus,'sourceFilter'],[el('find'),'searchFilter']]){
+ const bar=node('div');bar.id=id;bar.className='capBar';bar.setAttribute('role','group');bar.setAttribute('aria-label','Filter by supported view');
+ for(const [k,title] of [['all','All'],['m','Map'],['g','Grid'],['l','Layers']]){
+ const b=node('button');b.dataset.mode=k;
+ if(k!=='all'){const icons=capabilityIcons(k);b.title=icons.firstChild.title;b.append(icons)}
+ b.append(title);b.onclick=()=>{clearPreview();pref[filterKey()]=k;save();applyCapabilities();menus.scrollTop=0;if(query()){directoryList();el('list').scrollTop=0}};
+ bar.append(b)
+ }
+ target.before(bar)
+ }
+ applyCapabilities()
+}
 function setupExtras(){
  
  const old=[...menus.children],cam=group('Cameras',true),tv=group('YouTube Live',true),closedCams=group('Closed Cameras',true),wx=group('Weather',true);
@@ -1885,7 +1986,7 @@ function setupExtras(){
  map.on('mousemove',e=>{if(extrasReady)map.getCanvas().style.cursor=hit(e).length?'pointer':''});
  map.on('moveend',()=>{if(readingsOn())refresh(extras.weather)})
  }
- fileGroups();
+ fileGroups();organizeSources();
  function poll(){if(!document.hidden)for(let o of Object.values(extras))if(o.id!=='aircraft'&&activeSource(o)&&o.next<=Date.now())refresh(o)}
  counts();poll();setInterval(poll,30000);document.addEventListener('visibilitychange',poll)
 }
@@ -2834,7 +2935,7 @@ function layerMenu(box,button){
   section('Alert types',alerts);section('Camera providers',cameras);section('YouTube Live',cameraKinds.filter(k=>tvStations[k]));
   for(const [name,g] of Object.entries(groups)){
    const ids=Object.values(extras).filter(o=>!used.has(o.id)&&g.contains(o.input)).map(o=>o.id);
-   section(name==='Alerts & outlooks'?'Safety & sirens':name,ids)
+   section(g.dataset.subject||name,ids)
   }
   section('Local map data',Object.keys(extras).filter(k=>k.startsWith('file')));section('Other layers',Object.keys(extras).filter(k=>!used.has(k)))
  }
@@ -3165,14 +3266,14 @@ function cameraRow(r,dot){
    result.title=(has?'Click to remove or drag to swap ':'Drag or click to add ')+label.textContent;
    result.setAttribute('aria-pressed',String(has));
    mapButton.title='View '+label.textContent+' on map';mapButton.setAttribute('aria-label',mapButton.title);
-   label.append(node('small',r.subtitle));result.append(grip,dot.cloneNode(true),label,node('b',has?'✓':'+'));
+   if(r.views)label.append(capabilityIcons(r.views));label.append(node('small',r.subtitle));result.append(grip,dot.cloneNode(true),label,node('b',has?'✓':'+'));
    result.gridChoice=a;bindPicker(result,a);
    result.onclick=()=>{
     if(wall.hidden){r.action();return}
     toggleTile(a);
     [...cells.children].find(c=>c.asset===a)?.scrollIntoView({block:'nearest'})
    };
-   mapButton.onclick=r.action;row.append(result);if(a.x.air==='nearby')mapButton.onclick=()=>{exitWall();finishSearch();activate('aircraft')};if(!a.x.windy&&a.x.air!=='exchange')row.append(mapButton);return row
+   mapButton.onclick=r.action;row.append(result);if(a.x.air==='nearby')mapButton.onclick=()=>{exitWall();finishSearch();activate('aircraft')};if(r.views!=='g'&&!a.x.windy&&a.x.air!=='exchange')row.append(mapButton);return row
 }
 function toggleTile(a){
  const at=gridItems.indexOf(a);
@@ -3342,7 +3443,7 @@ function openWall(x=null){
  const stored=pref.gridSlots||[];
  slotOrder=site||stored.some((v,i)=>!Number.isInteger(v)||v<0||v>=GRID_LIMIT||stored.indexOf(v)!==i)?[]:stored.slice();
  syncSlots();
- el('nearest').value='';wall.hidden=false;cells.replaceChildren();showSources();if(!showRail)hideSources();
+ el('nearest').value='';wall.hidden=false;applyCapabilities();cells.replaceChildren();showSources();if(!showRail)hideSources();
  renderGrid();el('toMap').focus();syncGridScreen()
 }
 function exitWall(){
@@ -3351,7 +3452,7 @@ function exitWall(){
  stopTileDrag();
  if(wall.hidden)return;
  if(ownsScreen&&document.fullscreenElement===wall)document.exitFullscreen().catch(()=>{});
- ownsScreen=false;wall.hidden=true;hideSources();if(query())directoryList();cells.replaceChildren();gridItems=[];site=null;updateProviders();
+ ownsScreen=false;wall.hidden=true;applyCapabilities();hideSources();if(query())directoryList();cells.replaceChildren();gridItems=[];site=null;updateProviders();
  el('rail').inert=false;document.querySelector('main').inert=false;map?.resize();draw();
  (previousFocus?.isConnected?previousFocus:el('gridOpen')).focus({preventScroll:true})
 }
