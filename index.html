@@ -70,6 +70,14 @@
 .userMedia{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;max-width:100%;max-height:100%}
 audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;color:white;overflow:auto;padding:9px;margin:0}
 .radarCard .userMedia{max-height:160px}
+#rail #railFooter{display:grid;grid-template-columns:1fr auto 1fr;gap:4px;position:relative;z-index:8;padding:6px 10px;white-space:nowrap}
+#railFooter #clock{justify-self:end}
+#keyToggle{padding:5px 7px;background:transparent;border:0;color:var(--mint);font-size:12px;font-weight:600}
+#keyToggle:hover,#keyToggle[aria-expanded=true]{background:#203d41}
+#keyPanel{position:absolute;bottom:100%;left:0;right:0;max-height:min(75dvh,500px);overflow:auto;padding:12px 15px 4px;background:#111d28;border-top:1px solid #415567;box-shadow:0 -12px 26px #0006;color:#edf6ff;font:14px system-ui;white-space:normal}
+#keyPanel:not([hidden]){animation:keysUp .18s ease-out}
+@keyframes keysUp{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#keyPanel:not([hidden]){animation:none}}
 </style><script>/*Copyright (c) 2023, MapLibre contributors
 
 All rights reserved.
@@ -566,8 +574,9 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 <form class="row" id="location"><input id="zip" aria-label="Oklahoma ZIP code" pattern="[0-9]{5}" inputmode="numeric" maxlength="5" required><button>Go</button><span id="place"></span></form><small id="msg" role="status"></small></section><div id="railBody">
 <section><div class="row"><h2><button class="paneToggle" id="searchToggle" aria-expanded="true" aria-controls="find list">Search Assets</button></h2><small class="push" id="count" aria-live="polite"></small></div><input type="search" id="find" placeholder="Search all assets and layers…" aria-label="Search Assets" aria-controls="list"></section>
 <div id="list" hidden></div>
-<section><div class="row"><h2><button class="paneToggle" id="sourcesToggle" aria-expanded="true" aria-controls="layers">Data Sources</button></h2><button id="all" title="Live cameras, stations and radar" class="link push">All</button><button id="none" class="link">None</button></div><div id="layers"></div></section>
-</div><footer>Oklahoma <time id="clock" class="push"></time></footer>
+<section><div class="row"><h2><button class="paneToggle" id="sourcesToggle" aria-expanded="true" aria-controls="layers">Data Sources</button></h2><button id="all" title="Live cameras and NWS weather radar" class="link push">All</button><button id="none" class="link">None</button></div><div id="layers"></div></section>
+</div><footer id="railFooter"><span>Oklahoma</span><button id="keyToggle" aria-expanded="false" aria-controls="keyPanel">API Keys</button><time id="clock"></time>
+<div id="keyPanel" role="region" aria-label="API Keys" hidden><div class="row"><strong>API Keys</strong><button class="push" id="keyClose" aria-label="Close API Keys">×</button></div></div></footer>
 </aside>
 <main><div id="map" aria-label="Oklahoma source map"></div>
 <div class="tools"><button id="open" aria-controls="rail" title="Open left pane" hidden>→ Open</button><div class="row">
@@ -825,7 +834,7 @@ const smallCams=Object.keys(layers).filter(k=>!tvStations[k]&&!['MESO','RADAR'].
 const category=k=>smallCams.includes(k)?'OTHER':k;
 if(smallCams.length)layers.OTHER=['Other','#bad5ff',camera,''];
 
-const enabled=new Set(pref.layers?.flatMap(k=>k==='OTHER'?smallCams:[k]).filter(k=>Object.hasOwn(layers,k))||Object.keys(layers).filter(k=>!tvStations[k]&&k!=='OTHER'&&k!=='RADAR')),ll=p=>[p[1],p[0]];
+const enabled=new Set(pref.layers?.flatMap(k=>k==='OTHER'?smallCams:[k]).filter(k=>Object.hasOwn(layers,k))||Object.keys(layers).filter(k=>!tvStations[k]&&k!=='OTHER'&&k!=='MESO')),ll=p=>[p[1],p[0]];
 let origin,visible=[],active=null,map,pin,revision=0;
 const node=(t,v)=>{const n=document.createElement(t);if(v!=null)n.textContent=v;return n};
 function icon(kind){const b=node('span');b.className='badge';b.style.setProperty('--c',layers[kind][1]);b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+layers[kind][2]+'</svg>';return b}
@@ -975,8 +984,8 @@ function buildOther(cam){
  row.id='otherRow';toggle.id='otherToggle';count.id='otherCount';master.id='otherMaster';list.id='otherProviders';
  toggle.setAttribute('aria-controls',list.id);
  function expand(open){list.hidden=!open;toggle.setAttribute('aria-expanded',String(open))}
- expand(!!pref.otherOpen);
- toggle.onclick=()=>{pref.otherOpen=list.hidden;expand(pref.otherOpen);save()};
+ expand(false);
+ toggle.onclick=()=>expand(list.hidden);
  master.type='checkbox';master.value='OTHER';master.setAttribute('aria-label','All Other camera providers');
  master.onchange=()=>{for(const k of smallCams)master.checked?enabled.add(k):enabled.delete(k);change()};
  toggle.append(count);row.append(toggle,master);cam.append(row,list);
@@ -991,7 +1000,7 @@ function change(){
  filter()
 }
 el('none').onclick=()=>{resetExtras();enabled.clear();change()};
-el('all').onclick=()=>{Object.keys(layers).filter(k=>k!=='OTHER'&&!tvStations[k]).forEach(k=>enabled.add(k));change()};
+el('all').onclick=()=>{enabled.delete('MESO');Object.keys(layers).filter(k=>k!=='OTHER'&&k!=='MESO'&&!tvStations[k]).forEach(k=>enabled.add(k));change()};
 const searchCache=new Map(),searchJobs=new Map(),indexed=new WeakMap();
 const aliases={...Object.fromEntries(Object.keys(tvStations).map(id=>[id,'YouTube Live TV local news television weather '+tvStations[id][3]])),MCWX:'Mike Collier Weather Hazcams',KSWO:'7 News tower camera snapshot',KJRH:'2 News Oklahoma camera snapshot',OSU:'Oklahoma State University campus Stillwater student union webcam',OMRA:'Oklahoma Model Railroad Association trains BNSF Nowers railcam OKC',BELLE:'Oklahoma Lake Eufaula dock fishing Checotah',OTHER:'Other cameras',alpr:'DeFlock ALPR automated license plate readers cameras',flock:'Flock Safety ALPR automated license plate reader cameras DeFlock',RADAR:'NWS weather radar reflectivity',ODOT:'ODOT traffic cameras',KFOR:'KFOR cameras',KWTV:'KWTV news 9 news on 6 cameras',MESO:'Oklahoma Mesonet stations',weather:'Mesonet weather metrics',ir:'satellite infrared',vis:'satellite visible',spc:'storm prediction center severe forecast',storm:'hail wind tornado storm reports',alternate:'ODOT roads',flow:'congestion',ev:'electric vehicle chargers',rail:'railroad crossings',hot:'NASA FIRMS thermal fire',fires:'wildfire WFIGS',aqi:'air quality index AirNow',lake:'USGS lake water',gauge:'USGS river water gauges',river:'USGS rivers water flow',quake:'USGS seismic',fema:'disasters',sun:'sunrise sunset terminator',county:'counties',town:'cities towns municipal boundaries',dry:'USDM',tracks:'historic tornadoes'};
 const normalize=v=>String(v??'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -1232,8 +1241,8 @@ const extras={},groups={},menus=el('layers'),saved=new Set(pref.extra||[]);
 let extrasReady=false,weatherMarkers=[],weatherCode=pref.metric||'tair',weatherCache=new Map(),inflight=new Map();
 const roadsURL='https://oktraffic.org/#/map',nwsURL='https://www.weather.gov/oun/',usgsURL='https://waterdata.usgs.gov/state/ok/',geo=(features=[])=>({type:'FeatureCollection',features});
 function group(name,open=false,title=name){
- const d=node('details'),s=node('summary',title),count=node('small');s.append(count);d.append(s);d.open=pref.groups?.[name]??open;
- d.ontoggle=()=>{(pref.groups??={})[name]=d.open;save()};groups[name]=d;menus.append(d);return d
+ const d=node('details'),s=node('summary',title),count=node('small');s.append(count);d.append(s);d.open=name==='Cameras'||name==='Weather';
+ groups[name]=d;menus.append(d);return d
 }
 function note(d,t){const n=node('p',t);n.className='hint';d.append(n);return n}
 function links(d,items){for(const [text,url] of items){let a=node('a',text+' ↗');a.href=url;a.target='_blank';a.rel='noopener';d.append(a)}}
@@ -1553,8 +1562,8 @@ async function parseMapFile(file){
  return readMapFiles(/\.kmz$/i.test(file.name)?await kmzDocuments(await file.arrayBuffer()):[await file.text()],/\.geojson$|\.json$/i.test(file.name))
 }
 function fileGroups(){
- const other=group('Other'),local=group('API Keys and Local Data',pref.groups?.['Local Data Files']??false);
- local.append(settings);mediaControls(local);local.append(node('strong','Local data files'));
+ const other=group('Other'),local=group('Local Data');
+ el('keyPanel').append(settings);mediaControls(local);local.append(node('strong','Local data files'));
  note(other,'Oklahoma · 2024 boundaries and historical tornado tracks. ↓ downloads a KMZ.');
  for(const [key,title,color] of [
   ['cd119','U.S. House · 119th','#e595cc'],['sldu','State Senate','#85afff'],['sldl','State House','#ffc16b'],
@@ -1893,6 +1902,16 @@ settings.onsubmit=e=>{
  document.querySelectorAll('.windyMap:not(.exchangeFrame)').forEach(placeWindy)
 };
 settings.querySelector('[type=button]').onclick=()=>{windInput.value='';settings.requestSubmit()};
+const keyToggle=el('keyToggle'),keyPanel=el('keyPanel');
+function toggleKeys(open,restore=false){
+ keyPanel.hidden=!open;keyToggle.setAttribute('aria-expanded',String(open));
+ if(open)windInput.focus({preventScroll:true});
+ else{windInput.value='';if(restore)keyToggle.focus({preventScroll:true})}
+}
+keyToggle.onclick=()=>toggleKeys(keyPanel.hidden);
+el('keyClose').onclick=()=>toggleKeys(false,true);
+el('railFooter').onkeydown=e=>{if(e.key==='Escape'&&!keyPanel.hidden){e.stopPropagation();toggleKeys(false,true)}};
+document.addEventListener('pointerdown',e=>{if(!keyPanel.hidden&&!el('railFooter').contains(e.target))toggleKeys(false)});
 function windyClient(key,lat,lon){
  const fail=()=>parent.postMessage('windy-failed',location.origin==='null'?'*':location.origin);
  try{
@@ -3392,7 +3411,7 @@ if(standaloneFeed&&!standaloneFeed.x.code){
  wall.classList.add('singlePlayer');wall.hidden=false;gridItems=[a];
  if(tvStations[x.kind]){x.tvBadge=node('small');x.watch=node('button');x.tvState='Checking'}
  makeTile(a)
-}else{init();setupExtras()}
+}else{init();setupExtras();setPane("sources")}
 if(lastTV.checked)updateBroadcasts(lastTV);checkBroadcasts();
 setInterval(checkBroadcasts,60000);
 document.addEventListener('visibilitychange',checkBroadcasts);
