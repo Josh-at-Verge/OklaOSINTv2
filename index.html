@@ -459,6 +459,8 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 #layers .airToggle{display:flex;justify-content:space-between;color:var(--dim);font-size:12px}
 #airStatus{font-size:11px}.feed .screen:has(.flightStamp){position:relative}
 #rail .fileRow:has(#air-nearby) small{font-size:10px;color:var(--dim)}
+.feed .row button.radarAircraft[aria-pressed="true"]{background:#79d9ff;color:#071723}
+.radarAirTime{position:absolute;top:32px;left:6px;z-index:2;pointer-events:none;background:#08131ee6;color:#97dfff;border-radius:4px;padding:3px 7px;font-size:11px}
 .radarStamp{position:absolute;top:6px;left:6px;background:#08131ee6;color:#eee;padding:4px 7px;border-radius:4px;pointer-events:none}
 :is(.screen,.previewMedia):has(>.radarHost){position:relative}
 
@@ -1972,7 +1974,7 @@ function airControls(){
  setInterval(syncAircraft,60000);document.addEventListener('visibilitychange',syncAircraft)
 }
 async function syncAircraft(){
- const o=extras.aircraft;if(!o||document.hidden||(!o.input.checked&&!airViews.size&&!query()))return;
+ const o=extras.aircraft;if(!o||document.hidden||(!o.input.checked&&!airViews.size&&![...gridRadars.values()].some(r=>r.airEnabled())&&!query()))return;
  const rows=await fetchAircraft();
  if(o.input.checked){
   o.data=rows;
@@ -1982,6 +1984,7 @@ async function syncAircraft(){
  searchCache.set(o.id,{rows,until:Date.now()+60000});
  if(query())scheduleResults();
  for(const v of airViews.values())v.paint(rows);
+ for(const r of gridRadars.values())if(r.airEnabled())r.paintAircraft(rows);
  airStatus()
 }
 function airStatus(){
@@ -2406,7 +2409,7 @@ function radarAlerts(view,e){
   body.append(heading,node('p',p.body||''),link)
  }
 }
-function gridRadar(box){
+function gridRadar(box,airButton){
  gridRadars.get(box)?.dispose();
  const host=node('div'),stamp=node('small','Loading NWS radar…');
  host.className='radarHost';stamp.className='radarStamp';box.replaceChildren(host,stamp);
@@ -2510,11 +2513,43 @@ function gridRadar(box){
    m.addLayer({id:key+'raster',type:'raster',source:key,paint:{'raster-opacity':data.opacity||.62}},before)
   }
  }
- m.on('click',e=>radarAlerts(m,e));
+ const aircraftTime=node('small','');aircraftTime.className='radarAirTime';aircraftTime.hidden=true;box.append(aircraftTime);
+ const airEnabled=()=>!!(airButton&&pref.radarAircraft&&ready&&host.isConnected);
+ function paintAircraft(rows){
+  if(!airEnabled())return;
+  airLayers(m,rows);
+  aircraftTime.hidden=false;aircraftTime.textContent='✈ '+airCaption();
+  const detail=host.querySelector('.airDetails');
+  if(detail){
+   const f=rows.find(r=>r.properties.hex===detail.dataset.hex);
+   if(f)detail.replaceWith(airDetails(f.properties));else detail.closest('.radarCard')?.remove()
+  }
+ }
+ function updateAircraft(){
+  if(!airButton)return;
+  airButton.setAttribute('aria-pressed',String(!!pref.radarAircraft));
+  if(!ready)return;
+  if(pref.radarAircraft){
+   paintAircraft(flightRows());syncAircraft()
+  }else{
+   aircraftTime.hidden=true;host.querySelector('.airDetails')?.closest('.radarCard')?.remove();
+   if(m.getLayer('aircraftlabel'))m.removeLayer('aircraftlabel');
+   removeLayer('aircraftpoint','aircraft');removeLayer('flightPaths')
+  }
+ }
+ if(airButton)airButton.onclick=()=>{
+  pref.radarAircraft=!pref.radarAircraft;save();
+  for(const r of gridRadars.values())r.updateAircraft()
+ };
+ m.on('click',e=>{
+  const hit=m.getLayer('aircraftpoint')&&m.queryRenderedFeatures(e.point,{layers:['aircraftpoint','aircraftlabel']})[0];
+  if(hit)radarCard(m,'ADSB-lol Aircraft').append(airDetails(hit.properties));
+  else radarAlerts(m,e)
+ });
  m.on('moveend',()=>{if(ready){stations();alignPins();readings()}});
- m.once('style.load',()=>{ready=true;sync()});
+ m.once('style.load',()=>{ready=true;sync();updateAircraft()});
  const timer=setInterval(refresh,120000);
- gridRadars.set(box,{view:m,center,sync,dispose(){ready=false;state.rev++;clearTimeout(delay);abort.abort();clearInterval(timer);resize.disconnect();m.remove();gridRadars.delete(box)}})
+ gridRadars.set(box,{view:m,center,sync,airEnabled,paintAircraft,updateAircraft,dispose(){ready=false;state.rev++;clearTimeout(delay);abort.abort();clearInterval(timer);resize.disconnect();m.remove();gridRadars.delete(box)}})
 }
 new MutationObserver(()=>{for(const [box,r] of gridRadars)if(!box.isConnected)r.dispose();for(const [box,r] of airViews)if(!box.isConnected)r.dispose()}).observe(document.body,{childList:true,subtree:true});
 function stillFrame(x,box){
@@ -2525,10 +2560,15 @@ function stillFrame(x,box){
 function makeTile(a){
  const {x,dir,key}=a,card=node('article'),head=node('div'),title=node('strong',x.name),box=node('div');
  card.className='feed';card.dataset.key=key;if(!standaloneFeed)reorderable(card,head,a);head.className='row';title.title=x.name+' · '+(x.provider||layers[x.kind][0]);title.style.color=x.windy?'#ff9670':x.color||layers[x.kind][1];head.append(title);
+ let airButton;
+ if(x.radar){
+  airButton=gridButton('ADSB-lol Aircraft on NWS radar','✈',()=>{});
+  airButton.className='radarAircraft';airButton.setAttribute('aria-pressed',String(!!pref.radarAircraft));head.append(airButton)
+ }
  if(dir||x.image){const tag=node('span',dir||'Static');tag.className='dir';head.append(tag)}
  const refresh=()=>{
  
- if(x.air)return flightTile(x,box);if(x.radio)return radioTile(x,box);if(x.windy)return showWindy(box);if(x.radar)return gridRadar(box);if(x.image)return stillFrame(x,box);
+ if(x.air)return flightTile(x,box);if(x.radio)return radioTile(x,box);if(x.windy)return showWindy(box);if(x.radar)return gridRadar(box,airButton);if(x.image)return stillFrame(x,box);
  if(x.code)return stationTile(a,box);
  if(tvStations[x.kind]&&!x.video)return tvWaiting(x,box);
  let stage=node('div'),frame=node('iframe'),sel=node('select');
