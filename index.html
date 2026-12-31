@@ -30,6 +30,12 @@
 .gridLayers details label{padding-left:14px}
 .gridLayers button{font-size:11px;padding:4px 7px}
 #gridMapPick{--c:#65ddc3}
+#bar{position:relative;container-type:inline-size}
+#bar #gridTitle{text-align:center;order:9;flex-basis:100%;margin:0}
+#bar #nFeeds{margin-left:auto}
+@container (min-width:1200px){
+ #bar #gridTitle{position:absolute;left:50%;transform:translateX(-50%);max-width:22%;order:0}
+}
 </style><script>/*Copyright (c) 2023, MapLibre contributors
 
 All rights reserved.
@@ -536,8 +542,8 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 <div id="detail" hidden><div class="row"><div><div class="micro" id="source"></div><h2 id="title" style="text-transform:none;letter-spacing:0;color:inherit"></h2></div><button id="close" class="push" aria-label="Close details">×</button></div>
 <div id="view"></div><footer><a id="link" target="_blank" rel="noopener">Open source ↗</a><button id="pinAsset">+ Add to grid</button><button id="refresh">Refresh</button></footer></div></main><div id="wall" hidden role="dialog" aria-modal="true" aria-label="Grid View">
 <div id="workspace"><div id="bar">
-<button id="gridSources" aria-controls="rail" aria-expanded="false">Open/Close Left Pane</button><button id="toMap">Return to Map View</button><h2 id="gridTitle">Prevision</h2><small id="nFeeds"></small>
-<button id="myWall">Prevision</button>
+<button id="gridSources" aria-controls="rail" aria-expanded="false">→ Open</button><button id="toMap">Return to Map View</button><h2 id="gridTitle">-Grid View-</h2><small id="nFeeds"></small>
+<button id="myWall">Grid View</button>
 <select id="nearest" aria-label="Load nearest cameras" title="Replace grid with nearest cameras"><option value="">Nearest…</option></select>
 <select id="gridPreset" aria-label="Grid layout" title="Grid layout"></select><small id="layoutHint" hidden></small>
 <button id="fillGrid" class="toolsIcon" aria-label="Fill browser" title="Fill browser"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M6 6.5h.1M9 6.5h.1"/></svg></button>
@@ -792,7 +798,7 @@ const node=(t,v)=>{const n=document.createElement(t);if(v!=null)n.textContent=v;
 function icon(kind){const b=node('span');b.className='badge';b.style.setProperty('--c',layers[kind][1]);b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+layers[kind][2]+'</svg>';return b}
 function time(){el('clock').textContent=new Date().toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}
 time();setInterval(time,15000);
-function fold(yes){el('rail').hidden=yes;el('open').hidden=!yes;requestAnimationFrame(()=>map?.resize())}
+function fold(yes){if(!el('wall').hidden)paneControls(!yes);el('rail').hidden=yes;el('open').hidden=!yes;requestAnimationFrame(()=>map?.resize())}
 el('fold').onclick=()=>el('wall').contains(el('rail'))?hideSources():fold(true);el('open').onclick=()=>fold(false);fold(mobile.matches);
 mobile.onchange=()=>fold(mobile.matches);
 function closeView(){restoreFeed(el('detail'));revision++;active=null;el('detail').hidden=true;el('view').replaceChildren();draw()}
@@ -2088,6 +2094,8 @@ function saveGrid(){
 function gridMessage(t){el('wallStatus').hidden=!t;el('wallStatus').textContent=t}
 const sharedRail=el('rail');
 function paneControls(open){
+ el('gridSources').textContent=open?'← Close':'→ Open';
+ el('gridSources').title=open?'Close left pane':'Open left pane';
  el('gridSources').setAttribute('aria-expanded',String(open));
  el('fillGrid').setAttribute('aria-pressed',String(!open));
  el('fillGrid').title=open?'Fill browser':'Restore sources'
@@ -2735,11 +2743,11 @@ function makeTile(a){
  stage.className='video';stage.append(frame);box.replaceChildren(stage);attachView(frame,sel,x.id,dir)
  };
  if(site){
- const pin=gridButton('Add to Prevision','+',()=>{
- let items=myGrid();if(items.length>=GRID_LIMIT){gridMessage('Prevision is full. Remove a tile before adding another.');return}
- pref.wallKeys=[...items,a].map(t=>t.key);save();pin.disabled=true;pin.textContent='✓';gridMessage('Saved to Prevision · '+x.name+' '+(dir||''))
+ const pin=gridButton('Add to Grid View','+',()=>{
+ let items=myGrid();if(items.length>=GRID_LIMIT){gridMessage('Grid View is full. Remove a tile before adding another.');return}
+ pref.wallKeys=[...items,a].map(t=>t.key);save();pin.disabled=true;pin.textContent='✓';gridMessage('Saved to Grid View · '+x.name+' '+(dir||''))
  });
- if(myGrid().includes(a)){pin.textContent='✓';pin.disabled=true;pin.title='In Prevision'}head.append(pin)
+ if(myGrid().includes(a)){pin.textContent='✓';pin.disabled=true;pin.title='In Grid View'}head.append(pin)
  }
  if(!x.air&&!x.radio&&!x.code&&!x.image&&!x.radar&&!x.windy)head.append(feedTools(a,card));
  if(x.video||tvStations[x.kind]){const src=node('a','↗');src.href=x.video?x.url:layers[x.kind][3];src.target='_blank';src.rel='noopener';src.title='Open '+x.name+(x.kind==='MCWX'?' on MCWX':' on YouTube');src.setAttribute('aria-label',src.title);head.append(src)} head.append(gridButton('Refresh '+x.name+' '+(dir||''),'↻',refresh));if(!standaloneFeed)head.append(gridButton('Remove '+x.name+' '+(dir||''),'×',()=>{slotOrder.splice(gridItems.indexOf(a),1);gridItems=gridItems.filter(i=>i!==a);saveGrid();renderGrid()}));
@@ -2933,7 +2941,7 @@ function dropAsset(a,target){
 }
 
 function renderGrid(){
- gridMessage('');el('gridTitle').textContent=site?site.name:'Prevision';el('gridTitle').title=el('gridTitle').textContent;
+ gridMessage('');el('gridTitle').textContent=site?site.name:'-Grid View-';el('gridTitle').title=el('gridTitle').textContent;
  el('nFeeds').textContent=gridItems.length+' / '+GRID_LIMIT;el('myWall').hidden=!site;el('nearest').hidden=!!site;
  for(const c of [...cells.children])if(!gridItems.includes(c.asset))c.remove();
  for(const a of gridItems)if(![...cells.children].some(c=>c.asset===a))makeTile(a);
