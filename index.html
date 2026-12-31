@@ -39,7 +39,7 @@
 #wall #bar #gridTitle:has(svg){font-size:clamp(17px,1.1vw,23px);color:var(--mint);line-height:1.45}
 #gridTitle svg{width:1.35em;height:1.35em;margin-right:7px;vertical-align:-.32em}
 #wall #bar #toMap{display:inline-flex;align-items:center;gap:5px;color:var(--mint);white-space:nowrap}
-#wall #bar #nearGear{font:20px/1 system-ui;padding:5px;color:var(--mint);min-width:32px}
+#wall #bar #nearGear{font:600 13px/1 system-ui;padding:5px;color:var(--mint);white-space:nowrap}#nearGear span{font:19px/1 system-ui;vertical-align:middle}
 #nearOptions{width:min(370px,94vw);max-height:92dvh;padding:18px;background:var(--bg);color:#ecf4ff;border:1px solid #405668;border-radius:14px;box-shadow:0 12px 45px #0008;overflow:auto;--c:var(--mint)}
 #nearOptions::backdrop{background:#040b12ab}
 #nearOptions strong{font-size:18px}
@@ -51,7 +51,7 @@
 #nearStations{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
 #nearOptions button[type=submit]{background:var(--mint);color:#0d2325;font-weight:bold}
 #nearOptions button:disabled{opacity:.45}
-@media(max-width:420px){#wall #bar #gridPreset{max-width:110px}#wall #bar #nearest{width:90px}}
+@media(max-width:420px){#wall #bar #gridPreset{max-width:110px}#wall #bar #nearest{width:90px}}@media(max-width:355px){#wall #bar #gridPreset{max-width:88px}#wall #bar #nearest{width:81px}#wall #bar #nearGear{padding:4px 2px}}
 </style><script>/*Copyright (c) 2023, MapLibre contributors
 
 All rights reserved.
@@ -561,7 +561,7 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 <button id="gridSources" aria-controls="rail" aria-expanded="false">→ Open</button><button id="toMap" title="Return to Map View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg><span>Map View</span></button><h2 id="gridTitle">Grid View</h2>
 <button id="myWall">Grid View</button>
 <div class="gridSelectors"><select id="gridPreset" aria-label="Grid layout" title="Grid layout"></select>
-<select id="nearest" aria-label="Load nearest assets" title="Replace grid with nearest selected assets"><option value="">Nearest…</option></select><button id="nearGear" aria-label="Nearest settings" title="Nearest settings" aria-haspopup="dialog" aria-controls="nearOptions">⚙</button></div><small id="layoutHint" hidden></small>
+<button id="nearGear" aria-label="Load settings for Nearest" title="Nearest settings" aria-haspopup="dialog" aria-controls="nearOptions"><span aria-hidden="true">⚙</span> Load</button><select id="nearest" aria-label="Load nearest assets" title="Replace grid with nearest selected assets"><option value="">Nearest…</option></select></div><small id="layoutHint" hidden></small>
 <button id="fullGrid" class="toolsIcon" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
 <p id="wallStatus" role="status" hidden></p><span id="tileNotice" role="status"></span><div id="cells"></div></div></div>
 <script>
