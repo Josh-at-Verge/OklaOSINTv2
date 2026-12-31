@@ -78,6 +78,13 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 #keyPanel:not([hidden]){animation:keysUp .18s ease-out}
 @keyframes keysUp{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){#keyPanel:not([hidden]){animation:none}}
+#railBody>section:has(> :is(#layers,#assetUploads,#mapUploads):not([hidden])){display:flex;flex-direction:column;min-height:75px;flex:1 1 auto}
+#railBody :is(#layers,#assetUploads,#mapUploads){overflow:auto;min-height:0;scrollbar-width:thin}
+#railBody>section>h2{margin:0}
+#mapUploads input[type=file]{max-width:100%;font-size:12px}
+#mapUploads .hint{overflow-wrap:anywhere}
+#mapUploads .fileRow label{overflow-wrap:anywhere;min-width:0}
+#assetUploads .mediaLibrary{padding:2px 0}
 </style><script>/*Copyright (c) 2023, MapLibre contributors
 
 All rights reserved.
@@ -575,6 +582,8 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 <section><div class="row"><h2><button class="paneToggle" id="searchToggle" aria-expanded="true" aria-controls="find list">Search Assets</button></h2><small class="push" id="count" aria-live="polite"></small></div><input type="search" id="find" placeholder="Search all assets and layers…" aria-label="Search Assets" aria-controls="list"></section>
 <div id="list" hidden></div>
 <section><div class="row"><h2><button class="paneToggle" id="sourcesToggle" aria-expanded="true" aria-controls="layers">Data Sources</button></h2><button id="all" title="Live cameras and NWS weather radar" class="link push">All</button><button id="none" class="link">None</button></div><div id="layers"></div></section>
+<section id="assetSection"><h2><button class="paneToggle" id="assetToggle" aria-controls="assetUploads" aria-expanded="false">Upload Local Assets</button></h2><div id="assetUploads" hidden></div></section>
+<section id="mapSection"><h2><button class="paneToggle" id="mapToggle" aria-controls="mapUploads" aria-expanded="false">Upload Local Map Data</button></h2><div id="mapUploads" hidden></div></section>
 </div><footer id="railFooter"><span>Oklahoma</span><button id="keyToggle" aria-expanded="false" aria-controls="keyPanel">API Keys</button><time id="clock"></time>
 <div id="keyPanel" role="region" aria-label="API Keys" hidden><div class="row"><strong>API Keys</strong><button class="push" id="keyClose" aria-label="Close API Keys">×</button></div></div></footer>
 </aside>
@@ -1050,7 +1059,7 @@ function activate(id){
  else if(!enabled.has(id)){enabled.add(id);change();counts()}
 }
 function reveal(control){
- if(el("layers").hidden)setPane("sources");
+ if(control.closest("#mapUploads"))setPane("map");else if(el("layers").hidden)setPane("sources");
  for(let d=control.closest('details');d;d=d.parentElement.closest('details'))d.open=true;
  control.scrollIntoView({block:'nearest'});control.focus({preventScroll:true})
 }
@@ -1074,7 +1083,11 @@ function filter(){
 }
 function setPane(mode){
  clearPreview();
- const search=mode!=='sources',sources=mode!=='search';
+ const search=mode==='search',sources=mode==='sources';
+ for(const key of ['asset','map']){
+  el(key+'Toggle').setAttribute('aria-expanded',String(mode===key));
+  el(key+'Uploads').hidden=mode!==key
+ }
  el('searchToggle').setAttribute('aria-expanded',String(search));
  el('sourcesToggle').setAttribute('aria-expanded',String(sources));
  el('find').hidden=el('count').hidden=!search;el('list').hidden=!search||!query();
@@ -1082,20 +1095,21 @@ function setPane(mode){
  el('railBody').scrollTop=0
 }
 el('searchToggle').onclick=()=>{
- const open=el('find').hidden;setPane(open?'search':'sources');if(open)el('find').focus()
+ const open=el('find').hidden;setPane(open?'search':'none');if(open)el('find').focus()
 };
-el('sourcesToggle').onclick=()=>setPane(el('layers').hidden?'sources':'search');
+el('sourcesToggle').onclick=()=>setPane(el('layers').hidden?'sources':'none');
+for(const key of ['asset','map'])el(key+'Toggle').onclick=()=>setPane(el(key+'Uploads').hidden?key:'none');
 function directoryList(){
  if(!el('wall').hidden){
   if(tileDrag?.pick)return;
-  if(!query()&&!el('layers').querySelector('.gridMatch button:hover,.streamChoice:hover'))clearPreview()
+  if(!query()&&!el('railBody').querySelector('.gridMatch button:hover,.streamChoice:hover'))clearPreview()
  }
  const list=el('list'),q=query(),scroll=list.scrollTop,focused=document.activeElement;
  const body=el('railBody'),sources=el('layers').parentElement;
  if(body.classList.contains('searchActive')!==!!q){
   body.classList.toggle('searchActive',!!q);
-  if(q)body.insertBefore(sources,el('find').closest('section'));else body.append(sources);
-  setPane(q?"search":"both")
+  if(q)body.insertBefore(sources,el('find').closest('section'));else body.insertBefore(sources,el("assetSection"));
+  setPane(q||document.activeElement===el("find")?"search":"sources")
  }
  list.hidden=el("find").hidden||!q;if(!q){list.replaceChildren();el('count').textContent='';return}
  const words=q.split(' '),matches=[],unknown=[],has=t=>words.every(w=>t.includes(w));
@@ -1162,7 +1176,7 @@ function directoryList(){
  }
  restore?.focus({preventScroll:true})
 }
-el('find').oninput=()=>{setPane(query()?'search':'both');runSearch()};
+el('find').oninput=()=>{setPane('search');runSearch()};
 el('find').onkeydown=e=>{if(e.key==='Enter'&&query()){e.preventDefault();el('list').querySelector('button')?.click()}};
 
 function locate(p,zip){
@@ -1562,8 +1576,8 @@ async function parseMapFile(file){
  return readMapFiles(/\.kmz$/i.test(file.name)?await kmzDocuments(await file.arrayBuffer()):[await file.text()],/\.geojson$|\.json$/i.test(file.name))
 }
 function fileGroups(){
- const other=group('Other'),local=group('Local Data');
- el('keyPanel').append(settings);mediaControls(local);local.append(node('strong','Local data files'));
+ const other=group('Other'),local=el('mapUploads');
+ el('keyPanel').append(settings);mediaControls(el('assetUploads'));
  note(other,'Oklahoma · 2024 boundaries and historical tornado tracks. ↓ downloads a KMZ.');
  for(const [key,title,color] of [
   ['cd119','U.S. House · 119th','#e595cc'],['sldu','State Senate','#85afff'],['sldl','State House','#ffc16b'],
@@ -2197,7 +2211,7 @@ function attachMedia(a){
 }
 function mediaControls(local){
  const body=node('div');body.className='mediaLibrary';
- body.innerHTML=`<strong>Local assets</strong><p class="hint">Images, video, audio or TXT · Start at the Reference Point. Drag pins on Map View to reposition.</p><label>Save on this device<input id="keepMedia" type="checkbox"></label><button id="pickMedia">＋ Add local assets</button><input hidden multiple type="file" id="mediaFiles" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.mp4,.webm,.mov,.mp3,.wav,.ogg,.m4a,.txt"><p role="status" class="hint" id="mediaStatus"></p><div id="mediaList"></div>`;
+ body.innerHTML=`<p class="hint">Images, video, audio or TXT · Start at the Reference Point. Drag pins on Map View to reposition.</p><label>Save on this device<input id="keepMedia" type="checkbox"></label><button id="pickMedia">＋ Add local assets</button><input hidden multiple type="file" id="mediaFiles" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.mp4,.webm,.mov,.mp3,.wav,.ogg,.m4a,.txt"><p role="status" class="hint" id="mediaStatus"></p><div id="mediaList"></div>`;
  local.append(body);
  const files=el('mediaFiles'),keep=el('keepMedia'),status=el('mediaStatus');
  keep.disabled=!mediaDB;
@@ -2822,7 +2836,7 @@ function layerMenu(box,button){
    const ids=Object.values(extras).filter(o=>!used.has(o.id)&&g.contains(o.input)).map(o=>o.id);
    section(name==='Alerts & outlooks'?'Safety & sirens':name,ids)
   }
-  section('Other layers',Object.keys(extras).filter(k=>!used.has(k)))
+  section('Local map data',Object.keys(extras).filter(k=>k.startsWith('file')));section('Other layers',Object.keys(extras).filter(k=>!used.has(k)))
  }
  const refresh=()=>controls.forEach(fn=>fn());
  button.onclick=()=>{if(!panel.hidden)return close();build();refresh();panel.hidden=false;button.setAttribute('aria-expanded','true')};
@@ -3172,7 +3186,7 @@ function updateProviders(){
  el('gridMapPick')?.setAttribute('aria-pressed',String(gridItems.includes(radarAsset)));
  el('radarChoice')?.setAttribute('aria-pressed',String(gridItems.includes(radarAsset)));
  for(const a of choices)if(a.x.tvRow)a.x.tvRow.querySelector('.streamChoice').setAttribute('aria-pressed',String(gridItems.includes(a)));
- for(const b of el('layers').querySelectorAll('.gridMatch button:first-child')){
+ for(const b of el('railBody').querySelectorAll('.gridMatch button:first-child')){
   const a=b.gridChoice,has=gridItems.includes(a);
   b.setAttribute('aria-pressed',String(has));b.querySelector('b').textContent=has?'✓':'+';
   b.title=wall.hidden?'View '+a.x.name:(has?'Click to remove or drag to swap ':'Drag or click to add ')+a.x.name
