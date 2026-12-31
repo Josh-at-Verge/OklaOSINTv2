@@ -2190,24 +2190,26 @@ const mapAssets=[1,2,3,4].map(n=>({key:n===1?'weather:radar':'weather:radar:'+n,
 const radarAsset=mapAssets[0];
 const retroAsset={key:'weather:retro',x:{kind:'RADAR',name:'WeatherStar',provider:'WeatherStar 4000+',color:'#ffbb68',retro:true}};
 const wsScreens={'hazards':'Hazards','active-warnings':'Active warnings','current-weather':'Current conditions','latest-observations':'Latest observations',hourly:'Hourly forecast','hourly-graph':'Hourly graph',travel:'Travel forecast','regional-forecast':'Regional forecast','local-forecast':'Local forecast','extended-forecast':'Extended forecast',almanac:'Almanac','spc-outlook':'SPC outlook',climate:'Climate information',radar:'Local radar','future-radar':'Future radar'};
-const wsDefaults={mode:'auto',units:'us',speed:'1',refreshTime:'600000',lines:'off',kiosk:true,disabled:['hourly','travel']};
-function retroURL(ratio=16/9,controls=false){
- const [lat,lon,city]=origin,s=pref.weatherStar||wsDefaults;
+const wsDefaults={music:false,volume:'0.25',mode:'auto',units:'us',speed:'1',refreshTime:'600000',lines:'off',kiosk:true,disabled:['hourly','travel']};
+function retroURL(ratio=16/9,preview=false){
+ const [lat,lon,city]=origin,s={...wsDefaults,...pref.weatherStar};
  const viewMode=s.mode==='auto'?(ratio<.87?'portrait-enhanced':ratio<1.54?'standard':'wide-enhanced'):s.mode;
- const params=new URLSearchParams({latLon:JSON.stringify({lat:+lat.toFixed(3),lon:+lon.toFixed(3)}),latLonQuery:city,kiosk:controls?false:s.kiosk,mediaPlaying:'false',mediaVolume:'0',units:s.units,viewMode,customTextEnable:'false',scanLines:s.lines!=='off',scanLineMode:s.lines==='off'?'auto':s.lines,speed:s.speed,refreshTime:s.refreshTime});
+ const params=new URLSearchParams({latLon:JSON.stringify({lat:+lat.toFixed(3),lon:+lon.toFixed(3)}),latLonQuery:city,kiosk:s.kiosk,mediaPlaying:!preview&&s.music===true,mediaVolume:!preview&&s.music===true?s.volume:'0',units:s.units,viewMode,customTextEnable:'false',scanLines:s.lines!=='off',scanLineMode:s.lines==='off'?'auto':s.lines,speed:s.speed,refreshTime:s.refreshTime});
  for(const key of Object.keys(wsScreens))params.set(key,!s.disabled.includes(key));
  return 'https://weatherstar.netbymatt.com/?'+params
 }
 function placeRetro(frame){
  const w=frame.clientWidth,h=frame.clientHeight;
  if(!w||!h)return;
- const url=retroURL(w/h);
+ const preview=!!frame.closest('.assetPreview');
+ const url=retroURL(w/h,preview);
+ const policy=(!preview&&pref.weatherStar?.music===true?'autoplay':"autoplay 'none'")+"; geolocation 'none'";
+ if(frame.allow!==policy)frame.allow=policy;
  if(frame.src!==url)frame.src=url;
  frame.title='WeatherStar · '+origin[2]+' · WeatherStar 4000+ by Matt Walsh'
 }
 function showRetro(box){
  const frame=node('iframe');frame.className='retroWX';frame.referrerPolicy='no-referrer';frame.allowFullscreen=true;
- frame.allow="autoplay 'none'; geolocation 'none'";
  box.replaceChildren(frame);
  let timer;
  const observer=new ResizeObserver(()=>{
@@ -2218,7 +2220,7 @@ function showRetro(box){
  observer.observe(frame);placeRetro(frame)
 }
 function weatherStarSettings(){
- const dlg=node('dialog'),form=node('form'),s=pref.weatherStar||wsDefaults;
+ const dlg=node('dialog'),form=node('form'),s={...wsDefaults,...pref.weatherStar};
  dlg.className='wsDialog';dlg.setAttribute('aria-label','WeatherStar settings');
  const heading=node('h2','WeatherStar'),credit=node('a','WeatherStar 4000+ by Matt Walsh ↗');
  credit.href='https://github.com/netbymatt/ws4kp';credit.target='_blank';credit.rel='noopener noreferrer';
@@ -2230,6 +2232,14 @@ function weatherStarSettings(){
  }
  choice('mode','Display',{auto:'Auto · fit tile',standard:'Standard',wide:'Widescreen','wide-enhanced':'Widescreen enhanced','portrait-enhanced':'Portrait enhanced'});
  choice('kiosk','Player',{true:'Forecast only',false:'Full controls'});
+ choice('music','Music',{false:'Off',true:'On'});
+ choice('volume','Music volume',{'1':'100%','0.25':'25%','0.5':'50%','0.75':'75%'});
+ const volume=form.elements.volume;
+ volume.append(volume.options[0]);
+ const hint=node('div','If playback is blocked, click inside WeatherStar after applying.');
+ hint.style.color='var(--dim)';hint.style.fontSize='12px';form.append(hint);
+ const syncMusic=()=>{hint.hidden=volume.disabled=form.elements.music.value!=='true'};
+ form.elements.music.onchange=syncMusic;syncMusic();
  choice('units','Units',{us:'US',si:'Metric'});
  choice('speed','Cycle speed',{'0.5':'Very fast','0.75':'Fast','1':'Normal','1.25':'Slow','1.5':'Very slow'});
  choice('refreshTime','Refresh',{300000:'5 minutes',600000:'10 minutes',900000:'15 minutes',1800000:'30 minutes'});
@@ -2251,7 +2261,7 @@ function weatherStarSettings(){
   const data=new FormData(form),enabled=data.getAll('screen');
   if(!enabled.length){error.textContent='Select at least one forecast screen.';return}
   data.delete('screen');
-  update({...Object.fromEntries(data),kiosk:data.get('kiosk')==='true',disabled:Object.keys(wsScreens).filter(k=>!enabled.includes(k))})
+  update({...Object.fromEntries(data),music:data.get('music')==='true',volume:volume.value,kiosk:data.get('kiosk')==='true',disabled:Object.keys(wsScreens).filter(k=>!enabled.includes(k))})
  };
  dlg.append(form);(document.fullscreenElement||document.body).append(dlg);
  dlg.onclose=()=>dlg.remove();dlg.showModal()

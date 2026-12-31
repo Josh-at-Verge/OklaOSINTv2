@@ -39,7 +39,7 @@ Choose **Weather → WeatherStar** or search for **WeatherStar** and drag it int
 
 Use the tile’s **⚙ WeatherStar settings** to choose among 15 screens, adjust speed, refresh interval, units and scan lines, or enable **Full controls** for the original interface. **Auto** selects standard, enhanced widescreen or enhanced portrait based on the available tile dimensions. Switching formats reloads the player. You can also lock any of the four native formats. Your choices are saved in this browser.
 
-WeatherStar embeds [Matt Walsh’s WeatherStar 4000+](https://github.com/netbymatt/ws4kp) in [kiosk mode](https://github.com/netbymatt/ws4kp#kiosk-mode) with music off. Loading the tile or its hover preview sends the reference place name and coordinates rounded to three decimal places to [weatherstar.netbymatt.com](https://weatherstar.netbymatt.com/). Choose a ZIP code to use its reference point instead of your device location.
+WeatherStar embeds [Matt Walsh’s WeatherStar 4000+](https://github.com/netbymatt/ws4kp) in [kiosk mode](https://github.com/netbymatt/ws4kp#kiosk-mode) with music off by default. To use the player’s music, open **⚙ WeatherStar settings**, set **Music** to **On**, choose a volume (25%, 50%, 75% or 100%) and select **Apply**. If your browser blocks autoplay, click inside the forecast. Hover previews stay silent. Loading the tile or its hover preview sends the reference place name and coordinates rounded to three decimal places to [weatherstar.netbymatt.com](https://weatherstar.netbymatt.com/). Choose a ZIP code to use its reference point instead of your device location.
 
 ### Wide focus
 
