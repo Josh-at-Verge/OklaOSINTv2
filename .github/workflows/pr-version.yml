@@ -1,0 +1,38 @@
+name: Stamp OklaOSINT PR version
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+permissions:
+  contents: write
+jobs:
+  stamp:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref != github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Update sidebar and browser title
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          path = Path("index.html")
+          version = "v0." + str(int(os.environ["PR_NUMBER"]))
+          html = path.read_bytes().decode()
+          for prefix in ('<small id="appVersion">', '<title>OklaOSINT '):
+              html, count = re.subn(re.escape(prefix) + r'v0\.\d+', prefix + version, html)
+              if count != 1:
+                  raise SystemExit("Expected one version marker for " + prefix)
+          path.write_bytes(html.encode())
+          PY
+          git diff --quiet -- index.html && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Set OklaOSINT version to v0.$PR_NUMBER"
+          git push origin "HEAD:refs/heads/$BRANCH"
