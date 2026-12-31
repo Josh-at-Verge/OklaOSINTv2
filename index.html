@@ -38,6 +38,7 @@
 }
 #wall #bar #gridTitle:has(svg){font-size:clamp(17px,1.1vw,23px);color:var(--mint);line-height:1.45}
 #gridTitle svg{width:1.35em;height:1.35em;margin-right:7px;vertical-align:-.32em}
+#wall #bar #toMap{display:inline-flex;align-items:center;gap:5px;color:var(--mint);white-space:nowrap}
 </style><script>/*Copyright (c) 2023, MapLibre contributors
 
 All rights reserved.
@@ -544,7 +545,7 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 <div id="detail" hidden><div class="row"><div><div class="micro" id="source"></div><h2 id="title" style="text-transform:none;letter-spacing:0;color:inherit"></h2></div><button id="close" class="push" aria-label="Close details">×</button></div>
 <div id="view"></div><footer><a id="link" target="_blank" rel="noopener">Open source ↗</a><button id="pinAsset">+ Add to grid</button><button id="refresh">Refresh</button></footer></div></main><div id="wall" hidden role="dialog" aria-modal="true" aria-label="Grid View">
 <div id="workspace"><div id="bar">
-<button id="gridSources" aria-controls="rail" aria-expanded="false">→ Open</button><button id="toMap">Return to Map View</button><h2 id="gridTitle">Grid View</h2><small id="nFeeds"></small>
+<button id="gridSources" aria-controls="rail" aria-expanded="false">→ Open</button><button id="toMap" title="Return to Map View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg><span>Map View</span></button><h2 id="gridTitle">Grid View</h2><small id="nFeeds"></small>
 <button id="myWall">Grid View</button>
 <select id="nearest" aria-label="Load nearest cameras" title="Replace grid with nearest cameras"><option value="">Nearest…</option></select>
 <select id="gridPreset" aria-label="Grid layout" title="Grid layout"></select><small id="layoutHint" hidden></small>
