@@ -659,7 +659,9 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 .feed .stationGrid>button{grid-row:1;align-self:center}
 .feed .stationGrid>p:only-of-type:first-child{grid-row:2}
 #rail #windyChoice{--c:#ff9670}
-#wall .feed iframe.windyMap,.assetPreview iframe.windyMap{display:block;width:100%;height:100%;border:0;min-height:0;min-width:0}
+#rail #retroChoice{--c:#ffbb68}
+#rail #retroChoice small{white-space:normal;text-align:right;max-width:42%}
+#wall .feed iframe.retroWX,.assetPreview iframe.retroWX,#wall .feed iframe.windyMap,.assetPreview iframe.windyMap{display:block;width:100%;height:100%;border:0;min-height:0;min-width:0}
 #rail .gridMatch button:only-child{width:100%;color:inherit}
 </style><aside id="rail">
 <header><img class="brandLogo" width="42" height="42" alt="" src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20128%20128%22%20width%3D%22128%22%20height%3D%22128%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22paint%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%2339f4c6%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2321ddb8%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22sweep%22%3E%3Cstop%20stop-color%3D%22%2339f4c6%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2339f4c6%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22128%22%20height%3D%22128%22%20rx%3D%2224%22%20fill%3D%22%23061521%22%2F%3E%3Cpath%20fill%3D%22url(%23paint)%22%20d%3D%22M4%2031H119L122%2051V96L118%2094L112%2095L105%2092L100%2093L96%2091L92%2094L86%2093L82%2096L78%2093L73%2094L69%2090L64%2091L60%2087L55%2088L51%2084L47%2085L43%2081H39V41H4Z%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23061521%22%20stroke-width%3D%224%22%3E%3Cpath%20d%3D%22M81%2034V95M50%2065H111%22%2F%3E%3Ccircle%20cx%3D%2281%22%20cy%3D%2265%22%20r%3D%2225%22%2F%3E%3Ccircle%20cx%3D%2281%22%20cy%3D%2265%22%20r%3D%2215%22%2F%3E%3C%2Fg%3E%3Cpath%20fill%3D%22%23061521%22%20d%3D%22M81%2065L102%2046A28%2028%200%200%201%20109%2065Z%22%2F%3E%3Cpath%20fill%3D%22url(%23sweep)%22%20d%3D%22M81%2065V37A28%2028%200%200%201%20102%2046Z%22%2F%3E%3Ccircle%20cx%3D%2281%22%20cy%3D%2265%22%20r%3D%225%22%20fill%3D%22%2339f4c6%22%2F%3E%3Ccircle%20cx%3D%2299%22%20cy%3D%2258%22%20r%3D%224.5%22%20fill%3D%22%23ffc335%22%2F%3E%3C%2Fsvg%3E"><div><h1>Okla<span>OSINT</span> <small id="appVersion">v0.9</small></h1><button id="themeOpen" aria-haspopup="dialog" title="Choose a dashboard theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20c5 0-1-7 5-7s7-13-5-13Z"/><circle cx="7" cy="11" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="9" r="1"/></svg><span>Themes</span></button></div><dialog id="themes" aria-labelledby="themeTitle"><div class="row"><strong id="themeTitle">Theme & logo</strong><button id="closeThemes" aria-label="Close themes">×</button></div></dialog><button id="fold" aria-controls="rail" title="Close left pane">← Close</button></header>
@@ -1303,10 +1305,11 @@ function directoryList(){
  for(const a of mediaLibrary.values())push(a.x.name,'Local asset','local media image audio video notes',()=>showMedia(a),a.x.color,0,miles(origin,a.x.point),a);
  for(const a of mapAssets)push(a.x.name,'Independent layers and view','grid map radar layers',()=>{finishSearch();flightGrid(a)},'#9bde82',0,0,a,'g');
  push(exchangeAsset.x.name,'Aviation · Interactive map','adsb exchange aviation flight tracker',()=>{finishSearch();flightGrid(exchangeAsset)},airColor,0,0,null,'g');
+ push('RetroWX','WeatherStar 4000+ · '+origin[2],'retro wx ws4kp weather forecast local weatherstar 4000',()=>{finishSearch();flightGrid(retroAsset)},retroAsset.x.color,0,0,retroAsset,'g');
  push(windyAsset.x.name,'Surface wind · '+origin[2],'windy ecmwf wind surface weather radar',openWindy,'#ff9670',0,0,null,'g');
  matches.sort((a,b)=>a.score-b.score||a.dist-b.dist||a.title.localeCompare(b.title));
  const frag=document.createDocumentFragment();let restore;
- const results=el('wall').hidden?matches:matches.flatMap(r=>(r.asset?.x?.radar||r.asset?.x?.radio||r.asset?.x?.air||r.asset?.x?.media)?{...r,choice:r.asset}:r.title===aircraftAsset.x.name?{...r,choice:aircraftAsset}:r.title===exchangeAsset.x.name?{...r,choice:exchangeAsset}:r.title===windyAsset.x.name?{...r,choice:windyAsset}:r.title===layers.RADAR[0]&&!r.asset?{...r,choice:radarAsset,subtitle:'NWS · '+el('place').textContent,action:()=>{exitWall();finishSearch();activate('RADAR')}}:r.asset?choices.filter(a=>a.x===r.asset).map(a=>({...r,choice:a})):r);
+ const results=el('wall').hidden?matches:matches.flatMap(r=>(r.asset?.x?.retro||r.asset?.x?.radar||r.asset?.x?.radio||r.asset?.x?.air||r.asset?.x?.media)?{...r,choice:r.asset}:r.title===aircraftAsset.x.name?{...r,choice:aircraftAsset}:r.title===exchangeAsset.x.name?{...r,choice:exchangeAsset}:r.title===windyAsset.x.name?{...r,choice:windyAsset}:r.title===layers.RADAR[0]&&!r.asset?{...r,choice:radarAsset,subtitle:'NWS · '+el('place').textContent,action:()=>{exitWall();finishSearch();activate('RADAR')}}:r.asset?choices.filter(a=>a.x===r.asset).map(a=>({...r,choice:a})):r);
  for(const r of results.slice(0,pageSize)){
  const b=node('button'),dot=node('span'),desc=node('span',r.title);
  dot.className='layerdot';dot.style.setProperty('--c',r.color);desc.append(capabilityIcons(r.views),node('small',r.subtitle));b.append(dot,desc);b.onclick=r.action;
@@ -1334,6 +1337,7 @@ function locate(p,zip){
  origin=p;el('zip').value=zip;el('place').textContent=p[2];el('msg').textContent='';
  for(const x of entries)x.distance=miles(origin,x.point);
  if(map){pin?.remove();const h=node('div');h.className='home';h.title=p[2];pin=new maplibregl.Marker({element:h}).setLngLat(ll(p)).addTo(map)}
+ document.querySelectorAll('iframe.retroWX').forEach(placeRetro);
  centerAir();for(const frame of document.querySelectorAll('.windyMap:not(.exchangeFrame)'))placeWindy(frame);for(const r of gridRadars.values())r.center();filter();if(active)show(active,false)
 }
 el('location').onsubmit=e=>{
@@ -1886,7 +1890,7 @@ function organizeSources(){
  for(const row of menus.querySelectorAll('.providerLine,.fileRow,#otherRow,label')){
  if(row.matches('label')&&row.closest('.fileRow,.providerLine'))continue;
  const input=row.querySelector('input'),id=input?.value;
- const v=row.querySelector('#gridMapPick,#windyChoice,#air-exchange')?'g':
+ const v=row.querySelector('#gridMapPick,#retroChoice,#windyChoice,#air-exchange')?'g':
  row.matches('.providerLine,#otherRow')||tv.contains(row)||id==='aircraft'?'mgl':'ml';
  const host=row.querySelector('label,.streamChoice,#otherToggle')||(row.matches('label:not(.airToggle)')?row:null);
  tag(row,v,host);
@@ -1979,6 +1983,13 @@ function setupExtras(){
  windyButton.setAttribute('aria-label',windyAsset.x.name);
  windyButton.append(grip,icon('RADAR'),windyAsset.x.name,node('small','Wind'));
  windyRow.append(windyButton);radarRow.after(windyRow);
+ const retroRow=node('div'),retroButton=node('button'),handleRetro=node('span','⠿');
+ retroRow.className='fileRow';retroButton.id='retroChoice';retroButton.className='streamChoice';handleRetro.className='assetGrip';
+ const tvIcon=node('span');tvIcon.className='badge';tvIcon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M7 22h10M8 2l4 3 4-3M6 10h8m-8 4h5M18 10v1m0 3v1"/></svg>';
+ retroButton.title='WeatherStar 4000+ · Uses your reference location on weatherstar.netbymatt.com';
+ retroButton.append(handleRetro,tvIcon,'RetroWX',node('small','WeatherStar 4000+'));
+ bindPicker(retroButton,retroAsset);retroButton.onclick=()=>wall.hidden?flightGrid(retroAsset):toggleTile(retroAsset);
+ retroRow.append(retroButton);windyRow.after(retroRow);
  bindPicker(windyButton,windyAsset);windyButton.onclick=()=>wall.hidden?openWindy():toggleTile(windyAsset);
  add(closedCams,'flock','Flock cameras','#fa92d7','https://haveibeenflocked.com/america-is-flocked',flockRecords,7*24*60);
  add(closedCams,'alpr','Other ALPR cameras','#67d6ff','https://deflock.me/',flockRecords,7*24*60);
@@ -2140,6 +2151,22 @@ const choices=entries.flatMap(x=>{
 });
 const mapAssets=[1,2,3,4].map(n=>({key:n===1?'weather:radar':'weather:radar:'+n,x:{kind:'RADAR',name:'Grid Map '+n,radar:n}}));
 const radarAsset=mapAssets[0];
+const retroAsset={key:'weather:retro',x:{kind:'RADAR',name:'RetroWX',provider:'WeatherStar 4000+',color:'#ffbb68',retro:true}};
+function retroURL(){
+ const [lat,lon,city]=origin;
+ const params=new URLSearchParams({latLon:JSON.stringify({lat:+lat.toFixed(3),lon:+lon.toFixed(3)}),latLonQuery:city,kiosk:'true',mediaPlaying:'false',mediaVolume:'0',units:'us',viewMode:'standard',customTextEnable:'false'});
+ return 'https://weatherstar.netbymatt.com/?'+params
+}
+function placeRetro(frame){
+ const url=retroURL();
+ if(frame.src!==url)frame.src=url;
+ frame.title='RetroWX · '+origin[2]+' · WeatherStar 4000+'
+}
+function showRetro(box){
+ const frame=node('iframe');frame.className='retroWX';frame.referrerPolicy='no-referrer';frame.allowFullscreen=true;
+ frame.allow="autoplay 'none'; geolocation 'none'";
+ placeRetro(frame);box.replaceChildren(frame)
+}
 const windyAsset={key:'weather:windy',x:{kind:'RADAR',name:'Weather Radar (Windy)',windy:true}};
 const apiKeys={wind:''};
 const settings=node('form');settings.id='apiSettings';
@@ -2383,7 +2410,7 @@ function flightTile(x,box){
 }
 
 
-const byKey=new Map([...choices,...mapAssets,windyAsset,aircraftAsset,exchangeAsset].map(a=>[a.key,a]));
+const byKey=new Map([...choices,...mapAssets,retroAsset,windyAsset,aircraftAsset,exchangeAsset].map(a=>[a.key,a]));
 for(const k of [...(Array.isArray(pref.wallKeys)?pref.wallKeys:[]),new URLSearchParams(location.search).get('player')])if(/^aviation:~?[0-9a-f]{6}$/.test(k))flightKey(k.slice(9));
 let gridItems=[],site=null,previousFocus,ownsScreen=false;
 const nearProviders=[...new Set(choices.filter(({x})=>!x.code&&!x.image&&!tvStations[x.kind]).map(a=>a.x.kind))];
@@ -2980,7 +3007,7 @@ function stationTile(item,box){
  box.replaceChildren(dl,node('p','Observed '+date(o.time)))
  }).catch(()=>{if(box.req===token){box.reading=null;const retry=node('button','Retry');retry.onclick=()=>stationTile(item,box);box.replaceChildren(node('p','Station unavailable'),retry)}})
 }
-const requestedFeed=byKey.get(new URLSearchParams(location.search).get('player')),standaloneFeed=requestedFeed?.x.code||requestedFeed?.x.windy||requestedFeed?.x.radar?null:requestedFeed;
+const requestedFeed=byKey.get(new URLSearchParams(location.search).get('player')),standaloneFeed=requestedFeed?.x.retro||requestedFeed?.x.code||requestedFeed?.x.windy||requestedFeed?.x.radar?null:requestedFeed;
 function modeButton(label,path,action){
  const b=gridButton(label,'',action);
  b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';return b
@@ -2989,7 +3016,7 @@ function feedTools(a,target){
  const tools=node('div');tools.className='feedTools';
  const pop=modeButton('Open in Borderless Window','M11 5H4v15h15v-7 M14 3h7v7 M21 3 11 13',()=>{
   const url=new URL(location.href);url.searchParams.set('player',a.key);url.hash='';
-  const win=window.open(url.href,'_blank','popup=yes,width=960,height=540,resizable=yes,menubar=no,toolbar=no,location=no,status=no');
+  const win=window.open(a.x.retro?retroURL():url.href,'_blank','popup=yes,width=960,height=540,resizable=yes,menubar=no,toolbar=no,location=no,status=no');
   if(win)win.opener=null;
   else window.alert('Allow pop-ups for OklaOSINT to open this player.')
  });
@@ -3377,7 +3404,7 @@ function makeTile(a){
  if(dir||x.image){const tag=node('span',dir||'Static');tag.className='dir';head.append(tag)}
  const refresh=()=>{
  
- if(x.media)return mediaTile(x,box);if(x.air)return flightTile(x,box);if(x.radio)return radioTile(x,box);if(x.windy)return showWindy(box);if(x.radar)return gridRadar(box,layersButton,x);if(x.image)return stillFrame(x,box);
+ if(x.media)return mediaTile(x,box);if(x.air)return flightTile(x,box);if(x.radio)return radioTile(x,box);if(x.retro)return showRetro(box);if(x.windy)return showWindy(box);if(x.radar)return gridRadar(box,layersButton,x);if(x.image)return stillFrame(x,box);
  if(x.code)return stationTile(a,box);
  if(tvStations[x.kind]&&!x.video)return tvWaiting(x,box);
  let stage=node('div'),frame=node('iframe'),sel=node('select');
@@ -3409,7 +3436,7 @@ function previewAsset(b,a){if(previewChoice===a)return;
   const title=node('strong',x.name+(dir?' · '+dir:''));
   panel.append(title,box);(wall.hidden?document.body:wall).append(panel);previewPanel=panel;
   box.className=x.code?'obs':'previewMedia';
-  if(x.media)mediaTile(x,box);else if(x.air){box.className='radioPlayer';box.append(node('strong',x.hex?x.name:origin[2]),node('small',x.air==='exchange'?'Interactive ADS-B Exchange map':airCaption()))}else if(x.radio)radioTile(x,box,true);else if(x.windy)showWindy(box);else if(x.radar)gridRadar(box,null,x);else if(x.image)stillFrame(x,box);else if(x.code)stationTile(a,box);
+  if(x.media)mediaTile(x,box);else if(x.air){box.className='radioPlayer';box.append(node('strong',x.hex?x.name:origin[2]),node('small',x.air==='exchange'?'Interactive ADS-B Exchange map':airCaption()))}else if(x.radio)radioTile(x,box,true);else if(x.retro)showRetro(box);else if(x.windy)showWindy(box);else if(x.radar)gridRadar(box,null,x);else if(x.image)stillFrame(x,box);else if(x.code)stationTile(a,box);
   else if(tvStations[x.kind]&&!x.video)tvWaiting(x,box);
   else{
    const frame=node('iframe');frame.title='Preview '+x.name;frame.tabIndex=-1;
@@ -3451,6 +3478,7 @@ function toggleTile(a){
 }
 function updateProviders(){
  for(const a of [aircraftAsset,exchangeAsset])el('air-'+a.x.air)?.setAttribute('aria-pressed',String(gridItems.includes(a)));
+ el('retroChoice')?.setAttribute('aria-pressed',String(gridItems.includes(retroAsset)));
  el('windyChoice')?.setAttribute('aria-pressed',String(gridItems.includes(windyAsset)));
  for(const a of mapAssets)el(a===radarAsset?'gridMapPick':'gridMapPick'+a.x.radar)?.setAttribute('aria-pressed',String(gridItems.includes(a)));
  el('radarChoice')?.setAttribute('aria-pressed',String(gridItems.includes(radarAsset)));

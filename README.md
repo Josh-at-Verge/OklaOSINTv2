@@ -33,6 +33,12 @@ Under **Weather**, turn on **Station readings** for individual observations or *
 - **Arrange tiles.** Hover over a source to preview it. Drag it onto an occupied tile to replace that tile, or drag one tile header onto another to swap them. A traffic camera with multiple directions opens a temporary grid.
 - **Compare up to four maps.** Choose Grid Maps 1–4 under Weather. Each remembers its position, zoom, layer overrides, radar opacity and station measurement. Layers follow the main map until you override them. Radar starts enabled.
 
+### RetroWX
+
+Choose **Weather → RetroWX** or search for **RetroWX** and drag it into Grid View. The tile cycles through local weather in the style of a 1990s cable forecast. Change the Reference Point to switch locations. Use the tile controls to pop it out, fill the window or enter full screen.
+
+RetroWX embeds [Matt Walsh’s WeatherStar 4000+](https://github.com/netbymatt/ws4kp) in [kiosk mode](https://github.com/netbymatt/ws4kp#kiosk-mode) with music off. Loading the tile or its hover preview sends the reference place name and coordinates rounded to three decimal places to [weatherstar.netbymatt.com](https://weatherstar.netbymatt.com/). Choose a ZIP code to use its reference point instead of your device location.
+
 ### Wide focus
 
 Keep aircraft activity in the center with nearby cameras and weather stations around the edges. The ADS-B.lol overlay shows timestamped snapshots. Check the displayed time for delays.
