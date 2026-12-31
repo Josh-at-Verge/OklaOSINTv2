@@ -1,6 +1,7 @@
 """Publish one shared Oklahoma ADS-B.lol snapshot and up to 30 minutes of sampled trails."""
 import json
 import math
+import os
 import re
 import time
 import urllib.request
@@ -42,6 +43,9 @@ if __name__=='__main__':
     path=Path('aircraft.json')
     old=json.loads(path.read_text()) if path.exists() else {}
     req=urllib.request.Request(URL,headers={'User-Agent':'OklaOSINT/1.0 (+https://github.com/Josh-at-Verge/OklaOSINTv2)'})
+    key=os.environ.get('ADSB_LOL_KEY','').strip()
+    if key:
+        req.add_unredirected_header('x-api-key',key)
     with urllib.request.urlopen(req,timeout=30) as r:
         result=build(json.load(r),old,time.time())
     path.write_text(json.dumps(result,separators=(',',':'))+'\n')
