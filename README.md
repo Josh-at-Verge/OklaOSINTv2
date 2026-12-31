@@ -1,6 +1,8 @@
 # OklaOSINT
 
-[Open OklaOSINT](https://josh-at-verge.github.io/OklaOSINTv2/) · [Sources and coverage](SOURCES.md) · [Credits](CREDITS.md) · [API settings](API-SETTINGS.md)
+<h2 align="center"><a href="https://josh-at-verge.github.io/OklaOSINTv2/">Open OklaOSINT</a></h2>
+
+[Sources and coverage](SOURCES.md) · [Credits](CREDITS.md) · [API settings](API-SETTINGS.md)
 
 Explore Oklahoma on an interactive map, then build a dashboard around the places you care about. Compare traffic cameras with weather radar, check nearby Oklahoma Mesonet stations, or follow local broadcasts and aircraft activity alongside the map.
 
