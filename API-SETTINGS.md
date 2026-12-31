@@ -17,3 +17,5 @@ Enable **ADSB-lol Aircraft** for regional positions and optional sampled trails.
 The Oklahoma aircraft snapshot workflow tests the collector on branch changes. Only main publishes aircraft.json to the aircraft-data branch. The schedule targets five-minute intervals and may run late. Before the first successful publication, the dashboard has no shared positions to display. Positions older than 15 minutes are hidden. Do not use these data for navigation.
 
 An optional repository Actions secret named `ADSB_LOL_KEY` authenticates requests on main. Anonymous requests work without configuration. See [ADS-B.lol limits and license](https://www.adsb.lol/docs/open-data/api).
+
+To refresh aircraft positions manually, open [Oklahoma aircraft snapshot](https://github.com/Josh-at-Verge/OklaOSINTv2/actions/workflows/aviation.yml) in GitHub Actions and choose **Run workflow** on `main`. Check the timestamp in [aircraft.json](https://github.com/Josh-at-Verge/OklaOSINTv2/blob/aircraft-data/aircraft.json) after the run finishes.
