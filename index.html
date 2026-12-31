@@ -30,15 +30,21 @@
 .gridLayers details label{padding-left:14px}
 .gridLayers button{font-size:11px;padding:4px 7px}
 #gridMapPick{--c:#65ddc3}
-#bar{position:relative;container-type:inline-size}
-#bar #gridTitle{text-align:center;order:9;flex-basis:100%;margin:0}
-#bar #myWall,#bar #myWall[hidden]+.gridSelectors{margin-left:auto}#bar .gridSelectors{display:flex;align-items:center;gap:inherit}
-@container (min-width:1200px){
- #bar #gridTitle{position:absolute;left:50%;transform:translateX(-50%);max-width:22%;order:0}
-}
-#wall #bar #gridTitle:has(svg){font-size:clamp(17px,1.1vw,23px);color:var(--mint);line-height:1.45}
-#gridTitle svg{width:1.35em;height:1.35em;margin-right:7px;vertical-align:-.32em}
+
 #wall #bar #toMap{display:inline-flex;align-items:center;gap:5px;color:var(--mint);white-space:nowrap}
+#workspace{container-type:inline-size}
+#wall #workspace #bar{align-self:flex-end;max-width:calc(100% - 12px);margin:7px 7px 0 0;padding:4px;gap:2px;border:1px solid #40505e;border-radius:12px;box-shadow:0 6px 20px #0004;align-items:center;justify-content:flex-end}
+#bar .gridSelectors{display:flex;gap:2px;align-items:center;min-width:0}
+#wall #workspace #bar :is(button,select){background:transparent;border:0;font-size:13px;font-weight:600;padding:5px 8px;height:32px;width:auto;max-width:155px;cursor:pointer}
+#wall #workspace #bar :is(button,select):hover{background:#2c414e}
+#wall #bar option{background:var(--bg)}
+#wall #workspace #bar #layoutHint{font-size:11px}
+@container(max-width:540px){
+ #wall #workspace #bar :is(button,select){font-size:12px;padding:3px 4px;height:29px}
+ #wall #workspace #bar #gridPreset{width:clamp(74px,30cqw,132px)}
+ #wall #workspace #bar #nearest{width:clamp(68px,22cqw,100px)}
+}
+@container(max-width:350px){#wall #workspace #bar #toMap span{display:none}}
 </style><script>/*Copyright (c) 2023, MapLibre contributors
 
 All rights reserved.
@@ -388,7 +394,7 @@ dt,#view p,#error{color:var(--dim);font-size:13px}dd{margin:0;font-size:19px;fon
 #wall button:hover,#wall button[aria-pressed=true]{color:var(--mint);border-color:#68e4c470;background:#1b3437}
 #wall button:disabled{opacity:.52;cursor:default}
 #workspace{flex:1;display:flex;flex-direction:column;min-width:0}
-@media(max-width:420px){#wall #bar #gridSources,#wall #bar #toMap{font-size:clamp(11px,3.5vw,14px);padding:6px 4px}}
+
 #bar{display:flex;align-items:center;gap:6px;padding:9px;background:var(--bg);border-bottom:1px solid var(--line);flex-wrap:wrap}
 #bar h2{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:50px;letter-spacing:0;font-size:15px;text-transform:none;color:white}
 #bar small{color:var(--mint);font-variant-numeric:tabular-nums}
@@ -545,7 +551,7 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 <div id="detail" hidden><div class="row"><div><div class="micro" id="source"></div><h2 id="title" style="text-transform:none;letter-spacing:0;color:inherit"></h2></div><button id="close" class="push" aria-label="Close details">×</button></div>
 <div id="view"></div><footer><a id="link" target="_blank" rel="noopener">Open source ↗</a><button id="pinAsset">+ Add to grid</button><button id="refresh">Refresh</button></footer></div></main><div id="wall" hidden role="dialog" aria-modal="true" aria-label="Grid View">
 <div id="workspace"><div id="bar">
-<button id="gridSources" aria-controls="rail" aria-expanded="false">→ Open</button><button id="toMap" title="Return to Map View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg><span>Map View</span></button><h2 id="gridTitle">Grid View</h2>
+<button id="toMap" aria-label="Map View" title="Return to Map View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg><span>Map View</span></button>
 <button id="myWall">Grid View</button>
 <div class="gridSelectors"><select id="gridPreset" aria-label="Grid layout" title="Grid layout"></select>
 <select id="nearest" aria-label="Load nearest cameras" title="Replace grid with nearest cameras"><option value="">Nearest…</option></select></div><small id="layoutHint" hidden></small>
@@ -800,7 +806,7 @@ const node=(t,v)=>{const n=document.createElement(t);if(v!=null)n.textContent=v;
 function icon(kind){const b=node('span');b.className='badge';b.style.setProperty('--c',layers[kind][1]);b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+layers[kind][2]+'</svg>';return b}
 function time(){el('clock').textContent=new Date().toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}
 time();setInterval(time,15000);
-function fold(yes){if(!el('wall').hidden)paneControls(!yes);el('rail').hidden=yes;el('open').hidden=!yes;requestAnimationFrame(()=>map?.resize())}
+function fold(yes){el('rail').hidden=yes;el('open').hidden=!yes;requestAnimationFrame(()=>map?.resize())}
 el('fold').onclick=()=>el('wall').contains(el('rail'))?hideSources():fold(true);el('open').onclick=()=>fold(false);fold(mobile.matches);
 mobile.onchange=()=>fold(mobile.matches);
 function closeView(){restoreFeed(el('detail'));revision++;active=null;el('detail').hidden=true;el('view').replaceChildren();draw()}
@@ -2095,11 +2101,7 @@ function saveGrid(){
 }
 function gridMessage(t){el('wallStatus').hidden=!t;el('wallStatus').textContent=t}
 const sharedRail=el('rail');
-function paneControls(open){
- el('gridSources').textContent=open?'← Close':'→ Open';
- el('gridSources').title=open?'Close left pane':'Open left pane';
- el('gridSources').setAttribute('aria-expanded',String(open));
-}
+
 function hideSources(){
  clearPreview();
  if(wall.hidden){
@@ -2107,21 +2109,18 @@ function hideSources(){
   sharedRail.hidden=!el('open').hidden;
  }else{
   sharedRail.hidden=true;
-  el('gridSources').focus()
+  el('toMap').focus()
  }
- paneControls(false)
+
 }
 function showSources(){
  if(!wall.contains(sharedRail))wall.prepend(sharedRail);
 
  sharedRail.hidden=false;sharedRail.inert=false;
- paneControls(true);
+;
  if(query())directoryList();
 }
-el('gridSources').onclick=()=>{
- if(!sharedRail.hidden){hideSources();return}
- showSources();if(!el('find').hidden)el('find').focus({preventScroll:true})
-};
+
 const gridPreset=el('gridPreset');
 const GRID_LIMIT=36;
 // Featured squares are listed first, followed by the remaining single tiles in reading order.
@@ -2941,7 +2940,7 @@ function dropAsset(a,target){
 }
 
 function renderGrid(){
- gridMessage('');el('gridTitle').textContent=site?site.name:'Grid View';if(!site)el('gridTitle').prepend(el('gridOpen').querySelector('svg').cloneNode(true));el('gridTitle').title=el('gridTitle').textContent;
+ gridMessage('');wall.setAttribute('aria-label',site?site.name:'Grid View');
  el('myWall').hidden=!site;el('nearest').hidden=!!site;
  for(const c of [...cells.children])if(!gridItems.includes(c.asset))c.remove();
  for(const a of gridItems)if(![...cells.children].some(c=>c.asset===a))makeTile(a);
