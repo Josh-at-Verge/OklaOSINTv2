@@ -119,6 +119,20 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 #rail #themes button.skinCard{padding-left:61px}
 #themes .skinCard img{position:absolute;left:11px;width:41px;height:41px;top:50%;transform:translateY(-50%)}
 #rail #themes .skinCard::before{mask-image:linear-gradient(90deg,transparent 52%,black 88%)}
+
+.psCredit,.psStamp{font-size:11px;color:var(--dim);margin:4px 0 9px}
+.psFilters{display:grid;gap:5px;grid-template-columns:1fr 1fr}
+.psFilters select{font-size:12px;min-width:0;padding:6px 3px;width:100%}
+.psCard,.psPanel{font-size:13px;line-height:1.5;overflow-wrap:anywhere;text-align:left}
+.psPanel{width:100%;height:100%;overflow:auto;padding:10px;box-sizing:border-box;background:var(--bg)}
+.psPanel input{width:100%;padding:6px;box-sizing:border-box}
+.psPanel summary,.psCard summary{padding:6px 0;cursor:pointer;border-bottom:1px solid var(--line)}
+.psCard p,.psPanel p{margin:6px 0}
+.psCard small,.psPanel small{display:block;color:var(--dim);padding:5px 0}
+#wall .feed .psPanel button,.psCard button,#wall .feed .psCard button{font:12px system-ui;border:1px solid var(--line);color:var(--mint);padding:5px;margin:2px}
+#rail #layers .psCredit a{display:inline;padding:0;font-size:11px}
+#style{max-width:106px}
+@media(max-width:550px){#style{max-width:74px}}
 </style><script>/*Copyright (c) 2023, MapLibre contributors
 
 All rights reserved.
@@ -677,7 +691,7 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 </aside>
 <main><div id="map" aria-label="Oklahoma source map"></div>
 <div class="tools"><button id="open" aria-controls="rail" title="Open left pane" hidden>→ Open</button><div class="row">
-<button id="gridOpen" title="Grid View" aria-label="Grid View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Grid View</span></button><button id="near">Local</button><button id="state">Statewide</button><select id="style" aria-label="Map style"><option value="dark">Dark</option><option value="bright">Bright</option><option value="liberty">3D</option></select><button id="full" aria-label="Full screen" title="Full screen">⛶</button></div></div>
+<button id="gridOpen" title="Grid View" aria-label="Grid View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Grid View</span></button><button id="near">Local</button><button id="state">Statewide</button><select id="style" aria-label="Map style"><option value="dark">Dark</option><option value="bright">Bright</option><option value="liberty">3D</option><option value="topo">Topographic</option></select><button id="full" aria-label="Full screen" title="Full screen">⛶</button></div></div>
 <div id="error" hidden></div><div id="readout"></div>
 <div id="detail" hidden><div class="row"><div><div class="micro" id="source"></div><h2 id="title" style="text-transform:none;letter-spacing:0;color:inherit"></h2></div><button id="close" class="push" aria-label="Close details">×</button></div>
 <div id="view"></div><footer><a id="link" target="_blank" rel="noopener">Open source ↗</a><button id="pinAsset">+ Add to grid</button><button id="refresh">Refresh</button></footer></div></main><div id="wall" hidden role="dialog" aria-modal="true" aria-label="Grid View">
@@ -1003,7 +1017,7 @@ time();setInterval(time,15000);
 function fold(yes){if(!el('wall').hidden)paneControls(!yes);el('rail').hidden=yes;el('open').hidden=!yes;requestAnimationFrame(()=>map?.resize())}
 el('fold').onclick=()=>el('wall').contains(el('rail'))?hideSources():fold(true);el('open').onclick=()=>fold(false);fold(mobile.matches);
 mobile.onchange=()=>fold(mobile.matches);
-function closeView(){restoreFeed(el('detail'));revision++;active=null;el('detail').hidden=true;el('view').replaceChildren();draw()}
+function closeView(){psClear(map);restoreFeed(el('detail'));revision++;active=null;el('detail').hidden=true;el('view').replaceChildren();draw()}
 el('close').onclick=closeView;
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){if(previewPanel){clearPreview();return}if(tileDrag){stopTileDrag();return}const wide=document.querySelector('.feedWide');if(wide){restoreFeed(wide);return}if(standaloneFeed||document.fullscreenElement)return;if(!wall.hidden){if(!sharedRail.hidden)hideSources();else exitWall()}else closeView()}});
 function show(x,center=true){
@@ -1291,6 +1305,13 @@ function directoryList(){
  if(!item){const p=f.properties;const id=String(p.body||'').match(/USGS-\d+/)?.[0];
  const title=(id?id+' · ':'')+String(p.title||o.name);
  item={title,body:normalize(p.body),index:normalize(title)+' '+terms+' '+normalize(p.body)};indexed.set(f,item)}
+ if(o.ps){
+  const rec=psRecords.get(f.properties.psKey);
+  if(!rec||!has(rec.text+' '+terms))continue;
+  const a=psKey(rec.key,rec.title);
+  push(rec.title,o.name+' · '+f.properties.county,rec.text+' '+terms,()=>openFeature(o,f),o.color,0,miles(origin,ll(f.geometry.coordinates)),a);
+  continue
+ }
  if(!has(item.index))continue;
  const dist=f.geometry.type==='Point'?miles(origin,ll(f.geometry.coordinates)):null;
  if(o.id==='aircraft'){const pick=flightKey(f.properties.hex);pick.x.name=item.title;push(item.title,[f.properties.hex.toUpperCase(),f.properties.body.split('\n')[1],flightTime(f.properties.time)].join(' · '),terms+' '+item.body,()=>openFeature(o,f),airColor,0,dist??Infinity,pick);continue}
@@ -1305,11 +1326,12 @@ function directoryList(){
  for(const a of mediaLibrary.values())push(a.x.name,'Local asset','local media image audio video notes',()=>showMedia(a),a.x.color,0,miles(origin,a.x.point),a);
  for(const a of mapAssets)push(a.x.name,'Independent layers and view','grid map radar layers',()=>{finishSearch();flightGrid(a)},'#9bde82',0,0,a,'g');
  push(exchangeAsset.x.name,'Aviation · Interactive map','adsb exchange aviation flight tracker',()=>{finishSearch();flightGrid(exchangeAsset)},airColor,0,0,null,'g');
+ push(psDirectory.x.name,'Braden · FCC ULS','public safety radio frequencies megahertzok callsigns',()=>{finishSearch();flightGrid(psDirectory)},psDirectory.x.color,0,0,psDirectory,'g');
  push('RetroWX','WeatherStar 4000+ · '+origin[2],'retro wx ws4kp weather forecast local weatherstar 4000',()=>{finishSearch();flightGrid(retroAsset)},retroAsset.x.color,0,0,retroAsset,'g');
  push(windyAsset.x.name,'Surface wind · '+origin[2],'windy ecmwf wind surface weather radar',openWindy,'#ff9670',0,0,null,'g');
  matches.sort((a,b)=>a.score-b.score||a.dist-b.dist||a.title.localeCompare(b.title));
  const frag=document.createDocumentFragment();let restore;
- const results=el('wall').hidden?matches:matches.flatMap(r=>(r.asset?.x?.retro||r.asset?.x?.radar||r.asset?.x?.radio||r.asset?.x?.air||r.asset?.x?.media)?{...r,choice:r.asset}:r.title===aircraftAsset.x.name?{...r,choice:aircraftAsset}:r.title===exchangeAsset.x.name?{...r,choice:exchangeAsset}:r.title===windyAsset.x.name?{...r,choice:windyAsset}:r.title===layers.RADAR[0]&&!r.asset?{...r,choice:radarAsset,subtitle:'NWS · '+el('place').textContent,action:()=>{exitWall();finishSearch();activate('RADAR')}}:r.asset?choices.filter(a=>a.x===r.asset).map(a=>({...r,choice:a})):r);
+ const results=el('wall').hidden?matches:matches.flatMap(r=>(r.asset?.x?.publicRadio||r.asset?.x?.retro||r.asset?.x?.radar||r.asset?.x?.radio||r.asset?.x?.air||r.asset?.x?.media)?{...r,choice:r.asset}:r.title===aircraftAsset.x.name?{...r,choice:aircraftAsset}:r.title===exchangeAsset.x.name?{...r,choice:exchangeAsset}:r.title===windyAsset.x.name?{...r,choice:windyAsset}:r.title===layers.RADAR[0]&&!r.asset?{...r,choice:radarAsset,subtitle:'NWS · '+el('place').textContent,action:()=>{exitWall();finishSearch();activate('RADAR')}}:r.asset?choices.filter(a=>a.x===r.asset).map(a=>({...r,choice:a})):r);
  for(const r of results.slice(0,pageSize)){
  const b=node('button'),dot=node('span'),desc=node('span',r.title);
  dot.className='layerdot';dot.style.setProperty('--c',r.color);desc.append(capabilityIcons(r.views),node('small',r.subtitle));b.append(dot,desc);b.onclick=r.action;
@@ -1390,8 +1412,8 @@ el('near').onclick=local;
 el('state').onclick=()=>fit([{point:[33.61,-103]},{point:[37,-94.43]}]);
 el('full').hidden=!document.fullscreenEnabled;
 el('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
-const style=el('style');style.value=['dark','bright','liberty'].includes(pref.style)?pref.style:'dark';
-const url=()=>'https://tiles.openfreemap.org/styles/'+style.value;
+const style=el('style');style.value=['dark','bright','liberty','topo'].includes(pref.style)?pref.style:'dark';
+const url=()=>style.value==='topo'?topoStyle():'https://tiles.openfreemap.org/styles/'+style.value;
 function init(){
  const z=zips[pref.zip]?pref.zip:'73102',p=zips[z];
  try{
@@ -1481,6 +1503,7 @@ function paintFeatures(view,{id,data,color},before){
  if(data.some(f=>f.geometry.type.includes('Polygon')))view.addLayer({id:id+'fill',source:id,type:'fill',paint:{'fill-color':c,'fill-opacity':['county','town'].includes(id)?0.025:0.24}},before);
  if(data.some(f=>f.geometry.type!=='Point'))view.addLayer({id:id+'line',source:id,type:'line',paint:{'line-width':['county','town'].includes(id)?1:2.3,'line-color':c}},before);
  if(data.some(f=>f.geometry.type==='Point'))view.addLayer({id:id+'point',source:id,type:'circle',paint:{'circle-color':c,'circle-radius':id==='rail'?3.5:6,'circle-stroke-color':'#0c1925','circle-stroke-width':1.4}})
+ if(extras[id]?.ps)psFilter(view,id)
 }
 function restoreExtras(){extrasReady=true;for(let o of Object.values(extras))paint(o)}
 function nearby(p){
@@ -1491,7 +1514,7 @@ function nearby(p){
  btn.onclick=()=>{if(!enabled.has(x.kind)){enabled.add(x.kind);change();counts()}el('find').value='';filter();show(x)};v.append(btn)
  }}
 }
-function info(o,props,p,others=[]){
+function info(o,props,p,others=[]){psClear(map);
  ++revision;active=null;draw();if(mobile.matches)fold(true);
  el('source').textContent=o.name;el('source').style.color=o.color;el('title').textContent=props.title;el('refresh').hidden=true;
  el('link').hidden=!o.url;el('link').href=props.url||o.url;el('detail').hidden=false;
@@ -1890,8 +1913,8 @@ function organizeSources(){
  for(const row of menus.querySelectorAll('.providerLine,.fileRow,#otherRow,label')){
  if(row.matches('label')&&row.closest('.fileRow,.providerLine'))continue;
  const input=row.querySelector('input'),id=input?.value;
- const v=row.querySelector('#gridMapPick,#retroChoice,#windyChoice,#air-exchange')?'g':
- row.matches('.providerLine,#otherRow')||tv.contains(row)||id==='aircraft'?'mgl':'ml';
+ const v=row.querySelector('#psDirectory,#gridMapPick,#retroChoice,#windyChoice,#air-exchange')?'g':
+ row.matches('.providerLine,#otherRow')||tv.contains(row)||id==='aircraft'||extras[id]?.ps?'mgl':'ml';
  const host=row.querySelector('label,.streamChoice,#otherToggle')||(row.matches('label:not(.airToggle)')?row:null);
  tag(row,v,host);
  if(row.matches('.fileRow')&&input)row.style.setProperty('--c',host?.style.getPropertyValue('--c')||layers[id]?.[1]||'#63ddc4');
@@ -2089,7 +2112,7 @@ function setupExtras(){
   for(const [id,title,genre,state] of feeds)registerRadio(scanner,id,title,name+' County · '+genre+(state==='Offline'?' · Offline at last check':''),scannerBase+'feed/popout.php?feedId='+id,'',scannerSites[i])
  }
  cameraProviders(broadcast);cameraProviders(scanners);
- airControls();menus.append(tv);const alerts=group('Alerts & outlooks');setupSignalLayers(radio,alerts);
+ airControls();menus.append(tv);const alerts=group('Alerts & outlooks');setupSignalLayers(radio,alerts);setupPublicRadio(radio);
  for(let [k,label,c] of [['tornado','Tornado alerts','#ff6262'],['severe','Thunderstorm alerts','#ffbb48'],['flood','Flood alerts','#61eab8'],['other','Other NWS alerts','#c592f3']])add(alerts,k,label,c,nwsURL,()=>forecasts(k),2);
  add(alerts,'spc','SPC day 1 outlook','#ffd481','https://www.spc.noaa.gov/products/outlook/day1otlk.html',()=>dataset('spc',(a,g)=>feature(g,a.LABEL2,'Valid '+date(a.VALID_ISO)+' through '+date(a.EXPIRE_ISO),a.fill)),20);
  add(alerts,'storm','Storm reports · 24 h','#fe9081','https://mesonet.agron.iastate.edu/lsr/',reports,10);
@@ -2410,7 +2433,234 @@ function flightTile(x,box){
 }
 
 
-const byKey=new Map([...choices,...mapAssets,retroAsset,windyAsset,aircraftAsset,exchangeAsset].map(a=>[a.key,a]));
+
+// Inspired by Braden (megahertzok). See .github/refresh_public_radio.py.
+const psHome='https://github.com/megahertzok/oklahoma-radio-map';
+const psTypes={M:'City police',C:'Sheriff & county',H:'State agency sites',F:'Fire',E:'EMS',T:'Tribal',U:'Campus',O:'Schools, hospitals & public works'};
+const psModes={A:'Analog FM',P:'P25',D:'DMR',N:'NXDN',X:'Unknown / data'};
+const psUses=['Base stations','Repeaters','Trunked systems'];
+const psDirectory={key:'public-radio',x:{name:'Radio license directory',kind:'RADAR',provider:'Braden · megahertzok',publicRadio:true,color:'#e8b877'}};
+const psRecords=new Map(),psLayers=[],psCredit='Braden · megahertzok · FCC ULS / USGS / Census';
+let psData,psPending,psNext=0;
+const psLink=l=>'https://wireless2.fcc.gov/UlsApp/UlsSearch/license.jsp?licKey='+Number(l[1]);
+const psNames=s=>[...new Set(s||'X')].map(k=>psModes[k]||'Unknown').join(', ');
+function psKey(key,name){
+ if(byKey.has(key))return byKey.get(key);
+ const a={key,x:{...psDirectory.x,name:name||'Radio record',record:key}};
+ byKey.set(key,a);return a
+}
+function psIndex(d){
+ if(d.priv!==0||d.C?.length!==77||!d.D?.length||!d.S?.length||!d.L?.length)throw Error('Invalid public radio file');
+ const records=new Map(),sets={},byAgency=new Map();
+ const county=i=>d.C[i]?.[0]||'';
+ const addRecord=(id,r,title,lat,lon,co,modes,licenses,desc,terms,range=0)=>{
+  const key='ps:'+id+':'+encodeURIComponent([title,lat,lon].join('|'));
+  const ls=[...new Set(licenses)].map(n=>d.L[n]),label=county(co);
+  const body=[label&&label+' County',psNames(modes),desc].filter(Boolean).join(' · ');
+  const text=normalize([title,body,terms,ls.map(l=>l[0]).join(' ')].join(' '));
+  const f=point(lon,lat,title,body,extras[id].color,ls.length?psLink(ls[0]):psHome);
+  Object.assign(f.properties,{psKey:key,mode:modes||'X',county:label});
+  const rec={id,key,title,f,ls,text,range,r,desc,body};
+  records.set(key,rec);(sets[id]??=[]).push(f);
+  return rec
+ };
+ for(const r of d.S){
+  const agency=d.A[r[2]];
+  const uses=new Set(r[10].map(c=>c[1]));
+  if(agency[1]==='S'||agency[1]==='O')uses.add(agency[1]==='S'?'H':'O');
+  for(const use of uses){
+   const special=typeof use==='string';
+   const chans=r[10].filter(c=>special||c[1]===use);
+   const freqs=chans.map(c=>c[0].toFixed(5)).join(' ');
+   const rec=addRecord((special?'psDept':'psSite')+use,r,agency[0]+' · '+(r[3]||r[4]||psUses[use]||psTypes[use]),r[0],r[1],r[5],chans.map(c=>c[3]||'X').join(''),chans.map(c=>c[4]),special?'FCC licensed site':psUses[use],[r[4],r[11],freqs,psTypes[agency[1]==='S'?'H':agency[1]]].join(' '),r[8]);
+   rec.chans=chans;if(special)continue;
+   if(!byAgency.has(r[2]))byAgency.set(r[2],[]);
+   byAgency.get(r[2]).push(rec)
+  }
+ }
+ for(const r of d.D){
+  const rel=r[7].flatMap(a=>byAgency.get(a)||[]);
+  const match=!r[7].length?'No license match':r[8]?'County reference only':'Name-based match';
+  const rec=addRecord('psDept'+r[1],r,r[0],r[4],r[5],r[6],r[9],r[7].flatMap(a=>d.A[a][2]),match+' · '+r[3],[psTypes[r[1]],r[2]].join(' '));
+  rec.sites=rel
+ }
+ psRecords.clear();
+ for(const [k,r] of records)psRecords.set(k,r);
+ psData={d,sets};
+ for(const el of document.querySelectorAll('.psStamp'))el.textContent=d.v+' · '+d.L.length.toLocaleString()+' FCC licenses';
+ return psData
+}
+async function psLoad(){
+ if(psData&&Date.now()<psNext)return psData;
+ if(psPending)return psPending;
+ psPending=(async()=>{
+  try{
+   const url=location.protocol==='file:'?'https://raw.githubusercontent.com/Josh-at-Verge/OklaOSINTv2/main/public-radio.json':'./public-radio.json';
+   const data=psIndex(await json(new URL(url,location.href).href));
+   psNext=Date.now()+86400000;return data
+  }catch{}
+  if(psData){psNext=Date.now()+300000;return psData}
+  throw Error('Radio directory unavailable')
+ })().finally(()=>{psPending=null});
+ return psPending
+}
+function psFilters(parent,config,change){
+ const controls=node('div');controls.className='psFilters';
+ const mode=node('select'),county=node('select');
+ mode.setAttribute('aria-label','Licensed signal type');county.setAttribute('aria-label','Radio county');
+ mode.add(new Option('All signal types',''));county.add(new Option('All counties',''));
+ for(const [k,v] of Object.entries(psModes))mode.add(new Option(v,k));
+ mode.value=config.psMode||'';
+ const loadCounties=()=>psLoad().then(({d})=>{
+  county.length=1;for(const [name] of d.C)county.add(new Option(name,name));county.value=config.psCounty||''
+ }).catch(()=>{county.options[0].text='County list unavailable'});
+ if(config.psCounty||psData||parent.open)loadCounties();
+ else parent.addEventListener('toggle',()=>{if(parent.open)loadCounties()},{once:true});
+ mode.onchange=()=>{config.psMode=mode.value;save();change()};
+ county.onchange=()=>{config.psCounty=county.value;save();change()};
+ controls.append(mode,county);parent.append(controls)
+}
+function psFilter(view,id){
+ if(!view?.getLayer(id+'point'))return;
+ const config=view===map?pref:mapSettings.get(view);
+ const filters=['all'];
+ if(config.psMode)filters.push(['in',config.psMode,['get','mode']]);
+ if(config.psCounty)filters.push(['==',['get','county'],config.psCounty]);
+ view.setFilter(id+'point',filters.length>1?filters:null)
+}
+function psClear(view){
+ if(!view?.getSource('psExtent'))return;
+ for(const id of ['psBoundary','psShade'])if(view.getLayer(id))view.removeLayer(id);
+ view.removeSource('psExtent')
+}
+function psExtent(view,rec,areas){
+ psClear(view);
+ const polygons=[];
+ function ring(lat,lon,km){
+  const coords=Array.from({length:97},(_,i)=>{const t=i%96*Math.PI/48;return [lon+km*Math.cos(t)/(111.32*Math.cos(lat*Math.PI/180)),lat+km*Math.sin(t)/111.32]});
+  polygons.push([coords])
+ }
+ const [lon,lat]=rec.f.geometry.coordinates;
+ if(!areas)ring(lat,lon,rec.range);
+ else for(const a of areas){
+  if(a[0]==='r')ring(a[2],a[3],a[1]);
+  if(a[0]==='c')polygons.push(psData.d.C[a[1]][1]);
+  if(a[0]==='s'){polygons.splice(0,polygons.length,...psData.d.C.map(c=>c[1]));break}
+ }
+ if(!polygons.length)return;
+ const color=areas?'#7edfff':'#ffc665';
+ view.addSource('psExtent',{type:'geojson',data:geo(polygons.map(coordinates=>feature({type:'Polygon',coordinates},'','')))});
+ view.addLayer({id:'psShade',source:'psExtent',type:'fill',paint:{'fill-color':color,'fill-opacity':.1}});
+ view.addLayer({id:'psBoundary',source:'psExtent',type:'line',paint:{'line-color':color,'line-width':1.5,'line-dasharray':[4,3]}});
+ const bounds=new maplibregl.LngLatBounds();for(const p of polygons)for(const c of p[0])bounds.extend(c);
+ view.fitBounds(bounds,{padding:Math.min(38,view.getContainer().clientHeight/6),maxZoom:12})
+}
+
+function psAnchor(title,url){
+ const a=node('a',title+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a
+}
+function psAreas(ls){
+ return [...new Map(ls.flatMap(l=>l[4]).map(a=>[JSON.stringify(a),a])).values()]
+}
+function psCard(box,rec,view){
+ if(!rec){box.append(node('p','This record is no longer listed.'));return}
+ const root=node('div');root.className='psCard';box.append(root);
+ root.append(node('strong',rec.title),node('p',rec.body));
+ const areas=psAreas(rec.ls);
+ if(rec.chans){
+  root.append(node('p',[rec.r[11],rec.r[4],rec.r[6]?Math.round(rec.r[6]*3.28084)+' ft antenna':''].filter(Boolean).join(' · ')));
+  if(rec.range)root.append(node('p','Estimated range '+(rec.range*.621371).toFixed(1)+' mi · radio horizon only, excludes terrain and power'));
+ }else if(rec.id==='psDeptH')root.append(node('p','Town-level location only.'));
+ if(view){
+  const btn=(text,fn)=>{const b=node('button',text);b.onclick=fn;root.append(b)};
+  if(rec.range)btn('Estimated range',()=>psExtent(view,rec));
+  if(areas.length)btn('Licensed area',()=>psExtent(view,rec,areas));
+  if(rec.range||areas.length)btn('Clear outline',()=>psClear(view));
+  btn('View in grid',()=>flightGrid(psKey(rec.key,rec.title)))
+ }else{
+  const show=node('button','Show on map');show.onclick=()=>openFeature(extras[rec.id],rec.f);root.append(show)
+ }
+ if(areas.length)root.append(node('p','Authorized area · '+[...new Set(areas.map(a=>a[0]==='s'?'Statewide':a[0]==='c'?psData.d.C[a[1]][0]+' County':Math.round(a[1]*.621371)+' mi radius'))].join(', ')));
+ root.append(node('small','FCC permissions only · actual use unverified · '+psData.d.v));
+ if(rec.chans)for(const c of rec.chans){
+  const line=node('div',Number(c[0])+' MHz · '+psNames(c[3])+(c[2]?' · '+c[2]+' W':'')+' · ');
+  const l=psData.d.L[c[4]];line.append(psAnchor(l[0],psLink(l)));root.append(line)
+ }
+ for(const l of rec.ls){
+  const line=node('div');line.append(psAnchor(l[0],psLink(l)),' · '+psNames(l[3])+(l[2]?' · Exp. '+l[2]:''));root.append(line)
+ }
+ if(rec.sites?.length){
+  const related=node('details');related.append(node('summary',(rec.r[8]?'County sites':'Related sites')+' · '+rec.sites.length));
+  for(const site of rec.sites){
+   const b=node('button',site.title+' · '+site.desc);b.onclick=()=>openFeature(extras[site.id],site.f);related.append(b)
+  }
+  root.append(related)
+ }
+ root.append(psAnchor('Braden · megahertzok',psHome))
+}
+async function psTile(x,box){
+ const panel=node('div','Loading public radio data…');panel.className='psPanel';box.replaceChildren(panel);
+ try{
+  const {d}=await psLoad();if(!panel.isConnected)return;
+  panel.replaceChildren();
+  if(x.record){
+   const rec=psRecords.get(x.record),title=box.closest('.feed')?.querySelector('strong');
+   if(title&&rec)title.textContent=rec.title;
+   psCard(panel,rec);return
+  }
+  const input=node('input'),list=node('div'),count=node('small');
+  input.type='search';input.placeholder='Callsign, agency, town or MHz';input.setAttribute('aria-label','Search radio licenses');
+  panel.append(input,count,list,psAnchor('Braden · megahertzok',psHome));
+  const rows=d.L.map(l=>[l,normalize(l[0]+' '+psNames(l[3])),new Set()]);
+  for(const rec of psRecords.values())for(const id of new Set(rec.chans?rec.chans.map(c=>c[4]):rec.r[7].flatMap(a=>d.A[a][2]))){
+   if(rec.chans&&rec.id.startsWith('psDept'))continue;
+   rows[id][2].add(rec);
+   rows[id][1]+=' '+normalize([rec.title,rec.desc,rec.f.properties.county,rec.chans?rec.r[4]:'',...(rec.chans||[]).filter(c=>c[4]===id).map(c=>c[0].toFixed(5))].join(' '))
+  }
+  function draw(){
+   list.replaceChildren();const terms=normalize(input.value).split(' ');
+   const hits=rows.filter(([,text,set])=>terms.every(t=>text.includes(t)));
+   count.textContent=hits.length+' licenses · '+d.v;
+   let shown=0;
+   function more(){
+    for(const [l,,records] of hits.slice(shown,shown+30)){
+     const line=node('details');line.append(node('summary',l[0]+' · '+psNames(l[3])+' · '+([...records][0]?.title||'FCC')));
+     line.ontoggle=()=>{if(!line.open||line.children.length>1)return;
+      line.append(psAnchor('FCC record',psLink(l)),node('p','Expires '+(l[2]||'unknown')));
+      for(const rec of records){const b=node('button',rec.title+' · '+rec.desc);b.onclick=()=>openFeature(extras[rec.id],rec.f);line.append(b)}
+     };list.append(line)
+    }
+    shown+=30;if(shown<hits.length){const b=node('button','Show more');b.onclick=()=>{b.remove();more()};list.append(b)}
+   }
+   more()
+  }
+  input.oninput=draw;draw()
+ }catch{panel.textContent='Radio data unavailable. Refresh to retry.'}
+}
+function setupPublicRadio(radio){
+ const dept=group('Public Safety Radio'),sites=group('Licensed Radio Sites'),filters=group('Signal Types');
+ radio.append(dept,sites,filters);
+ const row=node('div'),b=node('button'),grip=node('span','⠿');
+ row.className='fileRow';b.className='streamChoice';b.id='psDirectory';grip.className='assetGrip';
+ b.append(grip,'Radio license directory');row.append(b);radio.insertBefore(row,dept);
+ bindPicker(b,psDirectory);b.onclick=()=>wall.hidden?flightGrid(psDirectory):toggleTile(psDirectory);
+ const credit=node('p');credit.className='psCredit';credit.append(psAnchor('Inspired by Braden · megahertzok',psHome),node('br'),node('span','FCC ULS · USGS · Census'));credit.lastChild.className='psStamp';radio.insertBefore(credit,dept);
+ function layer(parent,id,title,color){
+  const o=add(parent,id,title,color,psHome,async()=>((await psLoad()).sets[id]||[]),1440);
+  o.ps=true;psLayers.push(o);o.display=p=>{el('view').replaceChildren();psCard(el('view'),psRecords.get(p.psKey),map)}
+ }
+ for(const [k,v] of Object.entries(psTypes))layer(dept,'psDept'+k,v,({F:'#ff856a',M:'#80baff',C:'#f3cb73',T:'#bd99ff',H:'#69dfde',U:'#c6db70',E:'#ff95d2'})[k]||'#b1bfca');
+ psUses.forEach((v,i)=>layer(sites,'psSite'+i,v,['#ffc26b','#87e1c2','#d69bff'][i]));
+ psFilters(filters,pref,()=>{psClear(map);for(const o of psLayers)psFilter(map,o.id)});
+ filters.lastChild.dataset.views='ml';
+ note(filters,'Map filters only. FCC licenses indicate permitted modes, not confirmed activity. County matches are approximate.');
+ note(dept,'OHP markers represent towns. School, hospital and public works records appear under Licensed Radio Sites.')
+}
+function topoStyle(){
+ return {version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',sources:{usgsTopo:{type:'raster',tiles:['https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:16,attribution:'USGS The National Map'}},layers:[{id:'usgsTopo',source:'usgsTopo',type:'raster'}]}
+}
+
+const byKey=new Map([psDirectory,...choices,...mapAssets,retroAsset,windyAsset,aircraftAsset,exchangeAsset].map(a=>[a.key,a]));
 for(const k of [...(Array.isArray(pref.wallKeys)?pref.wallKeys:[]),new URLSearchParams(location.search).get('player')])if(/^aviation:~?[0-9a-f]{6}$/.test(k))flightKey(k.slice(9));
 let gridItems=[],site=null,previousFocus,ownsScreen=false;
 const nearProviders=[...new Set(choices.filter(({x})=>!x.code&&!x.image&&!tvStations[x.kind]).map(a=>a.x.kind))];
@@ -2639,7 +2889,7 @@ function setupNearest(){
  }
 }
 setupNearest();
-function myGrid(){return Array.isArray(pref.wallKeys)?[...new Set(pref.wallKeys)].map(k=>byKey.get(k)).filter(Boolean).slice(0,GRID_LIMIT):closest(4)}
+function myGrid(){return Array.isArray(pref.wallKeys)?[...new Set(pref.wallKeys)].map(k=>typeof k==='string'&&k.startsWith('ps:')?psKey(k):byKey.get(k)).filter(Boolean).slice(0,GRID_LIMIT):closest(4)}
 function saveGrid(){
  syncSlots();
  if(!site){pref.wallKeys=gridItems.map(a=>a.key);pref.gridSlots=slotOrder.slice();save()}
@@ -3007,7 +3257,7 @@ function stationTile(item,box){
  box.replaceChildren(dl,node('p','Observed '+date(o.time)))
  }).catch(()=>{if(box.req===token){box.reading=null;const retry=node('button','Retry');retry.onclick=()=>stationTile(item,box);box.replaceChildren(node('p','Station unavailable'),retry)}})
 }
-const requestedFeed=byKey.get(new URLSearchParams(location.search).get('player')),standaloneFeed=requestedFeed?.x.retro||requestedFeed?.x.code||requestedFeed?.x.windy||requestedFeed?.x.radar?null:requestedFeed;
+const requestedFeed=byKey.get(new URLSearchParams(location.search).get('player')),standaloneFeed=requestedFeed?.x.publicRadio||requestedFeed?.x.retro||requestedFeed?.x.code||requestedFeed?.x.windy||requestedFeed?.x.radar?null:requestedFeed;
 function modeButton(label,path,action){
  const b=gridButton(label,'',action);
  b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';return b
@@ -3084,6 +3334,8 @@ function layerMenu(box,button,config,name,update){
   bar.className='row';dismiss.className='push';dismiss.setAttribute('aria-label','Close layers');
   dismiss.onclick=close;
   bar.append(node('strong',name),reset,dismiss);panel.append(bar,node('p','Layers follow the main map until changed here. Radar defaults on.'));
+  const topRow=node('label'),top=node('input');top.type='checkbox';top.checked=!!config.topo;top.setAttribute('role','switch');topRow.append(top,'USGS Topographic');panel.append(topRow);
+  top.onchange=()=>{config.topo=top.checked;save();gridRadars.get(box)?.applyStyle()};
   const used=new Set();
   function option(parent,ids,name){
    if(!ids.length)return;
@@ -3107,7 +3359,7 @@ function layerMenu(box,button,config,name,update){
   controls.push(()=>{alpha.value=config.alpha||pref.radarAlpha||70;caption.textContent='Radar opacity · '+alpha.value+'%';metric.value=config.metric||''});
   alpha.oninput=()=>{config.alpha=alpha.value;save();update('alpha')};
   metric.onchange=()=>{config.metric=metric.value;save();update('weather')};
-  reset.onclick=()=>{delete config.metric;delete config.alpha;for(const k of Object.keys(gridChoices))delete gridChoices[k];save();update()};
+  reset.onclick=()=>{delete config.psCounty;delete config.psMode;const v=gridRadars.get(box)?.view;psClear(v);publicLayers.querySelectorAll('select').forEach(s=>s.selectedIndex=0);delete config.metric;delete config.alpha;for(const k of Object.keys(gridChoices))delete gridChoices[k];save();update()};
   one('aircraft','ADSB-lol Aircraft');one('MESO','OK Mesonet stations');one('localMedia','Local assets');
   for(const id of ['weather','wxheat','lightning','storm','ir','vis','fires','hot','gauge','river','alternate'])if(extras[id])one(id);
   const alerts=Object.values(extras).filter(o=>o.alertLayer&&!used.has(o.id)&&o.id!=='sirensOK').map(o=>o.id);
@@ -3118,6 +3370,9 @@ function layerMenu(box,button,config,name,update){
    const d=node('details');d.append(node('summary',title));panel.append(d);
    for(const id of ids)option(d,[id],extras[id]?.name||layers[id][0])
   };
+  const publicLayers=node('details');publicLayers.append(node('summary','Public safety radio'));panel.append(publicLayers);
+  psFilters(publicLayers,config,()=>{const v=gridRadars.get(box)?.view;psClear(v);for(const o of psLayers)psFilter(v,o.id)});
+  for(const o of psLayers)option(publicLayers,[o.id],o.name);
   section('Alert types',alerts);section('Camera providers',cameras);section('YouTube Live',cameraKinds.filter(k=>tvStations[k]));
   for(const [name,g] of Object.entries(groups)){
    const ids=Object.values(extras).filter(o=>!used.has(o.id)&&g.contains(o.input)).map(o=>o.id);
@@ -3139,7 +3394,7 @@ function radarCard(view,title){
  host.querySelector('.radarCard')?.remove();
  const panel=node('section'),head=node('div'),close=node('button','×'),body=node('div');
  panel.className='radarCard';head.className='cardTop';close.setAttribute('aria-label','Close details');
- close.onclick=()=>panel.remove();
+ close.onclick=()=>{psClear(view);panel.remove()};
  for(const event of ['click','mousedown','pointerdown','dblclick','touchstart','wheel'])panel.addEventListener(event,e=>e.stopPropagation());
  head.append(node('strong',title),close);panel.append(head,body);host.append(panel);return body
 }
@@ -3147,7 +3402,7 @@ function stationPopup(view,x){
  const box=radarCard(view,x.name);box.className='obs radarStation';
  stationTile({x},box)
 }
-function radarAlerts(view,e){
+function radarAlerts(view,e){psClear(view);
  const gridOn=id=>layerEnabled(mapSettings.get(view),id);
  const ids=Object.values(extras).filter(o=>o.id!=='aircraft'&&gridOn(o.id)).flatMap(o=>['point','line','fill'].map(k=>o.id+k)).filter(id=>view.getLayer(id));
  const hits=ids.length?view.queryRenderedFeatures(e.point,{layers:ids}):[];
@@ -3159,6 +3414,7 @@ function radarAlerts(view,e){
   const o=extras[f.source],p=f.properties,key=JSON.stringify([f.source,p.title,p.body]);
   if(!o||seen.has(key))continue;
   seen.add(key);
+  if(o.ps){psCard(body,psRecords.get(p.psKey),view);continue}
   const heading=node('strong',p.title||o.name),link=node('a',o.name+' ↗');
   link.href=o.url;link.target='_blank';link.rel='noopener noreferrer';
   body.append(heading,node('p',p.body||''));if(o.url)body.append(link)
@@ -3176,8 +3432,8 @@ function gridRadar(box,layersButton,x){
  const host=node('div'),stamp=node('small','Loading NWS radar…');
  host.className='radarHost';stamp.className='radarStamp';box.replaceChildren(host,stamp);box.gridErrors=new Set();
  const refreshMenu=layersButton?layerMenu(box,layersButton,config,x.name,sync):()=>{};
- let baseStyle=gridStyleURL();
- const m=new maplibregl.Map({container:host,style:baseStyle,center:saved?.center||ll(origin),zoom:saved?.zoom??7,bearing:saved?.bearing||0,pitch:saved?.pitch||0,attributionControl:{compact:true},interactive:!box.closest('.assetPreview')});
+ let baseStyle=config.topo?'topo':gridStyleURL();
+ const m=new maplibregl.Map({container:host,style:baseStyle==='topo'?topoStyle():baseStyle,center:saved?.center||ll(origin),zoom:saved?.zoom??7,bearing:saved?.bearing||0,pitch:saved?.pitch||0,attributionControl:{compact:true},interactive:!box.closest('.assetPreview')});
  const dot=node('div');dot.className='home';
  const marker=new maplibregl.Marker({element:dot}).setLngLat(ll(origin)).addTo(m);
  const resize=new ResizeObserver(()=>m.resize());resize.observe(host);
@@ -3365,11 +3621,11 @@ function gridRadar(box,layersButton,x){
  });
  m.on('moveend',()=>{if(ready){stations();alignPins();readings()}});
  function applyStyle(){
-  const next=gridStyleURL();
+  const next=config.topo?'topo':gridStyleURL();
   if(next===baseStyle)return;
   baseStyle=next;ready=false;state.rev++;clearTimeout(delay);last='';
   host.querySelector('.radarCard')?.remove();
-  m.setStyle(next,{diff:false})
+  m.setStyle(next==='topo'?topoStyle():next,{diff:false})
  }
  m.on('style.load',()=>{ready=true;sync()});
  const timer=setInterval(()=>{
@@ -3404,7 +3660,7 @@ function makeTile(a){
  if(dir||x.image){const tag=node('span',dir||'Static');tag.className='dir';head.append(tag)}
  const refresh=()=>{
  
- if(x.media)return mediaTile(x,box);if(x.air)return flightTile(x,box);if(x.radio)return radioTile(x,box);if(x.retro)return showRetro(box);if(x.windy)return showWindy(box);if(x.radar)return gridRadar(box,layersButton,x);if(x.image)return stillFrame(x,box);
+ if(x.media)return mediaTile(x,box);if(x.air)return flightTile(x,box);if(x.radio)return radioTile(x,box);if(x.publicRadio)return psTile(x,box);if(x.retro)return showRetro(box);if(x.windy)return showWindy(box);if(x.radar)return gridRadar(box,layersButton,x);if(x.image)return stillFrame(x,box);
  if(x.code)return stationTile(a,box);
  if(tvStations[x.kind]&&!x.video)return tvWaiting(x,box);
  let stage=node('div'),frame=node('iframe'),sel=node('select');
@@ -3418,7 +3674,7 @@ function makeTile(a){
  });
  if(myGrid().includes(a)){pin.textContent='✓';pin.disabled=true;pin.title='In Grid View'}head.append(pin)
  }
- if(!x.media&&!x.air&&!x.radio&&!x.code&&!x.image&&!x.radar&&!x.windy)head.append(feedTools(a,card));
+ if(!x.publicRadio&&!x.media&&!x.air&&!x.radio&&!x.code&&!x.image&&!x.radar&&!x.windy)head.append(feedTools(a,card));
  if(x.video||tvStations[x.kind]){const src=node('a','↗');src.href=x.video?x.url:layers[x.kind][3];src.target='_blank';src.rel='noopener';src.title='Open '+x.name+(x.kind==='MCWX'?' on MCWX':' on YouTube');src.setAttribute('aria-label',src.title);head.append(src)} head.append(gridButton('Refresh '+x.name+' '+(dir||''),'↻',refresh));if(!standaloneFeed)head.append(gridButton('Remove '+x.name+' '+(dir||''),'×',()=>{slotOrder.splice(gridItems.indexOf(a),1);gridItems=gridItems.filter(i=>i!==a);saveGrid();renderGrid()}));
  box.className=x.code?'obs stationGrid':'screen';card.append(head,box);cells.append(card);card.refresh=refresh;card.asset=a;refresh();syncFeedTools()
 }
@@ -3436,7 +3692,7 @@ function previewAsset(b,a){if(previewChoice===a)return;
   const title=node('strong',x.name+(dir?' · '+dir:''));
   panel.append(title,box);(wall.hidden?document.body:wall).append(panel);previewPanel=panel;
   box.className=x.code?'obs':'previewMedia';
-  if(x.media)mediaTile(x,box);else if(x.air){box.className='radioPlayer';box.append(node('strong',x.hex?x.name:origin[2]),node('small',x.air==='exchange'?'Interactive ADS-B Exchange map':airCaption()))}else if(x.radio)radioTile(x,box,true);else if(x.retro)showRetro(box);else if(x.windy)showWindy(box);else if(x.radar)gridRadar(box,null,x);else if(x.image)stillFrame(x,box);else if(x.code)stationTile(a,box);
+  if(x.media)mediaTile(x,box);else if(x.air){box.className='radioPlayer';box.append(node('strong',x.hex?x.name:origin[2]),node('small',x.air==='exchange'?'Interactive ADS-B Exchange map':airCaption()))}else if(x.radio)radioTile(x,box,true);else if(x.publicRadio)psTile(x,box);else if(x.retro)showRetro(box);else if(x.windy)showWindy(box);else if(x.radar)gridRadar(box,null,x);else if(x.image)stillFrame(x,box);else if(x.code)stationTile(a,box);
   else if(tvStations[x.kind]&&!x.video)tvWaiting(x,box);
   else{
    const frame=node('iframe');frame.title='Preview '+x.name;frame.tabIndex=-1;
@@ -3478,6 +3734,7 @@ function toggleTile(a){
 }
 function updateProviders(){
  for(const a of [aircraftAsset,exchangeAsset])el('air-'+a.x.air)?.setAttribute('aria-pressed',String(gridItems.includes(a)));
+ el('psDirectory')?.setAttribute('aria-pressed',String(gridItems.includes(psDirectory)));
  el('retroChoice')?.setAttribute('aria-pressed',String(gridItems.includes(retroAsset)));
  el('windyChoice')?.setAttribute('aria-pressed',String(gridItems.includes(windyAsset)));
  for(const a of mapAssets)el(a===radarAsset?'gridMapPick':'gridMapPick'+a.x.radar)?.setAttribute('aria-pressed',String(gridItems.includes(a)));

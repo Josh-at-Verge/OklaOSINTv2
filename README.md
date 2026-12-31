@@ -85,6 +85,17 @@ Use the hosted site for YouTube playback. Local files may lack the HTTP referrer
 
 ## Radio
 
+### Public safety radio
+
+Thanks to **Braden ([@megahertzok](https://github.com/megahertzok))** for [Oklahoma Radio Map](https://github.com/megahertzok/oklahoma-radio-map), the inspiration for the department, transmitter, signal and coverage views.
+
+Search for a callsign, frequency in MHz, town or agency. Filter the map by county and signal type, open a site to follow its FCC license, or pin a record and the searchable license directory to Grid View. The USGS topographic map provides terrain context.
+
+OklaOSINT builds [its own directory](public-radio.json) each Wednesday at 09:43 UTC from the [FCC ULS private land mobile archive](https://data.fcc.gov/download/pub/uls/complete/l_LMpriv.zip), [USGS National Structures](https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer) and [Census TIGERweb county boundaries](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1). The [refresh script](.github/refresh_public_radio.py) checks all 77 counties, archive date and record counts before publication. A failed refresh leaves the last published file in place.
+
+Facility matches use names and geography. County references are possible leads only. Agency categories and signal formats are inferred. A license authorizes operation and does not establish current use or provide audio. **Licensed area** shows reported mobile authorizations where available. **Estimated range** uses antenna height and a 1.5 m receiver to approximate the radio horizon. It ignores terrain, power and interference. Neither outline guarantees reception.
+
+
 Enable FM-DX · Pryor or KJ5MPH under Radio or search for SDR in Search Assets. The [RX-TX directory](https://rx-tx.info/map-sdr-points) lists two addresses for the same Oklahoma City [OpenWebRX+ receiver](http://home.kyletcreasey.me:7777/). The marker represents the approximate published location in EM15ek. Tuning opens on the operator's HTTP site. The directory entry is bundled and does not report live availability. Each receiver has a separate saved map switch.
 
 The [FM-DX directory](https://servers.fmdx.org/) lists the [Pryor SDR](https://tuner.oocobol.net/) at 87.7–162.55 MHz. The map uses an approximate location. The operator hosts the tuning page over HTTPS. Available frequencies may vary.

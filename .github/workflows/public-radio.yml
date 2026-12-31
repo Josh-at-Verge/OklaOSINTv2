@@ -1,0 +1,31 @@
+name: Refresh Oklahoma public radio
+on:
+  schedule:
+    - cron: '43 9 * * 3'
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/refresh_public_radio.py
+      - .github/workflows/public-radio.yml
+permissions:
+  contents: write
+concurrency:
+  group: public-radio-${{ github.ref }}
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build from FCC ULS, USGS and Census
+        run: python3 .github/refresh_public_radio.py
+      - name: Publish validated changes
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git add public-radio.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Refresh Oklahoma radio directory"
+          git pull --rebase origin main
+          git push origin HEAD:main
