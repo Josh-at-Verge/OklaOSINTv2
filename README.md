@@ -33,6 +33,24 @@ Under **Weather**, turn on **Station readings** for individual observations or *
 - **Arrange tiles.** Hover over a source to preview it. Drag it onto an occupied tile to replace that tile, or drag one tile header onto another to swap them. A traffic camera with multiple directions opens a temporary grid.
 - **Compare up to four maps.** Choose Grid Maps 1–4 under Weather. Each remembers its position, zoom, layer overrides, radar opacity and station measurement. Layers follow the main map until you override them. Radar starts enabled.
 
+### Save and transfer dashboards
+
+Open the **Dashboards** folder beside **Map View**. Enter a name and select **Save current**. To update a snapshot, save under the same name and confirm replacement. Opening a dashboard replaces the active grid, so save any changes you want to keep first.
+
+- **Export current** downloads the active grid without requiring a saved name. **Export all saved** backs up the named library. You can also export an individual saved dashboard.
+- **Import** a JSON backup on another device, then choose **Open**. Duplicate names receive a numbered suffix.
+- Named saves use browser site storage. They survive normal restarts and clearing cached files. **Clearing site data deletes local saves.** Keep an exported file outside the browser for recovery.
+
+Snapshots contain tile references, preset and positions, Grid Map views and layers, Nearest options and WeatherStar preferences. They use the receiving device's reference point. Map centers can disclose locations, so review backups before sharing. API keys, uploaded media and local map files are excluded. Re-add local assets separately. Missing assets may be skipped and layouts that cannot fit use Auto.
+
+### WeatherStar
+
+Choose **Weather → WeatherStar** or search for **WeatherStar** and drag it into Grid View. The tile cycles through local weather in the style of a 1990s cable forecast. Change the Reference Point to switch locations. Use the tile controls to pop it out, fill the window or enter full screen.
+
+Use the tile’s **⚙ WeatherStar settings** to choose among 15 screens, adjust speed, refresh interval, units and scan lines, or enable **Full controls** for the original interface. **Auto** selects standard, enhanced widescreen or enhanced portrait based on the available tile dimensions. Switching formats reloads the player. You can also lock any of the four native formats. Your choices are saved in this browser.
+
+OklaOSINT hosts a static build of [Matt Walsh’s WeatherStar 4000+](https://github.com/netbymatt/ws4kp) in [kiosk mode](https://github.com/netbymatt/ws4kp#kiosk-mode) with music off by default. To use the player’s music, open **⚙ WeatherStar settings**, set **Music** to **On**, choose a volume (25%, 50%, 75% or 100%) and select **Apply**. If your browser blocks autoplay, click inside the forecast. Hover previews stay silent. The player uses your reference place and coordinates rounded to three decimal places. Requests for weather data still require internet access. Choose a ZIP code to use its reference point instead of your device location.
+
 ### Wide focus
 
 Keep aircraft activity in the center with nearby cameras and weather stations around the edges. The ADS-B.lol overlay shows timestamped snapshots. Check the displayed time for delays.
@@ -55,7 +73,11 @@ Third-party content belongs to its respective owners. Public access does not imp
 
 **Check the original source before acting.** Coverage may be incomplete, locations approximate and feeds delayed or unavailable. OklaOSINT does not issue emergency notifications. Use official warnings and instructions for safety decisions. Do not use aircraft snapshots for navigation.
 
+The [WeatherStar build workflow](.github/workflows/weatherstar.yml) compiles a [pinned upstream revision](https://github.com/netbymatt/ws4kp/tree/307f5cc7df31f6b1000260c254addccb8f7578d1) and commits the static files and [MIT license](weatherstar/LICENSE.txt) to the same branch. To upgrade, review and change the pinned revision. No build runs in your browser.
+
 ## Run locally
+
+For a self-hosted WeatherStar, serve the repository over HTTP with the **weatherstar/** directory beside **index.html**. You can also open **weatherstar/** directly. A single downloaded HTML file uses the project's GitHub Pages copy of the player.
 
 Download [index.html](index.html) using GitHub’s Download raw file button. Open it in a current WebGL-enabled browser with an internet connection. No installation, Node.js or server is needed to use the map. Some embedded players require the hosted site.
 
@@ -78,6 +100,17 @@ Use the hosted site for YouTube playback. Local files may lack the HTTP referrer
 [Mike Collier Weather](https://mikecollierwx.com/skycams/) provides 16 live views via Hazcams in the map, Search Assets and Grid View. Camera sources with fewer than 10 locations share the Other filter. Expand Other to switch individual map providers on or off. The switch beside Other controls the entire group. The browser remembers your choices and whether the list is expanded. This includes six [KSWO](https://www.kswo.com/weather/cams/) and eight [KJRH](https://www.kjrh.com/weather/weather-cams) stills at approximate locations. Use Refresh image to request the latest available image. The displayed load time is local to Oklahoma and does not establish when the station captured the image. Grid View labels stills as Static.
 
 ## Radio
+
+### Public safety radio
+
+Thanks to **Braden ([@megahertzok](https://github.com/megahertzok))** for [Oklahoma Radio Map](https://github.com/megahertzok/oklahoma-radio-map), the inspiration for the department, transmitter, signal and coverage views.
+
+Search for a callsign, frequency in MHz, town or agency. Filter the map by county and signal type, open a site to follow its FCC license, or pin a record and the searchable license directory to Grid View. The USGS topographic map provides terrain context.
+
+OklaOSINT builds [its own directory](public-radio.json) each Wednesday at 09:43 UTC from the [FCC ULS private land mobile archive](https://data.fcc.gov/download/pub/uls/complete/l_LMpriv.zip), [USGS National Structures](https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer) and [Census TIGERweb county boundaries](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1). The [refresh script](.github/refresh_public_radio.py) checks all 77 counties, archive date and record counts before publication. A failed refresh leaves the last published file in place.
+
+Facility matches use names and geography. County references are possible leads only. Agency categories and signal formats are inferred. A license authorizes operation and does not establish current use or provide audio. **Licensed area** shows reported mobile authorizations where available. **Estimated range** uses antenna height and a 1.5 m receiver to approximate the radio horizon. It ignores terrain, power and interference. Neither outline guarantees reception.
+
 
 Enable FM-DX · Pryor or KJ5MPH under Radio or search for SDR in Search Assets. The [RX-TX directory](https://rx-tx.info/map-sdr-points) lists two addresses for the same Oklahoma City [OpenWebRX+ receiver](http://home.kyletcreasey.me:7777/). The marker represents the approximate published location in EM15ek. Tuning opens on the operator's HTTP site. The directory entry is bundled and does not report live availability. Each receiver has a separate saved map switch.
 

@@ -37,6 +37,17 @@ The [weekly collector](.github/refresh_flock.py) separates Oklahoma ALPR nodes t
 
 ## Radio
 
+### Public safety radio
+
+Thanks to **Braden ([@megahertzok](https://github.com/megahertzok))** for [Oklahoma Radio Map](https://github.com/megahertzok/oklahoma-radio-map), the inspiration for the department, transmitter, signal and coverage views.
+
+Search for a callsign, frequency in MHz, town or agency. Filter the map by county and signal type, open a site to follow its FCC license, or pin a record and the searchable license directory to Grid View. The USGS topographic map provides terrain context.
+
+OklaOSINT builds [its own directory](public-radio.json) each Wednesday at 09:43 UTC from the [FCC ULS private land mobile archive](https://data.fcc.gov/download/pub/uls/complete/l_LMpriv.zip), [USGS National Structures](https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer) and [Census TIGERweb county boundaries](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1). The [refresh script](.github/refresh_public_radio.py) checks all 77 counties, archive date and record counts before publication. A failed refresh leaves the last published file in place.
+
+Facility matches use names and geography. County references are possible leads only. Agency categories and signal formats are inferred. A license authorizes operation and does not establish current use or provide audio. **Licensed area** shows reported mobile authorizations where available. **Estimated range** uses antenna height and a 1.5 m receiver to approximate the radio horizon. It ignores terrain, power and interference. Neither outline guarantees reception.
+
+
 Enable FM-DX · Pryor or KJ5MPH under Radio or search for SDR in Search Assets. The [RX-TX directory](https://rx-tx.info/map-sdr-points) lists two addresses for the same Oklahoma City [OpenWebRX+ receiver](http://home.kyletcreasey.me:7777/). The marker represents the approximate published location in EM15ek. Tuning opens on the operator's HTTP site. The directory entry is bundled and does not report live availability. Each receiver has a separate saved map switch.
 
 The [FM-DX directory](https://servers.fmdx.org/) lists the [Pryor SDR](https://tuner.oocobol.net/) at 87.7–162.55 MHz. The map uses an approximate location. The operator hosts the tuning page over HTTPS. Available frequencies may vary.
@@ -57,3 +68,7 @@ Each switch displays one KMZ layer. Use the down arrow to save a copy. These sna
 Select a station in YouTube Live or Search Assets to open its player. Map markers are approximate. Grid View includes [KWTV News 9](https://www.youtube.com/watch?v=44nvRDCFob0), [KOTV News On 6](https://www.youtube.com/watch?v=fRqYSbxV5YQ) and [KJRH 2 News](https://www.youtube.com/watch?v=h2VDPvmtgXI). [KOCO 5](https://www.youtube.com/@KOCO/streams), [KFOR](https://www.youtube.com/@kfor4news/streams), [KOKH](https://www.youtube.com/@foxokc/streams) and [KSWO](https://www.youtube.com/@kswotv7news/streams) support automatic detection. The 24/7 label describes station programming. Stream addresses may change. Use the station link for new broadcasts. Playback starts muted and may include ads.
 
 Pin an occasional broadcaster to Grid View or keep its map card open. The player loads automatically when a broadcast is detected and returns to standby afterward. The [scheduled check](.github/workflows/youtube-live.yml) reads public YouTube Live tabs every five minutes when GitHub Actions runs on time. The visible page polls the resulting status every minute. Delays can cause short broadcasts to be missed. Unknown indicates stale or unavailable status. Channel links remain available if YouTube restricts embedding. No YouTube API key is required.
+
+## WeatherStar
+
+[Matt Walsh (@netbymatt)](https://github.com/netbymatt) created [WeatherStar 4000+ (ws4kp)](https://github.com/netbymatt/ws4kp), including the forecast screens and player. OklaOSINT hosts a [static build](weatherstar/) under his [MIT license](weatherstar/LICENSE.txt) and supplies the reference location, display mode and viewing preferences.
