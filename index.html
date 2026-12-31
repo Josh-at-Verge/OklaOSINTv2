@@ -23,7 +23,6 @@
 #wall #cells .gridMapTile>.row button:is(.gridMapExtent,.gridLayerButton){width:auto;flex:none;white-space:nowrap;font:600 clamp(11px,2cqw,16px)/1.5 system-ui;padding:2px 5px;border-radius:5px}
 #wall #cells .gridMapTile>.row button.gridLayerButton[aria-expanded=true]{background:#59dfc2;color:#0b2028}
 @container (max-width:355px){#wall #cells .gridMapTile>.row{gap:2px}#wall #cells .gridMapTile>.row button:is(.gridMapExtent,.gridLayerButton){padding:1px 2px}}
-#wall #cells .gridMapTile>.row .gridMapStyle{font:600 clamp(11px,2cqw,16px) system-ui;flex:none;width:auto;min-width:0;max-width:none;cursor:pointer;padding:2px 3px;height:auto;line-height:1.4;color:#dbedff;background:#203341;border:1px solid #3d5261;border-radius:5px}
 @container (max-width:310px){#wall #cells .gridMapTile>.row,#wall #cells.dense .gridMapTile>.row{height:auto;flex-wrap:wrap;justify-content:center;gap:1px;padding:2px}}
 @container (max-width:335px){#wall #cells .gridMapTile>.row strong{display:none}}
 .gridLayers label small{margin-left:auto;color:#6bd7c6;font-size:10px}
@@ -2499,13 +2498,9 @@ function radarAlerts(view,e){
  }
 }
 const systemDark=matchMedia('(prefers-color-scheme: dark)');
-function gridStyleChoice(){return ['dark','bright'].includes(pref.gridMapStyle)?pref.gridMapStyle:'auto'}
-function gridStyleURL(){
- const selected=gridStyleChoice();
- return 'https://tiles.openfreemap.org/styles/'+(selected==='auto'?(systemDark.matches?'dark':'bright'):selected)
-}
-function updateGridStyle(){for(const r of gridRadars.values())r.applyStyle()}
-systemDark.addEventListener('change',()=>{if(gridStyleChoice()==='auto')updateGridStyle()});
+delete pref.gridMapStyle;
+function gridStyleURL(){return 'https://tiles.openfreemap.org/styles/'+(systemDark.matches?'dark':'bright')}
+systemDark.addEventListener('change',()=>{for(const r of gridRadars.values())r.applyStyle()});
 function gridRadar(box,layersButton){
  gridRadars.get(box)?.dispose();
  const host=node('div'),stamp=node('small','Loading NWS radar…');
@@ -2725,12 +2720,6 @@ function makeTile(a){
    });
    b.className='gridMapExtent';head.insertBefore(b,layersButton)
   }
-  const theme=node('select');theme.className='gridMapStyle';theme.setAttribute('aria-label','Grid Map style');
-  theme.title='Grid Map style · Auto follows your system theme';
-  for(const name of ['Dark','Bright','Auto'])theme.add(new Option(name,name.toLowerCase()));
-  theme.value=gridStyleChoice();
-  theme.onchange=()=>{pref.gridMapStyle=theme.value;save();updateGridStyle()};
-  head.insertBefore(theme,layersButton)
  }
  if(dir||x.image){const tag=node('span',dir||'Static');tag.className='dir';head.append(tag)}
  const refresh=()=>{
