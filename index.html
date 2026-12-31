@@ -262,7 +262,7 @@ h2,.micro{font-size:11px;letter-spacing:1.45px;text-transform:uppercase;color:va
 .dropEmpty{display:grid;place-items:center}
 
 #wall #gridPreset{width:auto;max-width:190px;cursor:pointer}
-#wall .vacant{display:grid;place-items:center;min-height:0;border:1px dashed #273847;color:#45596a;border-radius:8px;background:#0b131b;font-size:clamp(17px,1.2vw,32px);font-variant-numeric:tabular-nums}
+#wall .vacant{min-width:0;overflow:hidden;display:grid;place-items:center;min-height:0;border:1px dashed #273847;color:#45596a;border-radius:8px;background:#0b131b;font-size:clamp(17px,1.2vw,32px);font-variant-numeric:tabular-nums}
 #wall #layoutHint{font-weight:500;color:var(--dim)}
 @media(min-width:2500px){
  #wall #bar button,#wall #bar select,#wall #bar small,#wall .feed .row strong,#wall .feed .dir{font-size:clamp(16px,.52vw,22px)}
@@ -2261,14 +2261,21 @@ const layouts={
  stage:['7 · Center stage',5,3,[0,1,3]],
  eight:['8 · Large + L strip',4,4,[0,0,3]],
  dual:['10 · Twin focus',4,4,[0,0,2],[0,2,2]],
+ wings:['12 · Twin wings',6,3,[0,0,2],[0,4,2]],
  thirteen:['13 · Center ring',4,4,[1,1,2]],
+ diagonal:['14 · Diagonal focus',5,4,[0,0,2],[2,3,2]],
  surround:['17 · Spotlight',5,5,[1,1,3]],
  pair:['18 · Twin center',6,4,[1,1,2],[1,3,2]],
- command:['24 · Quad center',6,6,[1,1,2],[1,3,2],[3,1,2],[3,3,2]]
+ lookout:['20 · Wide focus',7,4,[0,2,3]],
+ command:['24 · Quad center',6,6,[1,1,2],[1,3,2],[3,1,2],[3,3,2]],
+ anchor:['25 · Anchor',7,4,[1,0,2]],
+ bookends:['30 · Bookends',9,4,[1,0,2],[1,7,2]],
+ mosaic:['36 · Four corners',8,6,[0,0,2],[0,6,2],[4,0,2],[4,6,2]]
 };
 const panorama={
  dual:[8,2,[0,2,2],[0,4,2]],
  command:[9,4,[0,2,2],[0,5,2],[2,2,2],[2,5,2]],
+ mosaic:[12,4,[0,0,2],[0,10,2],[2,0,2],[2,10,2]],
  thirtysix:[9,4]
 };
 if(Array.isArray(pref.wallKeys)&&pref.wallKeys.length>GRID_LIMIT){
@@ -2296,54 +2303,71 @@ function presetSlots(cols,rows,featured){
  }
  return slots
 }
+// Choose a layout for the actual space left after the sidebar and controls.
+function fitPreset(id,w,h,gap,n){
+ if(id==='auto')return null;
+ const [cols,rows,...featured]=w/h>2.65&&panorama[id]||layouts[id].slice(1);
+ const slots=presetSlots(cols,rows,featured);
+ if(n>slots.length)return null;
+ const portrait=h>w;
+ const across=portrait?rows:cols,down=portrait?cols:rows;
+ if((w+gap)/across-gap<168||(h+gap)/down-gap<112)return null;
+ return {cols:across,rows:down,slots:portrait?slots.map(([r,c,size])=>[c,r,size]):slots}
+}
 function presetGrid(w,h,gap){
- const mode=gridPreset.value;
- const [cols,rows,...spans]=(w/h>2.65&&panorama[mode])||layouts[mode].slice(1);
- if(cols)cells.querySelector('.empty')?.remove();
- for(const empty of cells.querySelectorAll('.vacant,.dropEmpty'))empty.remove();
- const hint=el('layoutHint');hint.hidden=true;
- if(!cols)return false;
- if((w-gap*(cols-1))/cols<210||h>w&&cols>=4){
-  hint.textContent='Auto · narrow window';hint.hidden=false;return false
+ const available=new Map();
+ for(const opt of gridPreset.options){
+  if(opt.value==='auto')continue;
+  const layout=fitPreset(opt.value,w,h,gap,gridItems.length);
+  opt.hidden=opt.disabled=!layout;
+  if(layout)available.set(opt.value,layout)
  }
- syncSlots();const slots=presetSlots(cols,rows,spans),pages=Math.ceil((Math.max(0,...slotOrder)+1)/slots.length);
+ for(const group of gridPreset.querySelectorAll('optgroup'))group.hidden=![...group.children].some(o=>!o.hidden);
+ const desired=site?gridPreset.value:pref.gridPreset;
+ const mode=available.has(desired)?desired:'auto';
+ if(gridPreset.value!==mode)gridPreset.value=mode;
+ for(const empty of cells.querySelectorAll('.vacant,.dropEmpty'))empty.remove();
+ el('layoutHint').hidden=true;
+ cells.scrollTop=0;
+ if(mode==='auto')return false;
+ cells.querySelector('.empty')?.remove();
+ const {cols,rows,slots}=available.get(mode);
+ syncSlots();
+ if(slotOrder.some(i=>i>=slots.length))slotOrder=gridItems.map((_,i)=>i);
  const cards=new Map([...cells.children].map(c=>[c.asset,c]));
- const tileHeight=Math.max(144,(h-gap*(rows-1))/rows);
  cells.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';
- cells.style.gridTemplateRows='repeat('+rows*pages+', '+tileHeight+'px)';
- if(pages>1||tileHeight*rows+gap*(rows-1)>h+1){hint.textContent='Scroll for more ↓';hint.hidden=false}
- for(let i=0;i<Math.min(GRID_LIMIT,pages*slots.length);i++){
-  const [row,col,size]=slots[i%slots.length],top=row+rows*Math.floor(i/slots.length);
+ cells.style.gridTemplateRows='repeat('+rows+',minmax(0,1fr))';
+ slots.forEach(([row,col,size],i)=>{
   let card=cards.get(gridItems[slotOrder.indexOf(i)]);
   if(!card){
    card=node('div',String(i+1).padStart(2,'0'));card.className='vacant';card.setAttribute('aria-hidden','true');cells.append(card)
   }
-  card.style.gridArea=(top+1)+' / '+(col+1)+' / span '+size+' / span '+size;
+  card.style.gridArea=(row+1)+' / '+(col+1)+' / span '+size+' / span '+size;
   card.dataset.position=i+1
- }
+ });
  return true
 }
-
 function gridSizing(){
  if(wall.hidden||!cells.clientWidth||standaloneFeed)return;
  cells.classList.toggle('dense',gridItems.length>=12||layouts[gridPreset.value][1]>=5||cells.clientWidth>cells.clientHeight*2.65);const n=gridItems.length,css=getComputedStyle(cells),gap=parseFloat(css.gap);
  const w=cells.clientWidth-2*parseFloat(css.paddingLeft),h=cells.clientHeight-2*parseFloat(css.paddingTop);
+ if(!w||h<=0)return;
  if(presetGrid(w,h,gap))return;
  if(!n){cells.style.gridTemplateColumns=cells.style.gridTemplateRows='1fr';if(!cells.children.length){const blank=node('div','Drop an asset here');blank.className='dropEmpty';cells.append(blank)};return}
  // Compare balanced row layouts using the visible 16:9 area after the header.
- const cap=Math.max(1,Math.floor((w+gap)/(240+gap))),minRows=Math.ceil(n/cap);
+ const minRows=1;
  let rows=minRows,best=-1;
  for(let r=minRows;r<=n;r++){
   const height=(h+gap)/r-gap;
-  if(r>minRows&&height<144)break;
+  if(r>1&&height<48)break;
   const count=Math.floor(n/r),extra=n%r;
-  const size=c=>Math.min((w+gap)/c-gap,Math.max(1,height-(cells.classList.contains("dense")?30:36))*16/9);
+  const size=c=>Math.max(0,Math.min((w+gap)/c-gap,Math.max(1,height-(cells.classList.contains("dense")?30:36))*16/9));
   const score=(r-extra)*count*size(count)+extra*(count+1)*size(count+1);
   if(score>best){rows=r;best=score}
  }
  const base=Math.floor(n/rows),extra=n%rows,tracks=extra?base*(base+1):base;
  cells.style.gridTemplateColumns='repeat('+tracks+',minmax(0,1fr))';
- cells.style.gridTemplateRows='repeat('+rows+',minmax('+((h+gap)/rows-gap<144?Math.max(144,Math.min(240,(w/Math.ceil(n/rows))*9/16+36)):144)+'px,1fr))';
+ cells.style.gridTemplateRows='repeat('+rows+',minmax(0,1fr))';
  const cards=new Map([...cells.children].map(c=>[c.asset,c]));
  let i=0;
  for(let row=0;row<rows;row++){
@@ -3115,7 +3139,7 @@ el('fullGrid').onclick=async()=>{
  catch{gridMessage('Full screen is unavailable in this browser. Close the left pane for more space.')}
 };
 document.addEventListener('fullscreenchange',()=>{syncGridScreen();gridSizing()});
-for(let n of [1,2,4,6,7,8,9,10,13,16,17,18,24,36])el('nearest').add(new Option('Nearest '+n,n));
+for(let n of [1,2,4,6,7,8,9,10,12,13,14,16,17,18,20,24,25,30,36])el('nearest').add(new Option('Nearest '+n,n));
 el('nearest').onchange=e=>{const n=+e.target.value;if(n){const next=closest(n);if(!next.length){gridMessage('No matching assets. Check Nearest settings.');e.target.value='';return}gridMessage('');if(gridPreset.value!=='auto'&&next.length>presetSlots(...layouts[gridPreset.value].slice(1,3),layouts[gridPreset.value].slice(3)).length){pref.gridPreset=gridPreset.value='auto'}cells.scrollTop=0;slotOrder=[];gridItems=next;cells.replaceChildren();renderGrid();arrangeNearest();saveGrid();if(next.length<n)gridMessage('Only '+next.length+' matching assets available.');e.target.value=''}};
 compactGrid.addEventListener('change',()=>{if(!wall.hidden&&!standaloneFeed)gridSizing()});
 for(const [kind,delay] of [['KWTV',275000],['MESO',300000]])setInterval(()=>{
