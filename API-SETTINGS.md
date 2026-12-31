@@ -4,7 +4,9 @@ Select **API Keys** between Oklahoma and the clock at the bottom of the sidebar 
 
 - **Windy.com** — Apply a [Map Forecast browser key](https://api.windy.com/keys) authorized for this origin. Open Weather Radar (Windy) in Grid View for layers and altitude. Clear restores the standard embed. Reloading clears the key.
 
-Under **Data Sources → Local Data**, add images, audio, video or text notes. Drag map pins to reposition them. Select **Save on this device** before adding files to keep them in this browser across reloads. KML, KMZ and GeoJSON imports up to 12 MB per file remain in the current tab.
+Under **Upload Local Assets**, add images, audio, video or text notes. Drag map pins to reposition them. Select **Save on this device** before adding files to keep them in this browser across reloads.
+
+Under **Upload Local Map Data**, KML, KMZ and GeoJSON imports up to 12 MB per file remain in the current tab.
 
 Only Cameras and Weather start expanded. Core enables live camera providers and NWS radar, leaving OK Mesonet off. None clears the selected map sources.
 
