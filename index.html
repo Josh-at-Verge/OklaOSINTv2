@@ -39,6 +39,19 @@
 #wall #bar #gridTitle:has(svg){font-size:clamp(17px,1.1vw,23px);color:var(--mint);line-height:1.45}
 #gridTitle svg{width:1.35em;height:1.35em;margin-right:7px;vertical-align:-.32em}
 #wall #bar #toMap{display:inline-flex;align-items:center;gap:5px;color:var(--mint);white-space:nowrap}
+#wall #bar #nearGear{font:20px/1 system-ui;padding:5px;color:var(--mint);min-width:32px}
+#nearOptions{width:min(370px,94vw);max-height:92dvh;padding:18px;background:var(--bg);color:#ecf4ff;border:1px solid #405668;border-radius:14px;box-shadow:0 12px 45px #0008;overflow:auto;--c:var(--mint)}
+#nearOptions::backdrop{background:#040b12ab}
+#nearOptions strong{font-size:18px}
+#nearOptions p{font:13px/1.4 system-ui;color:#b7ccdb;margin:10px 0}
+#nearOptions label{display:flex;align-items:center;justify-content:space-between;padding:6px 0;cursor:pointer;font-size:14px}
+#nearOptions .nearDirections{padding-left:16px;font-size:13px;color:#bdcfde}
+#nearOptions label:has(:disabled){opacity:.5;cursor:default}
+#nearOptions input{cursor:inherit}
+#nearStations{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+#nearOptions button[type=submit]{background:var(--mint);color:#0d2325;font-weight:bold}
+#nearOptions button:disabled{opacity:.45}
+@media(max-width:420px){#wall #bar #gridPreset{max-width:110px}#wall #bar #nearest{width:90px}}
 </style><script>/*Copyright (c) 2023, MapLibre contributors
 
 All rights reserved.
@@ -548,7 +561,7 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 <button id="gridSources" aria-controls="rail" aria-expanded="false">→ Open</button><button id="toMap" title="Return to Map View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg><span>Map View</span></button><h2 id="gridTitle">Grid View</h2>
 <button id="myWall">Grid View</button>
 <div class="gridSelectors"><select id="gridPreset" aria-label="Grid layout" title="Grid layout"></select>
-<select id="nearest" aria-label="Load nearest cameras" title="Replace grid with nearest cameras"><option value="">Nearest…</option></select></div><small id="layoutHint" hidden></small>
+<select id="nearest" aria-label="Load nearest assets" title="Replace grid with nearest selected assets"><option value="">Nearest…</option></select><button id="nearGear" aria-label="Nearest settings" title="Nearest settings" aria-haspopup="dialog" aria-controls="nearOptions">⚙</button></div><small id="layoutHint" hidden></small>
 <button id="fullGrid" class="toolsIcon" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div>
 <p id="wallStatus" role="status" hidden></p><span id="tileNotice" role="status"></span><div id="cells"></div></div></div>
 <script>
@@ -2080,14 +2093,73 @@ function flightTile(x,box){
 const byKey=new Map([...choices,radarAsset,windyAsset,aircraftAsset,exchangeAsset].map(a=>[a.key,a]));
 for(const k of [...(Array.isArray(pref.wallKeys)?pref.wallKeys:[]),new URLSearchParams(location.search).get('player')])if(/^aviation:~?[0-9a-f]{6}$/.test(k))flightKey(k.slice(9));
 let gridItems=[],site=null,previousFocus,ownsScreen=false;
+const nearProviders=[...new Set(choices.filter(({x})=>!x.code&&!x.image&&!tvStations[x.kind]).map(a=>a.x.kind))];
+function nearDefaults(){return {providers:[...nearProviders],directions:false,mesonet:false}}
+function nearSettings(){
+ const config=pref.nearestOptions;
+ if(!Array.isArray(config?.providers))return nearDefaults();
+ const providers=nearProviders.filter(k=>config.providers.includes(k));
+ return providers.length||config.mesonet?{providers,directions:!!config.directions,mesonet:!!config.mesonet}:nearDefaults()
+}
 function closest(n){
- const seen=new Set(),items=[];
- for(const a of choices.filter(a=>!a.x.code&&!a.x.image&&!tvStations[a.x.kind]).sort((a,b)=>a.x.distance-b.x.distance)){
- if(!seen.has(a.x)){seen.add(a.x);items.push(a)}
- if(items.length===n)break
+ const {providers,directions,mesonet}=nearSettings(),seen=new Set(),items=[];
+ const candidates=choices.filter(({x})=>x.code?mesonet:providers.includes(x.kind));
+ candidates.sort((a,b)=>a.x.distance-b.x.distance);
+ for(const a of candidates){
+  if(seen.has(a.x)&&!(directions&&a.x.kind==='ODOT'))continue;
+  seen.add(a.x);items.push(a);
+  if(items.length===n)break
  }
  return items
 }
+function setupNearest(){
+ const dialog=node('dialog');dialog.id='nearOptions';dialog.setAttribute('aria-labelledby','nearTitle');
+ dialog.innerHTML=`<form>
+ <div class="row"><strong id="nearTitle">Nearest settings</strong><button type="button" class="push" aria-label="Close settings">×</button></div>
+ <p>Choose which sources to rank by distance from your Reference Point. Map filters stay separate.</p>
+ <div class="row"><b>Camera providers</b><button type="button" class="push link" id="nearAll">All</button><button type="button" class="link" id="nearNone">None</button></div>
+ <div id="nearProviders"></div>
+ <div id="nearStations"></div>
+ <p id="nearInfo" role="status"></p>
+ <div class="row"><button type="button" id="nearReset">Defaults</button><button type="submit" class="push">Save settings</button></div>
+ </form>`;
+ wall.append(dialog);
+ const form=dialog.querySelector('form'),saveBtn=form.querySelector('[type=submit]');
+ function option(parent,title,color){
+  const label=node('label'),input=node('input');input.type='checkbox';input.setAttribute('role','switch');
+  label.style.setProperty('--c',color);label.append(node('span',title),input);parent.append(label);return input
+ }
+ const cameras={},list=el('nearProviders');let dirs;
+ for(const id of nearProviders){
+  cameras[id]=option(list,layers[id][0],layers[id][1]);
+  if(id==='ODOT'){
+   dirs=option(list,'Multiple ODOT directions','var(--mint)');
+   dirs.parentElement.className='nearDirections'
+  }
+ }
+ const meso=option(el('nearStations'),'OK Mesonet stations','var(--mint)');
+ const selected=()=>nearProviders.filter(id=>cameras[id].checked);
+ function update(){
+  dirs.disabled=!cameras.ODOT.checked;
+  saveBtn.disabled=!selected().length&&!meso.checked;
+  el('nearInfo').textContent=saveBtn.disabled?'Select a camera provider or OK Mesonet stations.':(dirs.checked&&!dirs.disabled?'Each direction uses a tile. ':'')+'Changes apply next time you choose Nearest.'
+ }
+ function fill(config){
+  for(const id of nearProviders)cameras[id].checked=config.providers.includes(id);
+  dirs.checked=config.directions;meso.checked=config.mesonet;update()
+ }
+ el('nearGear').onclick=()=>{fill(nearSettings());dialog.showModal()};
+ dialog.querySelector('[aria-label="Close settings"]').onclick=()=>dialog.close();
+ dialog.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
+ for(const name of ['All','None'])el('near'+name).onclick=()=>{for(const input of Object.values(cameras))input.checked=name==='All';update()};
+ el('nearReset').onclick=()=>fill(nearDefaults());
+ form.onchange=update;
+ form.onsubmit=e=>{
+  e.preventDefault();if(saveBtn.disabled)return;
+  pref.nearestOptions={providers:selected(),directions:dirs.checked,mesonet:meso.checked};save();dialog.close()
+ }
+}
+setupNearest();
 function myGrid(){return Array.isArray(pref.wallKeys)?[...new Set(pref.wallKeys)].map(k=>byKey.get(k)).filter(Boolean).slice(0,GRID_LIMIT):closest(4)}
 function saveGrid(){
  syncSlots();
@@ -2942,7 +3014,7 @@ function dropAsset(a,target){
 
 function renderGrid(){
  gridMessage('');el('gridTitle').textContent=site?site.name:'Grid View';if(!site)el('gridTitle').prepend(el('gridOpen').querySelector('svg').cloneNode(true));el('gridTitle').title=el('gridTitle').textContent;
- el('myWall').hidden=!site;el('nearest').hidden=!!site;
+ el('myWall').hidden=!site;el('nearGear').hidden=el('nearest').hidden=!!site;
  for(const c of [...cells.children])if(!gridItems.includes(c.asset))c.remove();
  for(const a of gridItems)if(![...cells.children].some(c=>c.asset===a))makeTile(a);
  if(!gridItems.length&&gridPreset.value==='auto'){let msg=node('div','Drag a camera or station here from Search Assets.');msg.className='empty';msg.append(gridButton('Search assets','Search Assets',()=>{showSources();setPane('search');el('find').focus()}));cells.append(msg)}
@@ -2991,7 +3063,7 @@ el('fullGrid').onclick=async()=>{
 };
 document.addEventListener('fullscreenchange',()=>{syncGridScreen();gridSizing()});
 for(let n of [1,2,4,6,7,8,9,10,13,16,17,18,24,36])el('nearest').add(new Option('Nearest '+n,n));
-el('nearest').onchange=e=>{const n=+e.target.value;if(n){gridMessage('');if(gridPreset.value!=='auto'&&n>presetSlots(...layouts[gridPreset.value].slice(1,3),layouts[gridPreset.value].slice(3)).length){pref.gridPreset=gridPreset.value='auto'}cells.scrollTop=0;slotOrder=[];gridItems=closest(n);saveGrid();cells.replaceChildren();renderGrid();e.target.value=''}};
+el('nearest').onchange=e=>{const n=+e.target.value;if(n){const next=closest(n);if(!next.length){gridMessage('No matching assets. Check Nearest settings.');e.target.value='';return}gridMessage('');if(gridPreset.value!=='auto'&&next.length>presetSlots(...layouts[gridPreset.value].slice(1,3),layouts[gridPreset.value].slice(3)).length){pref.gridPreset=gridPreset.value='auto'}cells.scrollTop=0;slotOrder=[];gridItems=next;saveGrid();cells.replaceChildren();renderGrid();if(next.length<n)gridMessage('Only '+next.length+' matching assets available.');e.target.value=''}};
 compactGrid.addEventListener('change',()=>{if(!wall.hidden&&!standaloneFeed)gridSizing()});
 for(const [kind,delay] of [['KWTV',275000],['MESO',300000]])setInterval(()=>{
  if(!wall.hidden&&!document.hidden)for(let card of cells.children)if(card.asset?.x.kind===kind)card.refresh()
