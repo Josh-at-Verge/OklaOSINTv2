@@ -1,4 +1,4 @@
-# OklaOSINT
+[![OklaOSINT — Oklahoma Radar](docs/branding/oklaosint-banner.png)](https://josh-at-verge.github.io/OklaOSINTv2/)
 
 <h2 align="center"><a href="https://josh-at-verge.github.io/OklaOSINTv2/">Open OklaOSINT</a></h2>
 
@@ -8,7 +8,7 @@ Explore Oklahoma on an interactive map, then build a dashboard around the places
 
 ![Twin center layout with an aircraft map and a Mesonet temperature map surrounded by cameras and station readings](docs/screenshots/twin-center.png)
 
-## What does OSINT mean?
+## <img src="docs/branding/radar-128.png" width="36" height="36" align="absmiddle" alt=""> What does OSINT mean?
 
 **Open-source intelligence (OSINT)** is the practice of gathering, comparing and interpreting publicly available information to answer a question. Here, “open source” describes where the information comes from.
 
