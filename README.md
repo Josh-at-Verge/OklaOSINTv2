@@ -1,42 +1,61 @@
-# OklaOSINTv2
+# OklaOSINT
 
-[Open the live map](https://josh-at-verge.github.io/OklaOSINTv2/)
+[Open OklaOSINT](https://josh-at-verge.github.io/OklaOSINTv2/) · [Sources and coverage](SOURCES.md) · [Credits](CREDITS.md) · [API settings](API-SETTINGS.md)
 
-Explore Oklahoma cameras, weather, road conditions and public data in a single browser map.
+Explore Oklahoma on an interactive map, then build a dashboard around the places you care about. Compare traffic cameras with weather radar, check nearby Oklahoma Mesonet stations, or follow local broadcasts and aircraft activity alongside the map.
 
-![Oklahoma county lines, earthquake locations and wildland fire incidents](docs/screenshots/oklaosint-v2.jpg)
+![Twin center layout with an aircraft map and a Mesonet temperature map surrounded by cameras and station readings](docs/screenshots/twin-center.png)
 
-Download [index.html](index.html) using GitHub’s Download raw file button. Open it in a current WebGL-enabled browser with an internet connection. No installation, Node.js or server is needed to use the map.
+## What does OSINT mean?
 
-## Explore
+**Open-source intelligence (OSINT)** is the practice of gathering, comparing and interpreting publicly available information to answer a question. Here, “open source” describes where the information comes from.
 
-Search Assets finds cameras, stations, individual map records, measurements, provider links and layers, including ones that are switched off. Try a county, road, airport, USGS gauge ID or a sign message. Results arrive as the browser downloads public datasets. The search text stays in your browser. Selecting a mapped result turns on its layer and zooms to it. Imagery is searchable by layer name.
+For example, is rain affecting a stretch of I-40? Start with National Weather Service radar, check recent rainfall at nearby Mesonet stations, then open an Oklahoma Traffic camera to see the road. Compare the timestamps before drawing a conclusion. A camera image, a station reading and a radar scan can each represent a different moment.
 
-- Set the reference ZIP code or choose Use location. Local and Statewide change the map extent.
-- Expand a category and select layers. Core enables the cameras, stations and radar. None clears the map. Display preferences are saved in this browser.
-- Select a report, polygon or observation, then **Nearby cameras**. Distances are measured from the clicked point. Choose one of five nearby cameras to start playback.
-- Select Station readings and choose a measurement. Shading estimates values between stations. Zoom in for more labels. Wind arrows point downwind.
-- Numbers beside layers show records loaded, including records outside the viewport. A zero means the source returned no matching records. Unavailable indicates a failed request. Stale feed means data failed a freshness check.
+## Explore the map
 
-YouTube Live groups confirmed broadcasts under Online Streams with a red Live badge. Offline Streams is collapsed by default. Unverified channels stay below both groups until a check succeeds.
+1. Set a **Reference Point** with a ZIP code or choose **Use location**. Switch between **Local** and **Statewide** to change the map extent.
+2. Open **Data Sources** or **Search Assets**. Filter by **Map** for the main map, **Grid** for standalone tiles or **Layers** for overlays inside a Grid Map. **All** shows every capability.
+3. Select a marker to inspect the source. Choose **Add to grid** to keep it in view while you explore. **Core** enables cameras and NWS radar. **None** clears the selected sources.
 
-YouTube Live also features Visit Elk City’s [downtown](https://www.youtube.com/watch?v=pXPVFYzxe3s) and [southeast](https://www.youtube.com/watch?v=uYSHeOIj9zM) cameras, [Visit Woodward](https://www.youtube.com/watch?v=bBhZoLZBmNs), [KFDX/KJTL Lawton](https://www.youtube.com/watch?v=n7uM73bpS3E) and [Central OK Wildlife](https://www.youtube.com/watch?v=gvJUnZHGNzs). Pins are approximate, with only a regional marker for the bird feeder. Stream availability depends on each publisher.
+![Map View near Oklahoma City with the KFOR Kickapoo camera open and an Add to grid button](docs/screenshots/map-camera.png)
 
-## Grid View
+Under **Weather**, turn on **Station readings** for individual observations or **Station heat map** for estimated conditions between stations. In the wind view, arrows point downwind. You can also explore alerts, road closures, wildfire reports, river gauges and public boundaries.
 
-Mesonet tiles adjust to the available width and height, showing up to 16 observations and the observation time.
+![Oklahoma Mesonet wind speeds and direction arrows alongside camera clusters across the state](docs/screenshots/mesonet-wind.png)
 
-Drag Weather Radar from Weather or Search Assets to add an NWS radar map centered on your reference point. The Weather pane controls radar visibility and opacity, OK Mesonet pins, independent Station readings and Station heat map switches with a shared measurement, lightning, and GOES imagery on both maps. Adding a radar tile turns radar on. Turning radar off keeps the tile and its other weather layers visible. Each map loads observations for its own bounds. Select a station to see its readings. Radar refreshes every two minutes. Alerts & outlooks also controls both maps. Select a shaded area or storm report in the radar tile to read the details. Click a camera once to add it and again to remove it. Core leaves YouTube channel selections unchanged.
+## Build a Grid View
 
-In Grid View, expand a camera provider, Weather → OK Mesonet, or YouTube Live under Data Sources. Hover to preview and drag an individual station, camera or channel onto a tile. Offline channels wait for the next broadcast. Search Assets also supports dragging. The chevrons switch sections without clearing your query. Camera visibility switches control the map independently. Static tiles need manual refresh. Hover over a camera or station to preview it. Click to add it, or drag a specific camera direction directly from the results. Drag it to an empty slot to add it or onto an occupied tile to replace that feed. If the asset is already displayed, the two tiles swap. On touchscreens, drag using the handle.
+- **Choose a layout.** Use Auto to fit the available space or select a preset. Grid View remembers up to 36 tiles in your browser.
+- **Find nearby sources.** Use **Load** to select providers, traffic camera directions, Mesonet stations and a Grid Map. **Nearest** replaces the grid with nearby selections.
+- **Arrange tiles.** Hover over a source to preview it. Drag it onto an occupied tile to replace that tile, or drag one tile header onto another to swap them. A traffic camera with multiple directions opens a temporary grid.
+- **Compare up to four maps.** Choose Grid Maps 1–4 under Weather. Each remembers its position, zoom, layer overrides, radar opacity and station measurement. Layers follow the main map until you override them. Radar starts enabled.
 
-Choose Auto · Fit all, Equal tiles, or Featured feeds. Center stage places six smaller feeds around a main feed. Quad center gives four featured feeds a surrounding ring of 20. Video wall fits 36 tiles in 9 × 4 on panoramic screens or 6 × 6 on standard landscape displays. Older grids above 36 retain their previous layout in the browser preferences under previousLargeGrid and open with the first 36 assets. The 36-asset limit covers saved positions. Simultaneous playback depends on your device, connection and stream providers. Selecting a Nearest count larger than the current preset switches to Auto. Choose a split, a uniform grid or a layout with one or two featured feeds. Extra feeds continue below the first screen. Narrow windows temporarily use Auto. The browser remembers your preset.
+### Wide focus
 
-Drag a tile by its header or dotted handle onto another tile to swap their positions. Use Escape to cancel a drag, or focus the handle and press an arrow key to move by one position. My grid saves the order in your browser. Direction grids remain temporary. In Auto, rows rebalance as you resize, open the picker or change the tile count. Small screens scroll vertically when necessary.
+Keep aircraft activity in the center with nearby cameras and weather stations around the edges. The ADS-B.lol overlay shows timestamped snapshots. Check the displayed time for delays.
 
-Choose the grid icon before Local to open My grid. The first visit shows four nearby cameras. Add cameras, individual ODOT directions and Oklahoma Mesonet stations from Search Assets or asset details. Up to 36 tiles are saved in this browser. The Nearest menu replaces the layout with cameras closest to your reference point.
+![Wide focus layout with a central aircraft map and Oklahoma City and Yukon station observations](docs/screenshots/wide-focus.png)
 
-Selecting an ODOT site with multiple directions opens a temporary grid. Use + on a direction to save it to My grid. Fill browser hides the picker and Full screen uses browser fullscreen. Choose Map to return and stop the grid streams.
+### Center stage
+
+Compare two communities using a statewide temperature map, local radio, cameras and station readings. Some providers open an external player. A **Static** label identifies a still image.
+
+![Center stage layout comparing Altus and Woodward cameras, FM radio and Mesonet readings](docs/screenshots/center-stage.png)
+
+## Data sources and disclaimer
+
+OklaOSINT is an independent viewer for publicly available information. The project does not operate the cameras or host or rebroadcast third-party live audio and video. Your browser connects to the providers through embedded players or links. Providers control availability and may require an account or API key for some features.
+
+**What this repository hosts.** In addition to the application and screenshots, the repository stores source directories, selected public map datasets and periodically refreshed snapshots, including [ADS-B.lol aircraft positions](https://github.com/Josh-at-Verge/OklaOSINTv2/tree/aircraft-data). These copies can lag behind the original sources. User-selected local files are separate from the public catalog.
+
+Third-party content belongs to its respective owners. Public access does not imply permission to redistribute it. Please respect provider terms, licenses and individual privacy. Listing a source does not imply endorsement or affiliation.
+
+**Check the original source before acting.** Coverage may be incomplete, locations approximate and feeds delayed or unavailable. OklaOSINT does not issue emergency notifications. Use official warnings and instructions for safety decisions. Do not use aircraft snapshots for navigation.
+
+## Run locally
+
+Download [index.html](index.html) using GitHub’s Download raw file button. Open it in a current WebGL-enabled browser with an internet connection. No installation, Node.js or server is needed to use the map. Some embedded players require the hosted site.
 
 ## Coverage and credits
 
@@ -48,7 +67,7 @@ Under **Closed Cameras**, select **Flock cameras** (pink) or **Other ALPR camera
 
 ## Campus, railroad and marina views
 
-Enable Cameras → Other for OSU Smile Cams (four Stillwater views), OMRA Railcams (two Oklahoma City views) and Belle Starr Marina on Lake Eufaula. Markers are approximate venue locations. Zoom into a shared marker to choose a camera. Search Assets and the Grid View picker also support each camera.
+Enable Cameras → Other Cameras for OSU Smile Cams (four Stillwater views), OMRA Railcams (two Oklahoma City views) and Belle Starr Marina on Lake Eufaula. Markers are approximate venue locations. Zoom into a shared marker to choose a camera. Search Assets and the Grid View picker also support each camera.
 
 Use the hosted site for YouTube playback. Local files may lack the HTTP referrer required by the player. The arrow on a grid tile opens the provider directly. Live broadcasts may stop or change addresses.
 
@@ -64,22 +83,26 @@ The [FM-DX directory](https://servers.fmdx.org/) lists the [Pryor SDR](https://t
 
 ### Broadcastify scanners
 
-Enable Radio → Broadcastify scanners, then select a county or search by feed name. The bundled [Oklahoma feed directory](https://www.broadcastify.com/listen/stid/40) snapshot includes 134 distinct feeds listed online across 62 counties when checked. Some serve multiple counties. [Census county reference points](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1) represent coverage areas. Current availability and playback are provided on Broadcastify in a new tab. OklaOSINT does not host audio.
+Enable Radio & Communications → Broadcastify Stations, then select a county or search by feed name. The bundled [Oklahoma feed directory](https://www.broadcastify.com/listen/stid/40) snapshot includes 134 distinct feeds listed online across 62 counties when checked. Some serve multiple counties. [Census county reference points](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1) represent coverage areas. Current availability and playback are provided on Broadcastify in a new tab. OklaOSINT does not host audio.
 
-## Other · downloadable Oklahoma layers
+## Geography & Reference
 
 Each switch displays one KMZ layer. Use the down arrow to save a copy. These snapshots preserve source geometry with shorter labels and descriptions. Boundaries are for reference only.
 
 - [Census 2024 cartographic boundary KML, Oklahoma (40), 1:500,000](https://www2.census.gov/geo/tiger/GENZ2024/kml/) — [119th Congress](data/maps/cd119.kmz), [state Senate](data/maps/sldu.kmz), [state House](data/maps/sldl.kmz), [unified schools](data/maps/unsd.kmz), [elementary schools](data/maps/elsd.kmz).
 - [58 historical tornado tracks](data/maps/paths.kmz) from five NWS Norman events in 2024 — [04/26](https://www.weather.gov/oun/events-20240426), [04/27](https://www.weather.gov/oun/events-20240427), [04/30](https://www.weather.gov/oun/events-20240430), [05/06](https://www.weather.gov/oun/events-20240506), [05/19](https://www.weather.gov/oun/events-20240519). This is a selection of historical surveys, not a warning feed or a complete statewide record.
 
-## Local Data Files
+## Upload Local Data
 
-Choose one or more KML, KMZ or GeoJSON files. Each creates a searchable layer with a visibility switch, Fit and Remove. The browser reads files locally and forgets them on reload. Zooming can request online basemap tiles for the viewed area. The public Other layers need an internet connection.
+Choose one or more KML, KMZ or GeoJSON files. Each creates a searchable layer with a visibility switch, Fit and Remove. The browser reads files locally and forgets them on reload. Zooming can request online basemap tiles for the viewed area. The public Geography & Reference layers need an internet connection.
 
 Use longitude and latitude coordinates. Point, line, polygon, multipart and KML track geometries are supported. Styles, image overlays, pop-up HTML and network links are ignored. Each file is limited to 12 MB, 5,000 features and 300,000 vertices. KMZ supports stored or deflated archives with up to 32 KML documents totaling 12 MB expanded.
 
-## YouTube Live
+## Live Broadcasts
+
+YouTube Live groups confirmed broadcasts under Online Streams with a red Live badge. Offline Streams is collapsed by default. Unverified channels stay below both groups until a check succeeds.
+
+YouTube Live also features Visit Elk City’s [downtown](https://www.youtube.com/watch?v=pXPVFYzxe3s) and [southeast](https://www.youtube.com/watch?v=uYSHeOIj9zM) cameras, [Visit Woodward](https://www.youtube.com/watch?v=bBhZoLZBmNs), [KFDX/KJTL Lawton](https://www.youtube.com/watch?v=n7uM73bpS3E) and [Central OK Wildlife](https://www.youtube.com/watch?v=gvJUnZHGNzs). Pins are approximate, with only a regional marker for the bird feeder. Stream availability depends on each publisher.
 
 Select a station in YouTube Live or Search Assets to open its player. Map markers are approximate. Grid View includes [KWTV News 9](https://www.youtube.com/watch?v=44nvRDCFob0), [KOTV News On 6](https://www.youtube.com/watch?v=fRqYSbxV5YQ) and [KJRH 2 News](https://www.youtube.com/watch?v=h2VDPvmtgXI). [KOCO 5](https://www.youtube.com/@KOCO/streams), [KFOR](https://www.youtube.com/@kfor4news/streams), [KOKH](https://www.youtube.com/@foxokc/streams) and [KSWO](https://www.youtube.com/@kswotv7news/streams) support automatic detection. The 24/7 label describes station programming. Stream addresses may change. Use the station link for new broadcasts. Playback starts muted and may include ads.
 
@@ -87,7 +110,7 @@ Pin an occasional broadcaster to Grid View or keep its map card open. The player
 
 ### Feed viewing controls
 
-Use the grid icon beside any YouTube station to add it to My grid, even when the station is offline. The same stations appear in the Search Assets results in Grid View. Each embedded map and grid player has three viewing controls.
+Use the grid icon beside any YouTube station to add it to Grid View, even when the station is offline. The same stations appear in the Search Assets results in Grid View. Each embedded map and grid player has three viewing controls.
 
 - Open in Borderless Window requests a separate minimal browser window for one feed. The browser may retain its toolbar or require pop-up permission.
 - Full Window fills the current browser tab. Select Restore view to return.
