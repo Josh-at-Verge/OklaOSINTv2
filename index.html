@@ -23,7 +23,9 @@
 #wall #cells .gridMapTile>.row button:is(.gridMapExtent,.gridLayerButton){width:auto;flex:none;white-space:nowrap;font:600 clamp(11px,2cqw,16px)/1.5 system-ui;padding:2px 5px;border-radius:5px}
 #wall #cells .gridMapTile>.row button.gridLayerButton[aria-expanded=true]{background:#59dfc2;color:#0b2028}
 @container (max-width:355px){#wall #cells .gridMapTile>.row{gap:2px}#wall #cells .gridMapTile>.row button:is(.gridMapExtent,.gridLayerButton){padding:1px 2px}}
-@container (max-width:270px){#wall #cells .gridMapTile>.row strong{display:none}}
+#wall #cells .gridMapTile>.row .gridMapStyle{font:600 clamp(11px,2cqw,16px) system-ui;flex:none;width:auto;min-width:0;max-width:none;cursor:pointer;padding:2px 3px;height:auto;line-height:1.4;color:#dbedff;background:#203341;border:1px solid #3d5261;border-radius:5px}
+@container (max-width:310px){#wall #cells .gridMapTile>.row,#wall #cells.dense .gridMapTile>.row{height:auto;flex-wrap:wrap;justify-content:center;gap:1px;padding:2px}}
+@container (max-width:335px){#wall #cells .gridMapTile>.row strong{display:none}}
 .gridLayers label small{margin-left:auto;color:#6bd7c6;font-size:10px}
 .gridLayers summary{cursor:pointer;padding:7px 3px;color:#91c9ff}
 .gridLayers details label{padding-left:14px}
@@ -2269,7 +2271,7 @@ function reorderable(card,head,a){
   e.preventDefault();moveTile(a,gridItems.indexOf(a)+delta)
  };
  head.onpointerdown=e=>{
-  if(tileDrag||gridItems.length<2||e.button!==0||!e.isPrimary||e.target.closest('a,button:not(.grip)')||card.matches('.feedWide,:fullscreen'))return;
+  if(tileDrag||gridItems.length<2||e.button!==0||!e.isPrimary||e.target.closest('a,select,button:not(.grip)')||card.matches('.feedWide,:fullscreen'))return;
   head.setPointerCapture(e.pointerId);
   tileDrag={id:e.pointerId,card,head,startX:e.clientX,startY:e.clientY}
  };
@@ -2496,12 +2498,21 @@ function radarAlerts(view,e){
   body.append(heading,node('p',p.body||''));if(o.url)body.append(link)
  }
 }
+const systemDark=matchMedia('(prefers-color-scheme: dark)');
+function gridStyleChoice(){return ['dark','bright'].includes(pref.gridMapStyle)?pref.gridMapStyle:'auto'}
+function gridStyleURL(){
+ const selected=gridStyleChoice();
+ return 'https://tiles.openfreemap.org/styles/'+(selected==='auto'?(systemDark.matches?'dark':'bright'):selected)
+}
+function updateGridStyle(){for(const r of gridRadars.values())r.applyStyle()}
+systemDark.addEventListener('change',()=>{if(gridStyleChoice()==='auto')updateGridStyle()});
 function gridRadar(box,layersButton){
  gridRadars.get(box)?.dispose();
  const host=node('div'),stamp=node('small','Loading NWS radar…');
  host.className='radarHost';stamp.className='radarStamp';box.replaceChildren(host,stamp);box.gridErrors=new Set();
  const refreshMenu=layersButton?layerMenu(box,layersButton):()=>{};
- const m=new maplibregl.Map({container:host,style:url(),center:ll(origin),zoom:7,pitch:style.value==='liberty'?48:0,attributionControl:{compact:true},interactive:!box.closest('.assetPreview')});
+ let baseStyle=gridStyleURL();
+ const m=new maplibregl.Map({container:host,style:baseStyle,center:ll(origin),zoom:7,attributionControl:{compact:true},interactive:!box.closest('.assetPreview')});
  const dot=node('div');dot.className='home';
  const marker=new maplibregl.Marker({element:dot}).setLngLat(ll(origin)).addTo(m);
  const resize=new ResizeObserver(()=>m.resize());resize.observe(host);
@@ -2514,7 +2525,7 @@ function gridRadar(box,layersButton){
   busy=true;
   try{
    const scan=await radar.latest(abort.signal);
-   if(abort.signal.aborted||!gridOn('RADAR'))return;
+   if(abort.signal.aborted||!ready||!gridOn('RADAR'))return;
    if(!m.getSource('reflectivity')){
     m.addSource('reflectivity',{type:'raster',tiles:[radar.tile(scan)],tileSize:512,maxzoom:10,attribution:'NOAA / NWS radar'});
     m.addLayer({id:'reflectivity',source:'reflectivity',type:'raster',paint:{'raster-opacity':(pref.radarAlpha||70)/100}},m.getStyle().layers.find(l=>l.type==='symbol')?.id)
@@ -2678,13 +2689,20 @@ function gridRadar(box,layersButton){
   else if(!cameraClick(e))radarAlerts(m,e)
  });
  m.on('moveend',()=>{if(ready){stations();alignPins();readings()}});
- m.once('style.load',()=>{ready=true;sync()});
+ function applyStyle(){
+  const next=gridStyleURL();
+  if(next===baseStyle)return;
+  baseStyle=next;ready=false;state.rev++;clearTimeout(delay);last='';
+  host.querySelector('.radarCard')?.remove();
+  m.setStyle(next,{diff:false})
+ }
+ m.on('style.load',()=>{ready=true;sync()});
  const timer=setInterval(()=>{
   if(!ready||document.hidden)return;
   refresh();readings();
   for(const [key,t] of expiry)if(t<=Date.now()&&extras[key]&&gridOn(key))extra(extras[key])
  },120000);
- gridRadars.set(box,{view:m,center,sync,airEnabled,paintAircraft,updateAircraft,dispose(){ready=false;state.rev++;clearTimeout(delay);abort.abort();clearInterval(timer);resize.disconnect();m.remove();gridRadars.delete(box)}})
+ gridRadars.set(box,{view:m,center,sync,applyStyle,airEnabled,paintAircraft,updateAircraft,dispose(){ready=false;state.rev++;clearTimeout(delay);abort.abort();clearInterval(timer);resize.disconnect();m.remove();gridRadars.delete(box)}})
 }
 new MutationObserver(()=>{for(const [box,r] of gridRadars)if(!box.isConnected)r.dispose();for(const [box,r] of airViews)if(!box.isConnected)r.dispose()}).observe(document.body,{childList:true,subtree:true});
 function stillFrame(x,box){
@@ -2707,6 +2725,12 @@ function makeTile(a){
    });
    b.className='gridMapExtent';head.insertBefore(b,layersButton)
   }
+  const theme=node('select');theme.className='gridMapStyle';theme.setAttribute('aria-label','Grid Map style');
+  theme.title='Grid Map style · Auto follows your system theme';
+  for(const name of ['Dark','Bright','Auto'])theme.add(new Option(name,name.toLowerCase()));
+  theme.value=gridStyleChoice();
+  theme.onchange=()=>{pref.gridMapStyle=theme.value;save();updateGridStyle()};
+  head.insertBefore(theme,layersButton)
  }
  if(dir||x.image){const tag=node('span',dir||'Static');tag.className='dir';head.append(tag)}
  const refresh=()=>{
