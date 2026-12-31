@@ -43,6 +43,12 @@ Open the **Dashboards** folder beside **Map View**. Enter a name and select **Sa
 
 Snapshots contain tile references, preset and positions, Grid Map views and layers, Nearest options and WeatherStar preferences. They use the receiving device's reference point. Map centers can disclose locations, so review backups before sharing. API keys, uploaded media and local map files are excluded. Re-add local assets separately. Missing assets may be skipped and layouts that cannot fit use Auto.
 
+### Rotate saved dashboards
+
+In Grid View, open **Dashboards → Set up rotation**. Check at least two saved dashboards, set the time for each in seconds (5–86,400, default 30), then choose **Start rotation**. The selected grids repeat in list order. **Save settings** saves the selection and times without starting playback. Dashboard backups include these settings.
+
+The toolbar shows the current dashboard and time remaining. Use **Pause**, **Resume**, **Next** or **Stop**. Stopping leaves the current grid visible. Returning to Map View ends rotation. The timer pauses while the tab is hidden or a settings dialog is open. Start playback manually after reopening the app.
+
 ### WeatherStar
 
 Choose **Weather → WeatherStar** or search for **WeatherStar** and drag it into Grid View. The tile cycles through local weather in the style of a 1990s cable forecast. Change the Reference Point to switch locations. Use the tile controls to pop it out, fill the window or enter full screen.

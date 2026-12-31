@@ -160,6 +160,16 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 .dashMenu section button:first-child{background:var(--mint);color:#102129}
 #bar #dashboards{display:flex;align-items:center;gap:5px}
 @container(max-width:1050px){#bar #dashboards span{display:none}}
+#bar.rotating .gridSelectors,#bar.rotating #gridTitle,.dashMenu section[hidden],#cycleBar[hidden]{display:none}
+#cycleBar{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+#cycleBar strong{color:var(--mint);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+#cycleBar span{font-variant-numeric:tabular-nums;color:var(--dim);min-width:4ch}
+@container(max-width:760px){#cycleBar{order:2;flex-basis:100%}#cycleBar strong{flex:1}}
+.dashMenu .cycleSetup{color:var(--mint);margin-bottom:10px}
+.dashMenu div>label{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:10px 0}
+.dashMenu div>label strong{flex:1;min-width:0;overflow-wrap:anywhere}
+.dashMenu div>label input[type=checkbox]{appearance:auto;width:17px;height:17px;margin:0;padding:0;accent-color:var(--mint)}
+.dashMenu div>label input[type=number]{width:90px;padding:6px;margin:0}
 </style><script>/*Copyright (c) 2023, MapLibre contributors
 
 All rights reserved.
@@ -3981,15 +3991,17 @@ function pinButton(x){
  if(tile){tile.scrollIntoView({block:'nearest'});tile.animate([{borderColor:'#68e4c4'},{borderColor:'#293640'}],{duration:2000})}
  }
 }
-function openWall(x=null){
+function openWall(x=null,cycling=false){
+ if(!cycling)stopRotation();
  const showRail=!sharedRail.hidden; if(wall.hidden){previousFocus=document.activeElement;closeView();el('rail').inert=true;document.querySelector('main').inert=true}
  site=x;gridItems=site?choices.filter(a=>a.x===site):myGrid();
  const stored=pref.gridSlots||[];
  slotOrder=site||stored.some((v,i)=>!Number.isInteger(v)||v<0||v>=GRID_LIMIT||stored.indexOf(v)!==i)?[]:stored.slice();
  syncSlots();
  el('nearest').value='';wall.hidden=false;applyCapabilities();cells.replaceChildren();showSources();if(!showRail)hideSources();
- renderGrid();el('toMap').focus();syncGridScreen()
+ renderGrid();if(!cycling)el('toMap').focus();syncGridScreen()
 }
+
 
 // Named grid snapshots. Only the fields below cross the file boundary.
 const dashStore=storage+'.dashboards.v1';
@@ -4030,7 +4042,7 @@ function cleanDashboard(d){
   }
   return c
  });
- return {name:d.name.trim(),tiles,preset:d.preset,nearest,star,maps}
+ return {include:d.include===true,seconds:Number.isInteger(d.seconds)&&d.seconds>=5&&d.seconds<=86400?d.seconds:30,name:d.name.trim(),tiles,preset:d.preset,nearest,star,maps}
 }
 function captureDashboard(name){
  syncSlots();
@@ -4041,12 +4053,13 @@ function captureDashboard(name){
  }:null);
  return cleanDashboard({name,tiles,preset:site?'auto':pref.gridPreset||'auto',nearest:nearSettings(),star:pref.weatherStar||wsDefaults,maps})
 }
-function restoreDashboard(d){
+function restoreDashboard(d,cycling=false){
  const usable=d.tiles.filter(({key})=>{
   if(/^aviation:~?[0-9a-f]{6}$/.test(key))flightKey(key.slice(9));
   return byKey.has(key)||/^ps:ps(?:Dept[A-Z]|Site[012]):/.test(key)
  });
  if(!usable.length&&d.tiles.length)throw Error('None of these assets are available here. Check local uploads and providers.');
+ if(!cycling)stopRotation();
  stopTileDrag();clearPreview();closeLayouts();
  d.maps.forEach((m,i)=>{
   if(!m)return;
@@ -4060,9 +4073,63 @@ function restoreDashboard(d){
  if(usable.some(t=>t.key===retroAsset.key))pref.weatherStar=d.star;
  pref.gridPreset=d.preset;gridPreset.value=d.preset;
  pref.wallKeys=usable.map(t=>t.key);pref.gridSlots=usable.map(t=>t.slot);
- save();openWall();
+ save();openWall(null,cycling);
  const missing=d.tiles.length-usable.length;
  if(missing)gridMessage(missing+' unavailable assets skipped. Local files must be added separately.')
+}
+let rotation=null;
+const cycleBar=node('div'),cycleName=node('strong'),cycleClock=node('span');
+cycleBar.id='cycleBar';cycleBar.hidden=true;
+const cyclePause=gridButton('Pause rotation','Pause',()=>{
+ if(!rotation)return;
+ rotation.paused=!rotation.paused;rotation.last=performance.now();paintRotation()
+});
+cycleBar.append(cycleName,cycleClock,cyclePause,gridButton('Next dashboard','Next',()=>advanceRotation()),gridButton('Stop rotation','Stop',stopRotation));
+el('bar').querySelector('.gridSelectors').after(cycleBar);
+function paintRotation(){
+ const r=rotation;
+ cycleName.textContent=(r.index+1)+' / '+r.items.length+' · '+r.items[r.index].name;
+ cycleName.title=cycleName.textContent;
+ cycleClock.textContent=Math.ceil(r.left/1000)+'s';
+ const label=r.paused?'Resume':'Pause';
+ cyclePause.textContent=label;
+ cyclePause.title=label+' rotation';cyclePause.setAttribute('aria-label',cyclePause.title)
+}
+function stopRotation(){
+ if(!rotation)return;
+ clearInterval(rotation.timer);rotation=null;cycleBar.hidden=true;
+ el('bar').classList.remove('rotating')
+}
+function advanceRotation(){
+ const r=rotation;if(!r)return;
+ for(let tries=0;tries<r.items.length;tries++){
+  r.index=(r.index+1)%r.items.length;
+  const d=r.items[r.index];
+  try{restoreDashboard(structuredClone(d),true)}
+  catch(e){
+   if(!d.tiles.some(t=>byKey.has(t.key)))continue;
+   stopRotation();gridMessage('Rotation stopped. '+e.message);return
+  }
+  r.left=d.seconds*1000;r.last=performance.now();paintRotation();
+  if(tries)gridMessage('Skipped '+tries+' unavailable dashboard(s).');
+  return
+ }
+ stopRotation();gridMessage('Rotation stopped. No dashboards available.')
+}
+function startRotation(items){
+ stopRotation();
+ rotation={items,index:-1,paused:false};
+ el('bar').classList.add('rotating');cycleBar.hidden=false;
+ rotation.timer=setInterval(()=>{
+  const r=rotation;
+  if(!r||wall.hidden){stopRotation();return}
+  const now=performance.now(),elapsed=now-r.last;r.last=now;
+  if(r.paused||document.hidden||document.querySelector('dialog[open]')||(document.fullscreenElement&&document.fullscreenElement!==wall))return;
+  r.left-=elapsed;
+  if(r.left<=0)advanceRotation();
+  else cycleClock.textContent=Math.ceil(r.left/1000)+'s'
+ },250);
+ advanceRotation()
 }
 function dashboardMenu(){
  const dlg=node('dialog');dlg.className='wsDialog dashMenu';dlg.setAttribute('aria-label','Saved dashboards');
@@ -4091,6 +4158,7 @@ function dashboardMenu(){
   if(!name.value.trim()){name.focus();throw Error('Enter a dashboard name.')}
   const d=captureDashboard(name.value.trim()),i=saved.findIndex(v=>v.name===d.name);
   if(i>=0&&!confirm('Replace saved dashboard “'+d.name+'”?'))return;
+  if(i>=0){d.include=saved[i].include;d.seconds=saved[i].seconds}
   const next=saved.slice();next[i<0?next.length:i]=d;write(next);name.value='';msg.textContent='Saved '+d.name
  }),action('Export current',()=>{const d=captureDashboard(name.value.trim()||'Current grid');download([d],d.name)}),action('Import',()=>file.click()));
  file.onchange=async()=>{
@@ -4108,9 +4176,36 @@ function dashboardMenu(){
    write(next);msg.textContent='Imported '+data.dashboards.length+'. Choose Open to load a dashboard.'
   }catch(e){msg.textContent='Import failed. Check the backup format and available storage.'}
  };
+ function chooseRotation(){
+  const rows=saved.map(d=>{
+   const row=node('label'),on=node('input'),seconds=node('input');
+   on.type='checkbox';on.checked=d.include;on.setAttribute('aria-label','Include '+d.name);
+   seconds.type='number';seconds.min='5';seconds.max='86400';seconds.step='1';seconds.value=d.seconds;
+   seconds.setAttribute('aria-label','Seconds for '+d.name);
+   row.append(on,node('strong',d.name),seconds,'sec');
+   return {d,row,on,seconds}
+  });
+  function apply(start){
+   const next=rows.map(({d,seconds,on})=>{
+    if(!seconds.value||!seconds.checkValidity()){seconds.focus();throw Error('Enter 5 to 86,400 whole seconds for '+d.name+'.')}
+    return {...d,seconds:seconds.valueAsNumber,include:on.checked}
+   });
+   const items=next.filter(d=>d.include);
+   if(start&&items.length<2)throw Error('Select at least two dashboards to rotate.');
+   write(next);msg.textContent='Rotation saved.';
+   if(start){dlg.close();startRotation(items)}
+   else stopRotation()
+  }
+  msg.textContent='';
+  list.replaceChildren(node('h3','Dashboard rotation'),node('p','Select at least two dashboards. Each runs for 5 to 86,400 seconds in the order shown. Save changes and restart to apply them.'));
+  const actions=node('section');
+  actions.append(action('Start rotation',()=>apply(true)),action('Save settings',()=>apply(false)),action('Back',draw));
+  list.append(...rows.map(r=>r.row),actions)
+ }
  function draw(){
-  list.replaceChildren();
+  list.replaceChildren();controls.hidden=false;name.hidden=false;
   if(!saved.length){list.append(node('p','No saved dashboards yet.'));return}
+  const cycle=action('Set up rotation',()=>{controls.hidden=true;name.hidden=true;chooseRotation()});cycle.className='cycleSetup';list.append(cycle);
   for(const d of saved){
    const row=node('article'),title=node('div');
    title.append(node('strong',d.name),node('small',d.tiles.length+' tiles · '+([...gridPreset.options].find(o=>o.value===d.preset)?.textContent||'Auto')+(d.star.music&&d.tiles.some(t=>t.key===retroAsset.key)?' · Music on':'')));
@@ -4125,8 +4220,8 @@ function dashboardMenu(){
  try{saved=JSON.parse(localStorage.getItem(dashStore)||'[]').map(cleanDashboard);draw()}catch(e){report(e);controls.querySelectorAll('button:not(:nth-child(2))').forEach(b=>b.disabled=true)}
 }
 el('dashboards').onclick=dashboardMenu;
-
 function exitWall(){
+ stopRotation();
  closeLayouts();
  clearPreview();
  stopTileDrag();
