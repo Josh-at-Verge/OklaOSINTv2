@@ -7,6 +7,19 @@
 #apiSettings input,#apiSettings select{width:100%;margin-top:8px;padding:7px;background:#192938;color:#fff;border:1px solid #405568;border-radius:6px}
 #apiSettings p{font-size:12px;color:#b5c9d8;margin:6px 0}
 #apiSettings a,#apiSettings output{color:#68e5cc;font-size:13px}
+.feed .row button.gridLayerButton{width:auto;white-space:nowrap;font:600 12px system-ui;padding:3px 6px}
+.feed button.gridLayerButton[aria-expanded=true]{color:#081821;background:var(--mint)}
+#wall .feed .gridLayers{position:absolute;top:5px;right:5px;z-index:9;width:min(290px,calc(100% - 10px));max-height:calc(100% - 10px);overflow:auto;overscroll-behavior:contain;background:#0e1924f7;color:#e5f2ff;border:1px solid #354d60;border-radius:10px;padding:9px;box-shadow:0 5px 22px #0007;font:13px/1.35 system-ui;text-align:left}
+.gridLayers .row{position:sticky;top:-9px;background:#101c27;padding:6px 0;z-index:1}
+.gridLayers p{font-size:11px;color:#abc2d3;margin:4px 0 7px}
+.gridLayers label{display:flex;align-items:center;gap:8px;min-height:30px;cursor:pointer;padding:3px;border-radius:5px}
+.gridLayers label:hover{background:#24384a}
+.gridLayers input[type=checkbox]{appearance:auto;width:15px;height:15px;margin:0;accent-color:#55e2c1;flex-shrink:0}
+.gridLayers label small{margin-left:auto;color:#6bd7c6;font-size:10px}
+.gridLayers summary{cursor:pointer;padding:7px 3px;color:#91c9ff}
+.gridLayers details label{padding-left:14px}
+.gridLayers button{font-size:11px;padding:4px 7px}
+#gridMapPick{--c:#65ddc3}
 </style><script>/*Copyright (c) 2023, MapLibre contributors
 
 All rights reserved.
@@ -1061,11 +1074,12 @@ function directoryList(){
  const label=a.textContent.replace('↗','').trim();
  push(label,a.tagName==='A'?'Open provider ↗':'Open Mesonet map',normalize(a.hostname||'Mesonet'),()=>{finishSearch();a.click()},'#78cfba',.35)
  }
+ push('Grid Map','Map with independent layers','grid map radar layers',()=>{finishSearch();flightGrid(radarAsset)},'#9bde82');
  push(exchangeAsset.x.name,'Aviation · Interactive map','adsb exchange aviation flight tracker',()=>{finishSearch();flightGrid(exchangeAsset)},airColor);
  push(windyAsset.x.name,'Surface wind · '+origin[2],'windy ecmwf wind surface weather radar',openWindy,'#ff9670');
  matches.sort((a,b)=>a.score-b.score||a.dist-b.dist||a.title.localeCompare(b.title));
  const frag=document.createDocumentFragment();let restore;
- const results=el('wall').hidden?matches:matches.flatMap(r=>r.asset?.x?.air?{...r,choice:r.asset}:r.title===aircraftAsset.x.name?{...r,choice:aircraftAsset}:r.title===exchangeAsset.x.name?{...r,choice:exchangeAsset}:r.title===windyAsset.x.name?{...r,choice:windyAsset}:r.title===layers.RADAR[0]&&!r.asset?{...r,choice:radarAsset,subtitle:'NWS · '+el('place').textContent,action:()=>{exitWall();finishSearch();activate('RADAR')}}:r.asset?choices.filter(a=>a.x===r.asset).map(a=>({...r,choice:a})):r);
+ const results=el('wall').hidden?matches:matches.flatMap(r=>r.asset?.x?.air?{...r,choice:r.asset}:r.title===aircraftAsset.x.name?{...r,choice:aircraftAsset}:r.title===exchangeAsset.x.name?{...r,choice:exchangeAsset}:r.title===windyAsset.x.name?{...r,choice:windyAsset}:r.title==='Grid Map'?{...r,choice:radarAsset}:r.title===layers.RADAR[0]&&!r.asset?{...r,choice:radarAsset,subtitle:'NWS · '+el('place').textContent,action:()=>{exitWall();finishSearch();activate('RADAR')}}:r.asset?choices.filter(a=>a.x===r.asset).map(a=>({...r,choice:a})):r);
  for(const r of results.slice(0,pageSize)){
  const b=node('button'),dot=node('span'),desc=node('span',r.title);
  dot.className='layerdot';dot.style.setProperty('--c',r.color);desc.append(node('small',r.subtitle));b.append(dot,desc);b.onclick=r.action;
@@ -1207,12 +1221,12 @@ async function dataset(key,fn){
 }
 async function refresh(o){
  const token=++o.rev;o.next=Date.now()+o.minutes*60000;
- if(o.id==='weather'){clearExtra(o);syncWeather(o.id)}else if(!o.input.checked)syncWeather(o.id);
- if(!activeSource(o)){if(!active&&el('source').textContent===o.name)closeView();clearExtra(o);o.data=null;status(o,'');scheduleResults();return}
+ if(o.id==='weather'){clearExtra(o);syncWeather(o.id)}
+ if(!activeSource(o)){if(!active&&el('source').textContent===o.name)closeView();clearExtra(o);o.data=null;syncWeather(o.id);status(o,'');scheduleResults();return}
  status(o,'Loading…');
  try{
  const data=(!o.data&&cached(o)?.rows)||await o.get(o,token);if(token!==o.rev)return;
- o.data=data;remember(o,data);clearExtra(o);paint(o);if(data.tile||o.alertLayer)syncWeather(o.id);
+ o.data=data;remember(o,data);clearExtra(o);paint(o);syncWeather(o.id);
  status(o,data.tile?'On':data.weather?data.weather.length+' sites':String(data.length));
  o.status.title='Checked '+date(Date.now())
  }catch(e){if(token===o.rev){if(o.data&&['build','rail','ev','pop','tracks','county','town','flock','alpr'].includes(o.id)||o.data&&o.id.startsWith('public-')){status(o,'Previous data',true);o.status.title='Refresh failed. Retrying in 3 minutes.';o.next=Date.now()+180000;return}o.data=null;clearExtra(o);if(o.id!=='weather')syncWeather(o.id);status(o,e.message==='stale'?'Stale feed':'Unavailable',true);o.status.title=String(e.message).slice(0,130);searchCache.delete(o.id);scheduleResults();o.next=Date.now()+180000}}
@@ -1222,7 +1236,7 @@ function paint(o){
  const {id,data,color}=o;
  if(id==='aircraft'){airStatus();return airLayers(map,data)}if(data.weather)return plotWeather(data.weather);
  if(map.getSource(id))return;
- if(['flock','alpr'].includes(id))return paintFlock(data,o);
+ if(['flock','alpr'].includes(id))return paintFlock(data,o,map);
  let before=map.getStyle().layers.find(l=>l.type==='symbol')?.id;
  if(data.tile){
  map.addSource(id,{type:'raster',tiles:[data.tile],tileSize:data.size||512,minzoom:data.min||0,maxzoom:data.max||12,attribution:data.credit});
@@ -1318,8 +1332,8 @@ function plotWeather(rows,view=map,markers=weatherMarkers,legend=el("wxlegend"),
  markers.splice(0).forEach(m=>m.remove());
  let [label,unit,min,max]=metrics[weatherCode],ramp=['#4f7fff','#52d5e6','#73db92','#ffd061','#ff6754'];
  legend.replaceChildren(node('span',label+' · '+min+' to '+max+unit+' · '+rows.length+' stations'),node('div'));legend.lastChild.style.background='linear-gradient(90deg,'+ramp.join(',')+')';legend.hidden=false;
- if(shade&&extras.wxheat.input.checked&&rows.length>1)heat(rows,ramp,min,max,view);
- if(!extras.weather.input.checked)return;const positions=[];
+ if(shade&&(view===map?extras.wxheat.input.checked:gridOn("wxheat"))&&rows.length>1)heat(rows,ramp,min,max,view);
+ if(!(view===map?extras.weather.input.checked:gridOn("weather")))return;const positions=[];
  for(let {d,time,x} of rows){
  let value=d[weatherCode];if(!Number.isFinite(value))continue;
  let p=view.project(ll(x.point));if(positions.some(a=>Math.abs(a.x-p.x)<54&&Math.abs(a.y-p.y)<28))continue;positions.push(p);
@@ -1386,7 +1400,7 @@ async function flockRecords(o){
  f.angles=dirs.map(d=>d.angle);return f
  })
 }
-function paintFlock(rows,{id,color}){
+function paintFlock(rows,{id,color},map){
  const name=id+'-facing';
  if(!map.hasImage(name)){
  const canvas=node('canvas');canvas.width=64;canvas.height=64;
@@ -1518,7 +1532,7 @@ function fileGroups(){
    remove.title='Remove '+file.name;fit.title='Zoom to '+file.name;
    for(const b of [remove,fit])b.setAttribute('aria-label',b.title);
    wrapper.append(o.input.closest('label'),fit,remove);local.append(wrapper);
-   remove.onclick=()=>{o.input.checked=false;o.input.onchange();delete extras[id];searchCache.delete(id);wrapper.remove();msg.textContent='';runSearch()};
+   remove.onclick=()=>{o.input.checked=false;o.input.onchange();delete extras[id];delete gridChoices[id];syncWeather(id);searchCache.delete(id);wrapper.remove();msg.textContent='';runSearch()};
    fit.onclick=()=>{
     if(!o.input.checked)o.input.click();
     const bounds=new maplibregl.LngLatBounds();
@@ -1636,8 +1650,13 @@ function setupExtras(){
  radarGrip.className='assetGrip';radarButton.className='streamChoice';radarButton.id='radarChoice';
  radarCheck.remove();radarButton.append(radarGrip,...radarLabel.childNodes);radarLabel.replaceWith(radarButton);
  radarButton.setAttribute('aria-label','Weather Radar (NWS)');const radarRow=node('div');radarRow.className='fileRow';radarButton.before(radarRow);radarRow.append(radarButton,radarCheck);
- radarButton.title='Weather Radar (NWS) · Drag to the grid or click to toggle';bindPicker(radarButton,radarAsset);
+ radarButton.title='Weather Radar (NWS) · Drag to add Grid Map or click to toggle';bindPicker(radarButton,radarAsset);
  radarButton.onclick=()=>wall.hidden?radarCheck.click():toggleTile(radarAsset);
+ const mapPick=node('button'),mapRow=node('div');mapRow.className='fileRow';mapPick.className='streamChoice';mapPick.id='gridMapPick';
+ const handle=node('span','⠿');handle.className='assetGrip';mapPick.append(handle,icon('RADAR'),'Grid Map');
+ mapPick.title='Add the map to Grid View';bindPicker(mapPick,radarAsset);
+ mapPick.onclick=()=>{if(wall.hidden)flightGrid(radarAsset);else toggleTile(radarAsset)};
+ mapRow.append(mapPick);radarRow.before(mapRow);
  const windyRow=node('div'),windyButton=node('button'),grip=node('span','⠿');
  windyRow.className='fileRow';windyButton.className='streamChoice';windyButton.id='windyChoice';grip.className='assetGrip';
  windyButton.title='Surface wind · ECMWF · Zoom 6 · Opens in Grid View';
@@ -1803,7 +1822,7 @@ const choices=entries.flatMap(x=>{
  const dirs=x.kind==='ODOT'?roads[x.id-baseCount][2]:[null];
  return dirs.map(d=>({x,dir:d?.[0],key:d?'odot:'+d[1]:x.code?'station:'+x.code:x.kind+':'+x.name}))
 });
-const radarAsset={key:'weather:radar',x:{kind:'RADAR',name:'Weather Radar (NWS)',radar:true}};
+const radarAsset={key:'weather:radar',x:{kind:'RADAR',name:'Grid Map',radar:true}};
 const windyAsset={key:'weather:windy',x:{kind:'RADAR',name:'Weather Radar (Windy)',windy:true}};
 const apiKeys={wind:''};
 const settings=node('form');settings.id='apiSettings';
@@ -2377,6 +2396,75 @@ function gridButton(label,mark,action){
  const b=node('button',mark);b.title=label;b.setAttribute('aria-label',label);b.onclick=action;return b
 }
 const gridRadars=new Map();
+const gridChoices=pref.gridMapLayers??={};
+if(pref.radarAircraft!=null&&!Object.hasOwn(gridChoices,'aircraft'))gridChoices.aircraft=pref.radarAircraft;
+delete pref.radarAircraft;
+for(const id of Object.keys(gridChoices))if(/^file\d+$/.test(id))delete gridChoices[id];
+const cameraKinds=Object.keys(layers).filter(id=>!['RADAR','MESO','OTHER'].includes(id));
+function gridOn(id){
+ return gridChoices[id]??(id==='RADAR'||(extras[id]?extras[id].input.checked:enabled.has(id)))
+}
+function setGridLayer(ids,value){
+ for(const id of ids){if(value==null)delete gridChoices[id];else gridChoices[id]=value}
+ save();syncWeather(ids.length===1?ids[0]:undefined)
+}
+function layerMenu(box,button){
+ const panel=node('div');panel.className='gridLayers';panel.hidden=true;box.append(panel);
+ button.setAttribute('aria-expanded','false');
+ const close=()=>{panel.hidden=true;button.setAttribute('aria-expanded','false')};
+ let controls=[];
+ function build(){
+  controls=[];panel.replaceChildren();
+  const bar=node('div'),reset=node('button','Reset layers'),dismiss=node('button','×');
+  bar.className='row';dismiss.className='push';dismiss.setAttribute('aria-label','Close layers');
+  dismiss.onclick=close;reset.onclick=()=>setGridLayer(Object.keys(gridChoices),null);
+  bar.append(node('strong','Grid Map'),reset,dismiss);panel.append(bar,node('p','Layers follow the main map until changed here. Radar defaults on.'));
+  const controlsRow=node('div');controlsRow.className='row';
+  for(const name of ['Local','Statewide']){
+   const b=node('button',name);b.onclick=()=>{
+    const view=gridRadars.get(box).view;
+    if(name==='Local')view.easeTo({center:ll(origin),zoom:10});
+    else view.fitBounds([[-103,33.61],[-94.43,37]],{padding:20});
+    close()
+   };controlsRow.append(b)
+  }
+  panel.append(controlsRow);
+  const used=new Set();
+  function option(parent,ids,name){
+   if(!ids.length)return;
+   ids.forEach(id=>used.add(id));
+   const row=node('label'),input=node('input'),mark=node('small');
+   input.type='checkbox';input.setAttribute('aria-label',name);input.onchange=()=>setGridLayer(ids,input.checked);
+   row.append(input,node('span',name),mark);parent.append(row);
+   controls.push(()=>{const n=ids.filter(gridOn).length;input.checked=n===ids.length;input.indeterminate=n>0&&n<ids.length;
+    const custom=ids.filter(id=>Object.hasOwn(gridChoices,id));mark.textContent=custom.length?'Grid':'';
+    if(ids.length===1&&box.gridErrors?.has(ids[0]))mark.textContent='Unavailable'
+   })
+  }
+  const one=(id,name)=>option(panel,[id],name||extras[id]?.name||layers[id]?.[0]);
+  one('RADAR','Weather radar (NWS)');one('aircraft','ADSB-lol Aircraft');one('MESO','OK Mesonet stations');
+  for(const id of ['weather','wxheat','lightning','storm','ir','vis','fires','hot','gauge','river','alternate'])if(extras[id])one(id);
+  const alerts=Object.values(extras).filter(o=>o.alertLayer&&!used.has(o.id)&&o.id!=='sirensOK').map(o=>o.id);
+  const cameras=cameraKinds.filter(k=>!tvStations[k]);
+  option(panel,alerts,'Alerts & outlooks');option(panel,cameras,'Cameras');
+  const section=(title,ids)=>{
+   if(!ids.length)return;
+   const d=node('details');d.append(node('summary',title));panel.append(d);
+   for(const id of ids)option(d,[id],extras[id]?.name||layers[id][0])
+  };
+  section('Alert types',alerts);section('Camera providers',cameras);section('YouTube Live',cameraKinds.filter(k=>tvStations[k]));
+  for(const [name,g] of Object.entries(groups)){
+   const ids=Object.values(extras).filter(o=>!used.has(o.id)&&g.contains(o.input)).map(o=>o.id);
+   section(name==='Alerts & outlooks'?'Safety & sirens':name,ids)
+  }
+  section('Other layers',Object.keys(extras).filter(k=>!used.has(k)))
+ }
+ const refresh=()=>controls.forEach(fn=>fn());
+ button.onclick=()=>{if(!panel.hidden)return close();build();refresh();panel.hidden=false;button.setAttribute('aria-expanded','true')};
+ panel.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();close();button.focus()}};
+ return refresh
+}
+
 function syncWeather(id){
  for(const r of gridRadars.values())r.sync(id)
 }
@@ -2394,11 +2482,11 @@ function stationPopup(view,x){
  stationTile({x},box)
 }
 function radarAlerts(view,e){
- const ids=Object.values(extras).filter(o=>o.alertLayer&&o.input.checked).flatMap(o=>['point','line','fill'].map(k=>o.id+k)).filter(id=>view.getLayer(id));
+ const ids=Object.values(extras).filter(o=>o.id!=='aircraft'&&gridOn(o.id)).flatMap(o=>['point','line','fill'].map(k=>o.id+k)).filter(id=>view.getLayer(id));
  const hits=ids.length?view.queryRenderedFeatures(e.point,{layers:ids}):[];
  view.getContainer().querySelector('.radarCard')?.remove();
  if(!hits.length)return;
- const body=radarCard(view,'Alerts & outlooks'),seen=new Set();
+ const body=radarCard(view,extras[hits[0].source]?.name||'Map details'),seen=new Set();
  body.className='alertDetails';
  for(const f of hits){
   const o=extras[f.source],p=f.properties,key=JSON.stringify([f.source,p.title,p.body]);
@@ -2406,14 +2494,15 @@ function radarAlerts(view,e){
   seen.add(key);
   const heading=node('strong',p.title||o.name),link=node('a',o.name+' ↗');
   link.href=o.url;link.target='_blank';link.rel='noopener noreferrer';
-  body.append(heading,node('p',p.body||''),link)
+  body.append(heading,node('p',p.body||''));if(o.url)body.append(link)
  }
 }
-function gridRadar(box,airButton){
+function gridRadar(box,airButton,layersButton){
  gridRadars.get(box)?.dispose();
  const host=node('div'),stamp=node('small','Loading NWS radar…');
- host.className='radarHost';stamp.className='radarStamp';box.replaceChildren(host,stamp);
- const m=new maplibregl.Map({container:host,style:'https://tiles.openfreemap.org/styles/dark',center:ll(origin),zoom:7,attributionControl:{compact:true},interactive:!box.closest('.assetPreview')});
+ host.className='radarHost';stamp.className='radarStamp';box.replaceChildren(host,stamp);box.gridErrors=new Set();
+ const refreshMenu=layersButton?layerMenu(box,layersButton):()=>{};
+ const m=new maplibregl.Map({container:host,style:url(),center:ll(origin),zoom:7,pitch:style.value==='liberty'?48:0,attributionControl:{compact:true},interactive:!box.closest('.assetPreview')});
  const dot=node('div');dot.className='home';
  const marker=new maplibregl.Marker({element:dot}).setLngLat(ll(origin)).addTo(m);
  const resize=new ResizeObserver(()=>m.resize());resize.observe(host);
@@ -2422,11 +2511,11 @@ function gridRadar(box,airButton){
  function center(){marker.setLngLat(ll(origin));m.jumpTo({center:ll(origin)});dot.title=el('place').textContent}
  center();
  async function refresh(){
-  if(!ready||!enabled.has('RADAR')||busy||document.hidden||!host.isConnected)return;
+  if(!ready||!gridOn('RADAR')||busy||document.hidden||!host.isConnected)return;
   busy=true;
   try{
    const scan=await radar.latest(abort.signal);
-   if(abort.signal.aborted||!enabled.has('RADAR'))return;
+   if(abort.signal.aborted||!gridOn('RADAR'))return;
    if(!m.getSource('reflectivity')){
     m.addSource('reflectivity',{type:'raster',tiles:[radar.tile(scan)],tileSize:512,maxzoom:10,attribution:'NOAA / NWS radar'});
     m.addLayer({id:'reflectivity',source:'reflectivity',type:'raster',paint:{'raster-opacity':(pref.radarAlpha||70)/100}},m.getStyle().layers.find(l=>l.type==='symbol')?.id)
@@ -2444,7 +2533,7 @@ function gridRadar(box,airButton){
  }
  function stations(){
   stationMarkers.splice(0).forEach(marker=>marker.remove());
-  if(!enabled.has('MESO'))return;
+  if(!gridOn('MESO'))return;
   const bounds=m.getBounds(),placed=[];
   for(const x of entries){
    if(!x.code||!bounds.contains(ll(x.point)))continue;
@@ -2470,7 +2559,7 @@ function gridRadar(box,airButton){
  }
  function readings(){
   const token=++state.rev;clearTimeout(delay);
-  if(!readingsOn()){clearReadings();return}
+  if(!gridOn('weather')&&!gridOn('wxheat')){clearReadings();return}
   delay=setTimeout(async()=>{
    try{
     let painted=0;
@@ -2487,34 +2576,81 @@ function gridRadar(box,airButton){
    }
   },180)
  }
+ const loads=new Map(),expiry=new Map();
+ function cameras(){
+  const rows=[];
+  entries.forEach((x,i)=>{
+   if(x.code||!gridOn(x.kind))return;
+   rows.push({type:'Feature',geometry:{type:'Point',coordinates:ll(x.point)},properties:{i,color:layers[x.kind][1]}})
+  });
+  const src=m.getSource('gridCameras');
+  if(src){src.setData(geo(rows));return}
+  if(!rows.length)return;
+  m.addSource('gridCameras',{type:'geojson',data:geo(rows),cluster:true,clusterRadius:35,clusterMaxZoom:15});
+  m.addLayer({id:'gridPins',type:'circle',source:'gridCameras',paint:{'circle-color':['coalesce',['get','color'],'#245571'],'circle-radius':['case',['has','point_count'],14,8],'circle-stroke-color':'#d0f5ff','circle-stroke-width':1.3}});
+  m.addLayer({id:'gridCounts',type:'symbol',source:'gridCameras',filter:['has','point_count'],layout:{'text-field':['get','point_count_abbreviated'],'text-size':12,'text-allow-overlap':true},paint:{'text-color':'#fff'}})
+ }
+ async function extra(o){
+  const key=o.id,token=(loads.get(key)||0)+1;loads.set(key,token);
+  const remove=()=>{
+   for(const suffix of ['arrow','point','line','fill','raster'])if(m.getLayer(key+suffix))m.removeLayer(key+suffix);
+   if(m.getSource(key))m.removeSource(key)
+  };
+  box.gridErrors.delete(key);
+  if(!gridOn(key)){remove();expiry.delete(key);return}
+  expiry.set(key,Date.now()+o.minutes*60000);
+  try{
+   const data=(o.input.checked&&o.data)||cached(o)?.rows||await o.get(o,o.rev);
+   if(!ready||token!==loads.get(key)||!gridOn(key))return;
+   remove();
+   if(!data)return;
+   const before=m.getStyle().layers.find(l=>l.type==='symbol')?.id;
+   if(data.tile){
+    m.addSource(key,{type:'raster',tiles:[data.tile],tileSize:data.size||512,minzoom:data.min||0,maxzoom:data.max||12,attribution:data.credit});
+    m.addLayer({id:key+'raster',type:'raster',source:key,paint:{'raster-opacity':data.opacity||.62}},key!=='lightning'&&m.getLayer('reflectivity')?'reflectivity':before)
+   }else if(key==='flock'||key==='alpr')paintFlock(data,o,m);
+   else paintFeatures(m,{...o,data},before)
+  }catch{
+   if(ready&&token===loads.get(key)){box.gridErrors.add(key);expiry.set(key,Date.now()+180000)}
+  }finally{if(ready)refreshMenu()}
+ }
  function sync(id){
+  refreshMenu();
   if(!ready||!host.isConnected)return;
-  for(const o of Object.values(extras)){
-   if(!o.alertLayer||(id&&id!==o.id))continue;
-   for(const suffix of ['point','line','fill'])if(m.getLayer(o.id+suffix))m.removeLayer(o.id+suffix);
-   if(m.getSource(o.id))m.removeSource(o.id);
-   if(o.input.checked&&o.data?.length)paintFeatures(m,o);
-   if(id)host.querySelector('.alertDetails')?.parentElement.remove()
+  if(id?.startsWith('file')){
+   if(!extras[id]){
+    loads.delete(id);expiry.delete(id);
+    for(const suffix of ['point','line','fill'])if(m.getLayer(id+suffix))m.removeLayer(id+suffix);
+    if(m.getSource(id))m.removeSource(id)
+   }
   }
-  if(!id||id==='base'||id==='alpha'){
-   if(!enabled.has('RADAR')){removeLayer('reflectivity');stamp.textContent='Radar off';last=''}
+  if(!id||id==='aircraft')updateAircraft();
+  if(!id||id==='base'||id==='alpha'||id==='RADAR'){
+   if(!gridOn('RADAR')){removeLayer('reflectivity');stamp.textContent='Radar off';last=''}
    else if(m.getLayer('reflectivity'))m.setPaintProperty('reflectivity','raster-opacity',(pref.radarAlpha||70)/100);
    else{stamp.textContent='Loading NWS radar…';refresh()}
-   if(id!=='alpha'){stations();alignPins()}
   }
-  if(!id||id==='weather'){clearReadings();readings()}
-  for(const key of ['ir','vis','lightning']){
-   if(id&&id!==key)continue;
-   const o=extras[key],data=o?.data;
-   removeLayer(key+'raster',key);
-   if(!o?.input.checked||!data?.tile)continue;
-   m.addSource(key,{type:'raster',tiles:[data.tile],tileSize:data.size||512,maxzoom:data.max||12,attribution:data.credit});
-   const before=key!=='lightning'&&m.getLayer('reflectivity')?'reflectivity':m.getStyle().layers.find(l=>l.type==='symbol')?.id;
-   m.addLayer({id:key+'raster',type:'raster',source:key,paint:{'raster-opacity':data.opacity||.62}},before)
+  if(!id||id==='base'||id==='MESO'){stations();alignPins()}
+  if(!id||id==='base'||cameraKinds.includes(id))cameras();
+  if(!id||id==='weather'||id==='wxheat'){clearReadings();readings()}
+  for(const o of Object.values(extras)){
+   if(['aircraft','weather','wxheat'].includes(o.id)||(id&&id!==o.id))continue;
+   extra(o)
   }
  }
+ function cameraClick(e){
+  if(!m.getLayer('gridPins'))return false;
+  const f=m.queryRenderedFeatures(e.point,{layers:['gridPins']})[0];if(!f)return false;
+  if(f.properties.cluster){m.easeTo({center:f.geometry.coordinates,zoom:m.getZoom()+2});return true}
+  const x=entries[f.properties.i],card=radarCard(m,x.name);
+  for(const a of choices.filter(a=>a.x===x)){
+   const b=node('button',(gridItems.includes(a)?'Remove from grid':'Add to grid')+(a.dir?' · '+a.dir:''));
+   b.onclick=()=>{card.closest('.radarCard')?.remove();toggleTile(a)};card.append(b)
+  }
+  return true
+ }
  const aircraftTime=node('small','');aircraftTime.className='radarAirTime';aircraftTime.hidden=true;box.append(aircraftTime);
- const airEnabled=()=>!!(airButton&&pref.radarAircraft&&ready&&host.isConnected);
+ const airEnabled=()=>!!(airButton&&gridOn('aircraft')&&ready&&host.isConnected);
  function paintAircraft(rows){
   if(!airEnabled())return;
   airLayers(m,rows);
@@ -2527,9 +2663,9 @@ function gridRadar(box,airButton){
  }
  function updateAircraft(){
   if(!airButton)return;
-  airButton.setAttribute('aria-pressed',String(!!pref.radarAircraft));
+  airButton.setAttribute('aria-pressed',String(!!gridOn('aircraft')));
   if(!ready)return;
-  if(pref.radarAircraft){
+  if(gridOn('aircraft')){
    paintAircraft(flightRows());syncAircraft()
   }else{
    aircraftTime.hidden=true;host.querySelector('.airDetails')?.closest('.radarCard')?.remove();
@@ -2538,17 +2674,20 @@ function gridRadar(box,airButton){
   }
  }
  if(airButton)airButton.onclick=()=>{
-  pref.radarAircraft=!pref.radarAircraft;save();
-  for(const r of gridRadars.values())r.updateAircraft()
+  setGridLayer(['aircraft'],!gridOn('aircraft'))
  };
  m.on('click',e=>{
   const hit=m.getLayer('aircraftpoint')&&m.queryRenderedFeatures(e.point,{layers:['aircraftpoint','aircraftlabel']})[0];
   if(hit)radarCard(m,'ADSB-lol Aircraft').append(airDetails(hit.properties));
-  else radarAlerts(m,e)
+  else if(!cameraClick(e))radarAlerts(m,e)
  });
  m.on('moveend',()=>{if(ready){stations();alignPins();readings()}});
- m.once('style.load',()=>{ready=true;sync();updateAircraft()});
- const timer=setInterval(refresh,120000);
+ m.once('style.load',()=>{ready=true;sync()});
+ const timer=setInterval(()=>{
+  if(!ready||document.hidden)return;
+  refresh();readings();
+  for(const [key,t] of expiry)if(t<=Date.now()&&extras[key]&&gridOn(key))extra(extras[key])
+ },120000);
  gridRadars.set(box,{view:m,center,sync,airEnabled,paintAircraft,updateAircraft,dispose(){ready=false;state.rev++;clearTimeout(delay);abort.abort();clearInterval(timer);resize.disconnect();m.remove();gridRadars.delete(box)}})
 }
 new MutationObserver(()=>{for(const [box,r] of gridRadars)if(!box.isConnected)r.dispose();for(const [box,r] of airViews)if(!box.isConnected)r.dispose()}).observe(document.body,{childList:true,subtree:true});
@@ -2560,15 +2699,16 @@ function stillFrame(x,box){
 function makeTile(a){
  const {x,dir,key}=a,card=node('article'),head=node('div'),title=node('strong',x.name),box=node('div');
  card.className='feed';card.dataset.key=key;if(!standaloneFeed)reorderable(card,head,a);head.className='row';title.title=x.name+' · '+(x.provider||layers[x.kind][0]);title.style.color=x.windy?'#ff9670':x.color||layers[x.kind][1];head.append(title);
- let airButton;
+ let airButton,layersButton;
  if(x.radar){
-  airButton=gridButton('ADSB-lol Aircraft on NWS radar','✈',()=>{});
-  airButton.className='radarAircraft';airButton.setAttribute('aria-pressed',String(!!pref.radarAircraft));head.append(airButton)
+  layersButton=gridButton('Grid Map layers','☷ Layers',()=>{});layersButton.className='gridLayerButton';head.append(layersButton);
+  airButton=gridButton('ADSB-lol Aircraft on Grid Map','✈',()=>{});
+  airButton.className='radarAircraft';airButton.setAttribute('aria-pressed',String(gridOn('aircraft')));head.append(airButton)
  }
  if(dir||x.image){const tag=node('span',dir||'Static');tag.className='dir';head.append(tag)}
  const refresh=()=>{
  
- if(x.air)return flightTile(x,box);if(x.radio)return radioTile(x,box);if(x.windy)return showWindy(box);if(x.radar)return gridRadar(box,airButton);if(x.image)return stillFrame(x,box);
+ if(x.air)return flightTile(x,box);if(x.radio)return radioTile(x,box);if(x.windy)return showWindy(box);if(x.radar)return gridRadar(box,airButton,layersButton);if(x.image)return stillFrame(x,box);
  if(x.code)return stationTile(a,box);
  if(tvStations[x.kind]&&!x.video)return tvWaiting(x,box);
  let stage=node('div'),frame=node('iframe'),sel=node('select');
@@ -2643,6 +2783,7 @@ function toggleTile(a){
 function updateProviders(){
  for(const a of [aircraftAsset,exchangeAsset])el('air-'+a.x.air)?.setAttribute('aria-pressed',String(gridItems.includes(a)));
  el('windyChoice')?.setAttribute('aria-pressed',String(gridItems.includes(windyAsset)));
+ el('gridMapPick')?.setAttribute('aria-pressed',String(gridItems.includes(radarAsset)));
  el('radarChoice')?.setAttribute('aria-pressed',String(gridItems.includes(radarAsset)));
  for(const a of choices)if(a.x.tvRow)a.x.tvRow.querySelector('.streamChoice').setAttribute('aria-pressed',String(gridItems.includes(a)));
  for(const b of el('layers').querySelectorAll('.gridMatch button:first-child')){
@@ -2767,7 +2908,7 @@ function dropAsset(a,target){
    slotOrder.splice(index,0,slot);gridItems.splice(index,0,a)
   }else gridItems.push(a)
  }
- if(a.x.radar&&!enabled.has('RADAR')){enabled.add('RADAR');change()}
+ 
  saveGrid();renderGrid();if(compactGrid.matches)hideSources();
  el('tileNotice').textContent=to<0?'Added '+a.x.name:'Replaced '+target.asset.x.name+' with '+a.x.name
 }
