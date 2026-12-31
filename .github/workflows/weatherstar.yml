@@ -1,0 +1,57 @@
+name: Build standalone WeatherStar
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/weatherstar.yml
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: netbymatt/ws4kp
+          ref: 307f5cc7df31f6b1000260c254addccb8f7578d1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Include Matt Walsh's license and verify static bundle
+        run: |
+          cp LICENSE dist/LICENSE.txt
+          test -s dist/index.html
+          test -s dist/resources/ws.min.js
+          test -s dist/playlist.json
+          echo "WeatherStar 4000+ by Matt Walsh · https://github.com/netbymatt/ws4kp/tree/$(git rev-parse HEAD)" > dist/SOURCE.txt
+          du -sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weatherstar
+          path: dist/
+  publish:
+    needs: build
+    if: github.ref_type == 'branch'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: weatherstar
+          path: ${{ runner.temp }}/weatherstar
+      - name: Commit only the static player to this branch
+        run: |
+          mkdir -p weatherstar
+          rsync -a --delete "$RUNNER_TEMP/weatherstar/" weatherstar/
+          git add -f -- weatherstar/
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Bundle WeatherStar 4000+ by Matt Walsh for static hosting"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"

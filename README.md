@@ -39,7 +39,7 @@ Choose **Weather → WeatherStar** or search for **WeatherStar** and drag it int
 
 Use the tile’s **⚙ WeatherStar settings** to choose among 15 screens, adjust speed, refresh interval, units and scan lines, or enable **Full controls** for the original interface. **Auto** selects standard, enhanced widescreen or enhanced portrait based on the available tile dimensions. Switching formats reloads the player. You can also lock any of the four native formats. Your choices are saved in this browser.
 
-WeatherStar embeds [Matt Walsh’s WeatherStar 4000+](https://github.com/netbymatt/ws4kp) in [kiosk mode](https://github.com/netbymatt/ws4kp#kiosk-mode) with music off by default. To use the player’s music, open **⚙ WeatherStar settings**, set **Music** to **On**, choose a volume (25%, 50%, 75% or 100%) and select **Apply**. If your browser blocks autoplay, click inside the forecast. Hover previews stay silent. Loading the tile or its hover preview sends the reference place name and coordinates rounded to three decimal places to [weatherstar.netbymatt.com](https://weatherstar.netbymatt.com/). Choose a ZIP code to use its reference point instead of your device location.
+OklaOSINT hosts a static build of [Matt Walsh’s WeatherStar 4000+](https://github.com/netbymatt/ws4kp) in [kiosk mode](https://github.com/netbymatt/ws4kp#kiosk-mode) with music off by default. To use the player’s music, open **⚙ WeatherStar settings**, set **Music** to **On**, choose a volume (25%, 50%, 75% or 100%) and select **Apply**. If your browser blocks autoplay, click inside the forecast. Hover previews stay silent. The player uses your reference place and coordinates rounded to three decimal places. Requests for weather data still require internet access. Choose a ZIP code to use its reference point instead of your device location.
 
 ### Wide focus
 
@@ -63,7 +63,11 @@ Third-party content belongs to its respective owners. Public access does not imp
 
 **Check the original source before acting.** Coverage may be incomplete, locations approximate and feeds delayed or unavailable. OklaOSINT does not issue emergency notifications. Use official warnings and instructions for safety decisions. Do not use aircraft snapshots for navigation.
 
+The [WeatherStar build workflow](.github/workflows/weatherstar.yml) compiles a [pinned upstream revision](https://github.com/netbymatt/ws4kp/tree/307f5cc7df31f6b1000260c254addccb8f7578d1) and commits the static files and [MIT license](weatherstar/LICENSE.txt) to the same branch. To upgrade, review and change the pinned revision. No build runs in your browser.
+
 ## Run locally
+
+For a self-hosted WeatherStar, serve the repository over HTTP with the **weatherstar/** directory beside **index.html**. You can also open **weatherstar/** directly. A single downloaded HTML file uses the project's GitHub Pages copy of the player.
 
 Download [index.html](index.html) using GitHub’s Download raw file button. Open it in a current WebGL-enabled browser with an internet connection. No installation, Node.js or server is needed to use the map. Some embedded players require the hosted site.
 

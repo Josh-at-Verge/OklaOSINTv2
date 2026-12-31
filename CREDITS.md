@@ -71,4 +71,4 @@ Pin an occasional broadcaster to Grid View or keep its map card open. The player
 
 ## WeatherStar
 
-[Matt Walsh (@netbymatt)](https://github.com/netbymatt) created [WeatherStar 4000+ (ws4kp)](https://github.com/netbymatt/ws4kp), including the forecast screens and player. OklaOSINT embeds [his hosted application](https://weatherstar.netbymatt.com/) and supplies the reference location, display mode and viewing preferences.
+[Matt Walsh (@netbymatt)](https://github.com/netbymatt) created [WeatherStar 4000+ (ws4kp)](https://github.com/netbymatt/ws4kp), including the forecast screens and player. OklaOSINT hosts a [static build](weatherstar/) under his [MIT license](weatherstar/LICENSE.txt) and supplies the reference location, display mode and viewing preferences.

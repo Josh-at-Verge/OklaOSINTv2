@@ -2023,7 +2023,7 @@ function setupExtras(){
  const retroRow=node('div'),retroButton=node('button'),handleRetro=node('span','⠿');
  retroRow.className='fileRow';retroButton.id='retroChoice';retroButton.className='streamChoice';handleRetro.className='assetGrip';
  const tvIcon=node('span');tvIcon.className='badge';tvIcon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M7 22h10M8 2l4 3 4-3M6 10h8m-8 4h5M18 10v1m0 3v1"/></svg>';
- retroButton.title='WeatherStar 4000+ by Matt Walsh · Uses your reference location on weatherstar.netbymatt.com';
+ retroButton.title='WeatherStar 4000+ by Matt Walsh · Self-hosted · Uses your reference location';
  retroButton.append(handleRetro,tvIcon,'WeatherStar',node('small','WeatherStar 4000+'));
  bindPicker(retroButton,retroAsset);retroButton.onclick=()=>wall.hidden?flightGrid(retroAsset):toggleTile(retroAsset);
  retroRow.append(retroButton);windyRow.after(retroRow);
@@ -2196,7 +2196,8 @@ function retroURL(ratio=16/9,preview=false){
  const viewMode=s.mode==='auto'?(ratio<.87?'portrait-enhanced':ratio<1.54?'standard':'wide-enhanced'):s.mode;
  const params=new URLSearchParams({latLon:JSON.stringify({lat:+lat.toFixed(3),lon:+lon.toFixed(3)}),latLonQuery:city,kiosk:s.kiosk,mediaPlaying:!preview&&s.music===true,mediaVolume:!preview&&s.music===true?s.volume:'0',units:s.units,viewMode,customTextEnable:'false',scanLines:s.lines!=='off',scanLineMode:s.lines==='off'?'auto':s.lines,speed:s.speed,refreshTime:s.refreshTime});
  for(const key of Object.keys(wsScreens))params.set(key,!s.disabled.includes(key));
- return 'https://weatherstar.netbymatt.com/?'+params
+ const player=location.protocol==='file:'?'https://josh-at-verge.github.io/OklaOSINTv2/weatherstar/':new URL('./weatherstar/',location.href).href;
+ return player+'?'+params
 }
 function placeRetro(frame){
  const w=frame.clientWidth,h=frame.clientHeight;
