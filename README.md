@@ -33,6 +33,16 @@ Under **Weather**, turn on **Station readings** for individual observations or *
 - **Arrange tiles.** Hover over a source to preview it. Drag it onto an occupied tile to replace that tile, or drag one tile header onto another to swap them. A traffic camera with multiple directions opens a temporary grid.
 - **Compare up to four maps.** Choose Grid Maps 1–4 under Weather. Each remembers its position, zoom, layer overrides, radar opacity and station measurement. Layers follow the main map until you override them. Radar starts enabled.
 
+### Save and transfer dashboards
+
+Open the **Dashboards** folder beside **Map View**. Enter a name and select **Save current**. To update a snapshot, save under the same name and confirm replacement. Opening a dashboard replaces the active grid, so save any changes you want to keep first.
+
+- **Export current** downloads the active grid without requiring a saved name. **Export all saved** backs up the named library. You can also export an individual saved dashboard.
+- **Import** a JSON backup on another device, then choose **Open**. Duplicate names receive a numbered suffix.
+- Named saves use browser site storage. They survive normal restarts and clearing cached files. **Clearing site data deletes local saves.** Keep an exported file outside the browser for recovery.
+
+Snapshots contain tile references, preset and positions, Grid Map views and layers, Nearest options and WeatherStar preferences. They use the receiving device's reference point. Map centers can disclose locations, so review backups before sharing. API keys, uploaded media and local map files are excluded. Re-add local assets separately. Missing assets may be skipped and layouts that cannot fit use Auto.
+
 ### WeatherStar
 
 Choose **Weather → WeatherStar** or search for **WeatherStar** and drag it into Grid View. The tile cycles through local weather in the style of a 1990s cable forecast. Change the Reference Point to switch locations. Use the tile controls to pop it out, fill the window or enter full screen.

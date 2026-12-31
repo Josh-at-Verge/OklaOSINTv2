@@ -147,6 +147,19 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 .wsDialog footer button:first-child{margin-right:auto}
 .wsDialog footer button:last-child{background:var(--mint);color:#102129}
 .wsDialog small{color:#ffae75}
+.dashMenu{width:min(510px,92vw)}
+.dashMenu :is(header,section,article){display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dashMenu header{justify-content:space-between}
+.dashMenu p{color:var(--dim);font-size:13px}
+.dashMenu [role=status]{color:var(--mint)}
+.dashMenu input:not([type=file]){width:100%;padding:9px;margin:0 0 9px}
+.dashMenu article{padding:12px 0;border-top:1px solid var(--line)}
+.dashMenu article div{flex:1;min-width:120px;overflow-wrap:anywhere}
+.dashMenu article small{display:block;color:var(--dim)}
+.dashMenu button{padding:6px 9px}
+.dashMenu section button:first-child{background:var(--mint);color:#102129}
+#bar #dashboards{display:flex;align-items:center;gap:5px}
+@container(max-width:1050px){#bar #dashboards span{display:none}}
 </style><script>/*Copyright (c) 2023, MapLibre contributors
 
 All rights reserved.
@@ -714,7 +727,7 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 <button id="myWall">Grid View</button>
 <div class="gridSelectors"><select id="gridPreset" aria-label="Grid layout" title="Grid layout"></select>
 <button id="nearGear" aria-label="Load settings for Nearest" title="Nearest settings" aria-haspopup="dialog" aria-controls="nearOptions"><span aria-hidden="true">⚙</span> Load</button><select id="nearest" aria-label="Load nearest assets" title="Replace grid with nearest selected assets"><option value="">Nearest…</option></select></div><small id="layoutHint" hidden></small>
-<div class="gridActions"><button id="toMap" title="Return to Map View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg><span>Map View</span></button><button id="fullGrid" class="toolsIcon" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div></div>
+<div class="gridActions"><button id="dashboards" title="Save, open or transfer dashboards" aria-label="Dashboards" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M3 4h7l3 3h8v13H3zM3 10h18"/></svg><span>Dashboards</span></button><button id="toMap" title="Return to Map View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg><span>Map View</span></button><button id="fullGrid" class="toolsIcon" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></div></div>
 <p id="wallStatus" role="status" hidden></p><span id="tileNotice" role="status"></span><div id="cells"></div></div></div>
 <script>
 'use strict';
@@ -3977,6 +3990,142 @@ function openWall(x=null){
  el('nearest').value='';wall.hidden=false;applyCapabilities();cells.replaceChildren();showSources();if(!showRail)hideSources();
  renderGrid();el('toMap').focus();syncGridScreen()
 }
+
+// Named grid snapshots. Only the fields below cross the file boundary.
+const dashStore=storage+'.dashboards.v1';
+function dashLayers(){
+ return [...new Set([...cameraKinds,...Object.keys(extras),'weather','wxheat','RADAR','MESO','aircraft','localMedia'])].filter(k=>!/^file\d+$/.test(k))
+}
+function cleanDashboard(d){
+ const check=ok=>{if(!ok)throw Error('Invalid dashboard. Choose an OklaOSINT dashboard JSON file.')};
+ const str=(s,n=80)=>typeof s==='string'&&s.length<=n;
+ check(str(d?.name)&&d.name.trim()&&Array.isArray(d.tiles)&&d.tiles.length<=GRID_LIMIT);
+ const keys=new Set(),slots=new Set();
+ const tiles=d.tiles.map(t=>{
+  check(str(t?.key,2048)&&t.key&& !keys.has(t.key)&&Number.isInteger(t.slot)&&t.slot>=0&&t.slot<GRID_LIMIT&&!slots.has(t.slot));
+  keys.add(t.key);slots.add(t.slot);
+  return {key:t.key,slot:t.slot}
+ });
+ check(typeof d.preset==='string'&&(d.preset==='auto'||Object.hasOwn(layouts,d.preset)));
+ const n=d.nearest,w=d.star;
+ check(Array.isArray(n?.providers)&&Array.isArray(w?.disabled)&&Array.isArray(d.maps)&&d.maps.length<=4);
+ const nearest={providers:nearProviders.filter(k=>n.providers.includes(k)),directions:n.directions===true,mesonet:n.mesonet===true,gridMap:n.gridMap===true};
+ const star={disabled:Object.keys(wsScreens).filter(k=>w.disabled.includes(k))};
+ for(const [k,values] of Object.entries({mode:['auto','standard','wide','wide-enhanced','portrait-enhanced'],units:['us','si'],speed:['0.5','0.75','1','1.25','1.5'],refreshTime:['300000','600000','900000','1800000'],lines:['off','auto','thin','medium','thick'],volume:['0.25','0.5','0.75','1'],music:[true,false],kiosk:[true,false]}))
+  star[k]=values.includes(w[k])?w[k]:wsDefaults[k];
+ if(star.disabled.length===Object.keys(wsScreens).length)star.disabled=[];
+ const maps=d.maps.map((m,i)=>{
+  if(!keys.has(mapAssets[i].key)||!m)return null;
+  check(typeof m.layers==='object'&&m.layers);
+  const c={layers:{},topo:m.topo===true};
+  for(const k of dashLayers())if(typeof m.layers[k]==='boolean')c.layers[k]=m.layers[k];
+  if(str(m.metric,35)&&/^[a-z0-9_-]+$/i.test(m.metric))c.metric=m.metric;
+  if(str(m.psMode,1))c.psMode=m.psMode;
+  if(str(m.psCounty))c.psCounty=m.psCounty;
+  if(/^\d{1,3}$/.test(String(m.alpha))&&+m.alpha<=100)c.alpha=String(m.alpha);
+  const v=m.view;
+  if(v){
+   check(Array.isArray(v.center)&&v.center.length===2&&[...v.center,v.zoom,v.pitch,v.bearing].every(Number.isFinite)&&Math.abs(v.center[1])<=90&&Math.abs(v.center[0])<=540&&v.zoom>=0&&v.zoom<=24&&v.pitch>=0&&v.pitch<=85);
+   c.view={center:v.center.slice(),zoom:v.zoom,pitch:v.pitch,bearing:v.bearing}
+  }
+  return c
+ });
+ return {name:d.name.trim(),tiles,preset:d.preset,nearest,star,maps}
+}
+function captureDashboard(name){
+ syncSlots();
+ const tiles=gridItems.map((a,i)=>({key:a.key,slot:slotOrder[i]}));
+ const maps=mapConfigs.map((c,i)=>tiles.some(t=>t.key===mapAssets[i].key)?{
+  ...c,metric:c.metric||weatherCode,alpha:c.alpha||pref.radarAlpha||70,
+  layers:Object.fromEntries(dashLayers().map(k=>[k,layerEnabled(c,k)]))
+ }:null);
+ return cleanDashboard({name,tiles,preset:site?'auto':pref.gridPreset||'auto',nearest:nearSettings(),star:pref.weatherStar||wsDefaults,maps})
+}
+function restoreDashboard(d){
+ const usable=d.tiles.filter(({key})=>{
+  if(/^aviation:~?[0-9a-f]{6}$/.test(key))flightKey(key.slice(9));
+  return byKey.has(key)||/^ps:ps(?:Dept[A-Z]|Site[012]):/.test(key)
+ });
+ if(!usable.length&&d.tiles.length)throw Error('None of these assets are available here. Check local uploads and providers.');
+ stopTileDrag();clearPreview();closeLayouts();
+ d.maps.forEach((m,i)=>{
+  if(!m)return;
+  const c=mapConfigs[i],layers=c.layers;
+  for(const k of Object.keys(c))delete c[k];
+  for(const k of Object.keys(layers))delete layers[k];
+  Object.assign(c,m,{layers:Object.assign(layers,m.layers)});
+  if(m.view)c.view={...m.view,origin:origin.slice(0,2).join(',')}
+ });
+ pref.nearestOptions=d.nearest;
+ if(usable.some(t=>t.key===retroAsset.key))pref.weatherStar=d.star;
+ pref.gridPreset=d.preset;gridPreset.value=d.preset;
+ pref.wallKeys=usable.map(t=>t.key);pref.gridSlots=usable.map(t=>t.slot);
+ save();openWall();
+ const missing=d.tiles.length-usable.length;
+ if(missing)gridMessage(missing+' unavailable assets skipped. Local files must be added separately.')
+}
+function dashboardMenu(){
+ const dlg=node('dialog');dlg.className='wsDialog dashMenu';dlg.setAttribute('aria-label','Saved dashboards');
+ const heading=node('header'),list=node('div'),msg=node('p'),name=node('input'),file=node('input');
+ const close=gridButton('Close dashboards','×',()=>dlg.close());
+ heading.append(node('h2','Dashboards'),close);
+ msg.role='status';name.placeholder='Dashboard name';name.maxLength=80;name.setAttribute('aria-label','Dashboard name');
+ file.type='file';file.accept='.json,application/json';file.hidden=true;
+ let saved=[];
+ function report(e){msg.textContent=e.name==='QuotaExceededError'?'Browser storage is full. Export a backup first.':e.message}
+ function action(label,fn){
+  const b=node('button',label);b.onclick=async()=>{try{await fn()}catch(e){report(e)}};return b
+ }
+ function write(next){
+  if(next.length>100)throw Error('Save up to 100 dashboards. Export and remove some first.');
+  const raw=JSON.stringify(next);
+  if(new Blob([raw]).size>4000000)throw Error('Dashboard library exceeds 4 MB. Export and remove some first.');
+  localStorage.setItem(dashStore,raw);saved=next;draw()
+ }
+ function download(items,label){
+  const blob=new Blob([JSON.stringify({format:'OklaOSINT',version:1,dashboards:items},null,2)],{type:'application/json'});
+  const a=node('a');a.download='OklaOSINT-'+label.replace(/[^a-z0-9_-]+/gi,'-')+'.json';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }
+ const controls=node('section');
+ controls.append(action('Save current',()=>{
+  if(!name.value.trim()){name.focus();throw Error('Enter a dashboard name.')}
+  const d=captureDashboard(name.value.trim()),i=saved.findIndex(v=>v.name===d.name);
+  if(i>=0&&!confirm('Replace saved dashboard “'+d.name+'”?'))return;
+  const next=saved.slice();next[i<0?next.length:i]=d;write(next);name.value='';msg.textContent='Saved '+d.name
+ }),action('Export current',()=>{const d=captureDashboard(name.value.trim()||'Current grid');download([d],d.name)}),action('Import',()=>file.click()));
+ file.onchange=async()=>{
+  const f=file.files[0];file.value='';if(!f)return;
+  try{
+   if(f.size>5000000)throw Error('Choose a dashboard backup smaller than 5 MB.');
+   const data=JSON.parse(await f.text());
+   if(data?.format!=='OklaOSINT'||data.version!==1||!Array.isArray(data.dashboards)||!data.dashboards.length||data.dashboards.length>100)throw Error('Unsupported dashboard backup.');
+   const next=saved.slice();
+   for(const d of data.dashboards.map(cleanDashboard)){
+    const base=d.name;let i=2;
+    while(next.some(x=>x.name===d.name))d.name=base.slice(0,72)+' ('+(i++)+')';
+    next.push(d)
+   }
+   write(next);msg.textContent='Imported '+data.dashboards.length+'. Choose Open to load a dashboard.'
+  }catch(e){msg.textContent='Import failed. Check the backup format and available storage.'}
+ };
+ function draw(){
+  list.replaceChildren();
+  if(!saved.length){list.append(node('p','No saved dashboards yet.'));return}
+  for(const d of saved){
+   const row=node('article'),title=node('div');
+   title.append(node('strong',d.name),node('small',d.tiles.length+' tiles · '+([...gridPreset.options].find(o=>o.value===d.preset)?.textContent||'Auto')+(d.star.music&&d.tiles.some(t=>t.key===retroAsset.key)?' · Music on':'')));
+   row.append(title,action('Open',()=>{restoreDashboard(structuredClone(d));dlg.close()}),action('Export',()=>download([d],d.name)),action('Delete',()=>{
+    if(confirm('Delete saved dashboard “'+d.name+'”?')){write(saved.filter(x=>x!==d));msg.textContent='Dashboard deleted.'}
+   }));list.append(row)
+  }
+  list.append(action('Export all saved',()=>download(saved,'dashboards')))
+ }
+ dlg.append(heading,node('p','Save this grid in this browser. Export a JSON backup before clearing site data or switching devices.'),name,controls,file,msg,list,node('p','Includes tile positions, map centers and layers, Nearest and WeatherStar settings. Uses the destination reference point. API keys and uploaded files stay on this device.'));
+ (document.fullscreenElement||document.body).append(dlg);dlg.onclose=()=>dlg.remove();dlg.showModal();
+ try{saved=JSON.parse(localStorage.getItem(dashStore)||'[]').map(cleanDashboard);draw()}catch(e){report(e);controls.querySelectorAll('button:not(:nth-child(2))').forEach(b=>b.disabled=true)}
+}
+el('dashboards').onclick=dashboardMenu;
+
 function exitWall(){
  closeLayouts();
  clearPreview();
