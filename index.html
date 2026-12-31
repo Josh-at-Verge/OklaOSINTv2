@@ -379,6 +379,7 @@ dt,#view p,#error{color:var(--dim);font-size:13px}dd{margin:0;font-size:19px;fon
 #wall button:hover,#wall button[aria-pressed=true]{color:var(--mint);border-color:#68e4c470;background:#1b3437}
 #wall button:disabled{opacity:.52;cursor:default}
 #workspace{flex:1;display:flex;flex-direction:column;min-width:0}
+@media(max-width:420px){#wall #bar #gridSources,#wall #bar #toMap{font-size:clamp(11px,3.5vw,14px);padding:6px 4px}}
 #bar{display:flex;align-items:center;gap:6px;padding:9px;background:var(--bg);border-bottom:1px solid var(--line);flex-wrap:wrap}
 #bar h2{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:50px;letter-spacing:0;font-size:15px;text-transform:none;color:white}
 #bar small{color:var(--mint);font-variant-numeric:tabular-nums}
@@ -535,8 +536,8 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 <div id="detail" hidden><div class="row"><div><div class="micro" id="source"></div><h2 id="title" style="text-transform:none;letter-spacing:0;color:inherit"></h2></div><button id="close" class="push" aria-label="Close details">×</button></div>
 <div id="view"></div><footer><a id="link" target="_blank" rel="noopener">Open source ↗</a><button id="pinAsset">+ Add to grid</button><button id="refresh">Refresh</button></footer></div></main><div id="wall" hidden role="dialog" aria-modal="true" aria-label="Grid View">
 <div id="workspace"><div id="bar">
-<button id="toMap" title="Back to map">← Map</button><button id="gridSources" aria-controls="rail" aria-expanded="false">☰ Sources</button><h2 id="gridTitle">My grid</h2><small id="nFeeds"></small>
-<button id="myWall">My grid</button>
+<button id="gridSources" aria-controls="rail" aria-expanded="false">Open/Close Left Pane</button><button id="toMap">Return to Map View</button><h2 id="gridTitle">Prevision</h2><small id="nFeeds"></small>
+<button id="myWall">Prevision</button>
 <select id="nearest" aria-label="Load nearest cameras" title="Replace grid with nearest cameras"><option value="">Nearest…</option></select>
 <select id="gridPreset" aria-label="Grid layout" title="Grid layout"></select><small id="layoutHint" hidden></small>
 <button id="fillGrid" class="toolsIcon" aria-label="Fill browser" title="Fill browser"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M6 6.5h.1M9 6.5h.1"/></svg></button>
@@ -2734,11 +2735,11 @@ function makeTile(a){
  stage.className='video';stage.append(frame);box.replaceChildren(stage);attachView(frame,sel,x.id,dir)
  };
  if(site){
- const pin=gridButton('Add to My grid','+',()=>{
- let items=myGrid();if(items.length>=GRID_LIMIT){gridMessage('My grid is full. Remove a tile before adding another.');return}
- pref.wallKeys=[...items,a].map(t=>t.key);save();pin.disabled=true;pin.textContent='✓';gridMessage('Saved to My grid · '+x.name+' '+(dir||''))
+ const pin=gridButton('Add to Prevision','+',()=>{
+ let items=myGrid();if(items.length>=GRID_LIMIT){gridMessage('Prevision is full. Remove a tile before adding another.');return}
+ pref.wallKeys=[...items,a].map(t=>t.key);save();pin.disabled=true;pin.textContent='✓';gridMessage('Saved to Prevision · '+x.name+' '+(dir||''))
  });
- if(myGrid().includes(a)){pin.textContent='✓';pin.disabled=true;pin.title='In My grid'}head.append(pin)
+ if(myGrid().includes(a)){pin.textContent='✓';pin.disabled=true;pin.title='In Prevision'}head.append(pin)
  }
  if(!x.air&&!x.radio&&!x.code&&!x.image&&!x.radar&&!x.windy)head.append(feedTools(a,card));
  if(x.video||tvStations[x.kind]){const src=node('a','↗');src.href=x.video?x.url:layers[x.kind][3];src.target='_blank';src.rel='noopener';src.title='Open '+x.name+(x.kind==='MCWX'?' on MCWX':' on YouTube');src.setAttribute('aria-label',src.title);head.append(src)} head.append(gridButton('Refresh '+x.name+' '+(dir||''),'↻',refresh));if(!standaloneFeed)head.append(gridButton('Remove '+x.name+' '+(dir||''),'×',()=>{slotOrder.splice(gridItems.indexOf(a),1);gridItems=gridItems.filter(i=>i!==a);saveGrid();renderGrid()}));
@@ -2932,7 +2933,7 @@ function dropAsset(a,target){
 }
 
 function renderGrid(){
- gridMessage('');el('gridTitle').textContent=site?site.name:'My grid';el('gridTitle').title=el('gridTitle').textContent;
+ gridMessage('');el('gridTitle').textContent=site?site.name:'Prevision';el('gridTitle').title=el('gridTitle').textContent;
  el('nFeeds').textContent=gridItems.length+' / '+GRID_LIMIT;el('myWall').hidden=!site;el('nearest').hidden=!!site;
  for(const c of [...cells.children])if(!gridItems.includes(c.asset))c.remove();
  for(const a of gridItems)if(![...cells.children].some(c=>c.asset===a))makeTile(a);
