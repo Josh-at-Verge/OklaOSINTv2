@@ -524,11 +524,6 @@ body:has(#detail.feedWide) main{z-index:45}
 #view .scannerLink{display:grid;gap:4px;padding:10px;border-radius:8px;background:var(--theme-surface,#203245);margin:6px 0;font-size:14px;overflow-wrap:anywhere}
 #view .scannerLink small{color:#ffd074;font-size:11px}
 #view .scannerLink:hover,#view .scannerLink:focus-visible{background:#304861}
-#otherRow{display:flex;align-items:center;gap:9px;padding:6px 0;--c:#bad5ff}
-#otherToggle{display:flex;align-items:center;gap:8px;flex:1;padding:0;background:none;border:0;font:inherit;font-size:13px;font-weight:550}
-#otherToggle small{margin-left:auto;color:var(--dim)}
-#otherToggle:before{content:'▸';color:var(--c)}
-#otherToggle[aria-expanded=true]:before{content:'▾'}
 #otherRow input:indeterminate{background:#708aa2}
 #otherRow input:indeterminate:before{left:10px}
 #otherProviders{border-left:1px solid var(--theme-border,#40505e);padding-left:12px;margin-left:5px}
@@ -1264,21 +1259,18 @@ function syncOther(){
  const master=el('otherMaster');if(!master)return;
  const n=smallCams.filter(k=>enabled.has(k)).length;
  master.checked=n===smallCams.length;master.indeterminate=n>0&&!master.checked;
- el('otherCount').textContent=n+' / '+smallCams.length+' on'
+ el('otherCount').textContent=smallCams.length;master.title=n+' of '+smallCams.length+' providers enabled'
 }
 function buildOther(cam){
  if(!smallCams.length)return;
- const row=node('div'),toggle=node('button','Other'),count=node('small'),master=node('input'),list=node('div');
- row.id='otherRow';toggle.id='otherToggle';count.id='otherCount';master.id='otherMaster';list.id='otherProviders';
- toggle.setAttribute('aria-controls',list.id);
- function expand(open){list.hidden=!open;toggle.setAttribute('aria-expanded',String(open))}
- expand(false);
- toggle.onclick=()=>expand(list.hidden);
+ const label=node('label'),count=node('small'),master=node('input'),list=node('div');
+ count.id='otherCount';master.id='otherMaster';list.id='otherProviders';
+ label.style.setProperty('--c',layers.OTHER[1]);
  master.type='checkbox';master.value='OTHER';master.setAttribute('aria-label','All Other camera providers');
  master.onchange=()=>{for(const k of smallCams)master.checked?enabled.add(k):enabled.delete(k);change()};
- toggle.append(count);row.append(toggle,master);cam.append(row,list);
+ label.append(icon('OTHER'),'Other Cameras',count,master);cam.append(label);
  for(const k of smallCams)list.append(cam.querySelector('input[value="'+k+'"]').closest('label'));
- syncOther()
+ syncOther();return list
 }
 function change(){
  radar.change();syncWeather("base");
@@ -2152,7 +2144,7 @@ function organizeSources(){
  for(const k of ['MCWX','KWTV','KFOR','ODOT']){
  const list=el('cameras-'+k);cam.firstChild.after(list.previousElementSibling,list)
  }
-  el('otherToggle').firstChild.textContent='Other Cameras';
+  
  function nest(parent,name,ids){
  const sub=group(name);parent.append(sub);
  for(const id of ids){const input=extras[id].input;sub.append(input.closest('.fileRow')||input.closest('label'))}
@@ -2891,7 +2883,13 @@ function setupExtras(){
   }
   (['KFOR','KWTV','ODOT','OSU','OMRA','BELLE','OTHER','MCWX','KSWO','KJRH'].includes(item.querySelector('input')?.value)?cam:wx).append(item);
  }
- buildOther(cam);cameraProviders(cam);el('cameras-YTCAMS').append(...camList.childNodes);syncOther();cameraProviders(wx);
+ const otherList=buildOther(cam);cameraProviders(cam);
+ if(otherList){
+  const holder=el('cameras-OTHER');
+  holder.previousElementSibling.id='otherRow';
+  holder.classList.remove('providerList');holder.append(otherList);cameraProviders(otherList)
+ }
+ el('cameras-YTCAMS').append(...camList.childNodes);syncOther();cameraProviders(wx);
  const radarCheck=wx.querySelector('input[value="RADAR"]'),radarLabel=radarCheck.closest('label');
  const radarButton=node('button'),radarGrip=node('span','⠿');
  radarGrip.className='assetGrip';radarButton.className='streamChoice';radarButton.id='radarChoice';
@@ -5140,10 +5138,10 @@ function cameraProviders(cam){
  let activeProvider=null;
  for(const label of cam.querySelectorAll('label')){
   const input=label.querySelector('input');if(!input)continue;
-  const kind=input.value,audioGroup=extras[kind]?.audioAssets,assets=audioGroup||choices.filter(a=>kind==='YTCAMS'?youtubeCams.has(a.x.kind):a.x.kind===kind);if(!assets.length)continue;
+  const kind=input.value,audioGroup=extras[kind]?.audioAssets,assets=audioGroup||choices.filter(a=>kind==='OTHER'?smallCams.includes(a.x.kind):kind==='YTCAMS'?youtubeCams.has(a.x.kind):a.x.kind===kind);if(!assets.length)continue;
   const line=node('div'),toggle=node('button'),list=node('div');
   line.className='providerLine';toggle.className='providerToggle';list.className='providerList';list.id='cameras-'+kind;
-  toggle.setAttribute('aria-label',kind==='YTCAMS'?'YouTube Cams camera list':audioGroup?extras[kind].name+' list':layers[kind][0]+(kind==='MESO'?' list':' camera list'));toggle.setAttribute('aria-controls',list.id);
+  toggle.setAttribute('aria-label',kind==='OTHER'?'Other Cameras list':kind==='YTCAMS'?'YouTube Cams camera list':audioGroup?extras[kind].name+' list':layers[kind][0]+(kind==='MESO'?' list':' camera list'));toggle.setAttribute('aria-controls',list.id);
   label.before(line,list);line.append(toggle,label);
   function expand(open){
    if(open&&activeProvider&&activeProvider!==expand)activeProvider(false);
