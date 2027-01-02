@@ -166,7 +166,7 @@ Use the hosted site for YouTube playback. Local files may lack the HTTP referrer
 
 ## Regional cameras
 
-**Cameras → Hazcams** adds [Claremore](https://hazcams.com/station/claremore-ok-us-001) and [Seminole](https://hazcams.com/station/seminole-ok-us-001) with the provider’s embedded players. Their map pins and nearest distances use approximate city locations. The 16 Hazcams feeds already listed under MCWX Skycams remain there to avoid duplicates.
+**Cameras → Hazcams** adds [Claremore](https://hazcams.com/station/claremore-ok-us-001) and [Seminole](https://hazcams.com/station/seminole-ok-us-001) with the provider’s embedded players. Their map pins and nearest distances use approximate city locations. The same category also includes 16 [Mike Collier Weather Skycams](https://mikecollierwx.com/skycams/), for 18 cameras under one switch.
 
 [Mike Collier Weather](https://mikecollierwx.com/skycams/) provides 16 live views via Hazcams in the map, Search Assets and Grid View. Camera sources with fewer than 10 locations share the Other filter. Expand Other to switch individual map providers on or off. The switch beside Other controls the entire group. The browser remembers your choices and whether the list is expanded. This includes six [KSWO](https://www.kswo.com/weather/cams/) and eight [KJRH](https://www.kjrh.com/weather/weather-cams) stills at approximate locations. Use Refresh image to request the latest available image. The displayed load time is local to Oklahoma and does not establish when the station captured the image. Grid View labels stills as Static.
 
