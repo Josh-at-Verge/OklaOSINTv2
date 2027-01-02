@@ -93,7 +93,7 @@ Feeds can be delayed, incomplete or unavailable. Follow [official NWS warnings](
 
 ### TV Guide
 
-Choose **Broadcasts Live → TV Guide**, search for **TV Guide**, or drag it onto a Grid View tile. The guide also opens in its own borderless window. Select any listing, including WeatherStar or radar, then choose **TV Guide 1** (left), **TV Guide 2** (right), or **Add to Grid**. **Show in Grid** locates an existing tile. Selecting a channel already playing on the opposite side swaps the players. Offline channels wait for a live broadcast. Changing the preview mode resets manual selections. The leftmost cell of the time bar shows Central time with seconds. The guide shows confirmed YouTube stream titles when the scheduled checker supplies them.
+Choose **Broadcasts Live → TV Guide**, search for **TV Guide**, or drag it onto a Grid View tile. The guide also opens in its own borderless window. Select any listing, including WeatherStar or radar, then choose **TV Guide 1** (left), **TV Guide 2** (right), or **Add to Grid**. **Show in Grid** locates an existing tile. Drag either player’s title onto an empty grid slot to add the channel, onto an occupied tile to replace it, or onto the other player to swap previews. Drag a listed channel from the grid or sidebar onto either player to tune it. Selecting a channel already playing on the opposite side swaps the players. Offline channels wait for a live broadcast. Changing the preview mode resets manual selections. The leftmost cell of the time bar shows Central time with seconds. The guide shows confirmed YouTube stream titles when the scheduled checker supplies them.
 
 | Guide channels | Programming |
 | --- | --- |

@@ -65,6 +65,9 @@
 .og.ogPlaying .ogTop{display:contents}
 .ogPair{flex:0 0 50%;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:#263954}
 .ogPair[hidden]{display:none}
+.ogPair .guideGrip{cursor:grab;touch-action:none;user-select:none}
+.guideGrip::before{content:"⠿";margin-right:.45em;color:var(--mint)}
+.ogPair .ogMonitor.dropHere::after{content:"";position:absolute;inset:0;pointer-events:none;border:3px solid var(--mint);background:#46efcb22;z-index:5}
 .ogPair .ogMonitor{width:100%;height:100%;min-height:0;grid-template-rows:auto minmax(0,1fr);place-items:stretch}
 .ogPair .ogMonitor>div{position:relative;min-height:0;display:grid;place-items:center;text-align:center;overflow:hidden}
 .ogPair .ogMonitor>small{background:#101c32;color:#fae199;padding:.27em .6em;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font:600 clamp(10px,1.5cqw,17px) system-ui}
@@ -3682,6 +3685,21 @@ function showGuide(box,preview=false){
   panel.append(label,screen);pair.append(panel);
   return {n,label,screen,manual:null,key:'',current:null}
  });
+ if(!preview&&!standaloneFeed)for(const p of players){
+  const panel=p.label.parentElement;
+  p.label.classList.add('guideGrip');
+  p.label.title='Drag to a grid tile or the other TV Guide player';
+  bindAssetDrag(p.label,()=>p.asset);
+  panel.guidePlayer=p;
+  panel.tune=a=>tune(p,a)
+ }
+ function tune(player,a){
+  const other=players.find(p=>p!==player);
+  if(other.current===a.key)other.manual=player.current;
+  else if((pref.guide?.rotation||'Live channel')==='Live channel')other.manual=other.current;
+  player.manual=a.key;
+  tick()
+ }
  const chooser=node('dialog');chooser.className='ogChooser';root.append(chooser);
  function addChannel(c){
   if(standaloneFeed){
@@ -3700,11 +3718,7 @@ function showGuide(box,preview=false){
    const watch=node('button','TV Guide '+player.n);
    watch.onclick=()=>{
     chooser.close();
-    const other=players.find(p=>p!==player);
-    if(other.current===c.a.key)other.manual=player.current;
-    else if((pref.guide?.rotation||'Live channel')==='Live channel')other.manual=other.current;
-    player.manual=c.a.key;
-    tick()
+    tune(player,c.a)
    };
    chooser.append(watch)
   }
@@ -3737,7 +3751,9 @@ function showGuide(box,preview=false){
  }
  function play(p,c,slot){
   const monitor=p.screen;
-  p.label.textContent='TV Guide '+p.n+(c?' · '+c.name:'');
+  p.asset=c?.a;
+  const title='TV Guide '+p.n+(c?' · '+c.name:'');
+  if(p.label.textContent!==title)p.label.textContent=title;
   const key=!c?'empty':c.a.key+'|'+(c.video||'')+(c.a.x.radar||c.a.x.retro?origin.slice(0,2).join(): '')+(c.a.x.radar?slot:'');
   if(key===p.key)return;
   clearPlayer(p);p.key=key;p.current=c?.a.key;
@@ -5323,6 +5339,10 @@ function stopTileDrag(commit=false){
  tileDrag=null;cancelAnimationFrame(d.raf);
  d.ghost?.remove();(d.card||d.head).classList.remove('moving');wall.classList.remove('fromPicker');d.over?.classList.remove('dropHere');cells.classList.remove('movingTiles');
  if(d.head.hasPointerCapture(d.id))d.head.releasePointerCapture(d.id);
+ if(d.over?.guidePlayer){
+  if(commit&&d.ghost)d.over.tune(d.pick||d.card.asset);
+  return
+ }
  if(d.pick){if(commit&&d.ghost&&d.over)dropAsset(d.pick,d.over);return}
  if(commit&&d.over)moveTile(d.card.asset,gridItems.indexOf(d.over.asset))
 }
@@ -5342,10 +5362,21 @@ function locateTile(){
  }
  if(dist>8||(!d.pick&&(target===d.card||!target?.asset)))target=null;
  if(d.pick&&target&&gridItems.includes(d.pick)&&(!target.asset||target.asset===d.pick))target=null;
+ if(target?.asset?.x.guide&&d.card!==target){
+  const a=d.pick||d.card.asset;
+  const panel=[...target.querySelectorAll('.ogMonitor')].find(m=>{
+   const b=m.getBoundingClientRect();
+   return m.guidePlayer&&d.x>=b.left&&d.x<b.right&&d.y>=b.top&&d.y<b.bottom
+  });
+  if(panel){
+   target=panel.guidePlayer.asset!==a&&(d.channels??=guideChannels().filter(c=>!pref.guide?.hidden?.includes(c.a.key))).some(c=>c.a===a)?panel:null
+  }else if(d.head.classList.contains('guideGrip'))target=null
+ }
  if(target!==d.over){d.over?.classList.remove('dropHere');d.over=target;target?.classList.add('dropHere')}
  d.ghost.style.left=Math.max(4,Math.min(innerWidth-d.ghost.offsetWidth-5,d.x+12))+'px';
  d.ghost.style.top=Math.max(4,Math.min(innerHeight-44,d.y+14))+'px';
- if(d.pick){
+ if(target?.guidePlayer)d.ghost.textContent='Play in TV Guide '+target.guidePlayer.n;
+ else if(d.pick){
   const verb=target?.asset?(gridItems.includes(d.pick)?'Swap with ':'Replace '):'Add ';
   d.ghost.textContent=target?verb+(target.asset?.x.name||d.pick.x.name):d.pick.x.name
  }else d.ghost.textContent=(target?'⇄ '+target.dataset.position+'  ':'')+d.card.asset.x.name;
@@ -6084,6 +6115,9 @@ function bindPicker(b,a){
  b.onpointerleave=()=>{if(b.isConnected)clearPreview()};
  b.onfocus=()=>{if(b.matches(':focus-visible'))previewAsset(b,a)};
  b.onblur=clearPreview;
+ bindAssetDrag(b,()=>a)
+}
+function bindAssetDrag(b,getAsset){
  let dragged=false;
  b.addEventListener('click',e=>{
   clearPreview();
@@ -6093,7 +6127,8 @@ function bindPicker(b,a){
  b.onpointerdown=e=>{
   if(wall.hidden||tileDrag||!e.isPrimary||e.button!==0)return;
   clearPreview();dragged=false;
-  if(e.pointerType==='touch'&&!e.target.closest('.assetGrip,.mapSlots'))return;
+  if(e.pointerType==='touch'&&!e.target.closest('.assetGrip,.mapSlots,.guideGrip'))return;
+  const a=getAsset();if(!a)return;
   b.setPointerCapture(e.pointerId);
   tileDrag={id:e.pointerId,head:b,pick:a,startX:e.clientX,startY:e.clientY}
  };
