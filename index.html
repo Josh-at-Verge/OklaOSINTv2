@@ -2130,7 +2130,7 @@ function applyCapabilities(){
 }
 function organizeSources(){
  const g=groups,cam=g.Cameras,wx=g.Weather,radio=g.Radio,env=g.Environment,geo=g['Geography & history'],tv=g['YouTube Live'],alerts=g['Alerts & outlooks'];
- for(const [d,title] of [[tv,'Live Broadcasts'],[alerts,'Public Safety'],[geo,'Geography & Reference'],[radio,'Radio & Communications'],[g['Radio Stations'],'AM/FM Radio Stations']]){
+ for(const [d,title] of [[tv,'Live Broadcasts'],[alerts,'Alerts'],[geo,'Geography & Reference'],[radio,'Radio & Communications'],[g['Radio Stations'],'AM/FM Radio Stations']]){
  d.dataset.subject=title;d.firstChild.firstChild.textContent=title
  }
  for(const k of ['MCWX','KWTV','KFOR','ODOT']){
@@ -2147,9 +2147,7 @@ function organizeSources(){
  const stations=el('cameras-MESO');
  if(stations){stations.previousElementSibling.querySelector('.badge')?.remove();wx.append(stations.previousElementSibling,stations)}
  wx.append(extras.weather.input.closest('label'),extras.wxheat.input.closest('label'),wx.querySelector('select[aria-label="Mesonet measurement"]'));
- const weatherAlerts=nest(wx,'Alerts',['tornado','severe','flood','other','spc','storm','sirensOK']);
- wx.firstElementChild.after(weatherAlerts);
- const sirenNote=alerts.querySelector('.hint');if(sirenNote?.textContent.includes('siren'))weatherAlerts.append(sirenNote);
+ alerts.append(extras.sirensOK.input.closest('label'),alerts.querySelector('.hint'));wx.firstElementChild.after(alerts);
  nest(radio,'Radio & TV Towers',['radioTX','tvTX','asrOK']);
  nest(env,'Wildfires & Burn Bans',['fires','hot','ban']);
  nest(env,'Rivers & Reservoirs',['gauge','river','lake']);
@@ -2158,7 +2156,7 @@ function organizeSources(){
  geo.firstChild.after(bounds,schools);
  nest(geo,'Historical Tornado Tracks',['tracks','public-paths']);
  geo.append(extras.sun.input.closest('label'),g.Other.querySelector('.hint'));g.Other.remove();delete g.Other;
- menus.append(cam,g['Closed Cameras'],wx,g['Weather Models'],g['Storm Chasing'],alerts,g.Aviation,radio,tv,g.Transportation,env,geo);
+ menus.append(cam,g['Closed Cameras'],wx,g['Weather Models'],g['Storm Chasing'],g.Aviation,radio,tv,g.Transportation,env,geo);
  for(const d of menus.querySelectorAll('details'))d.classList.add('subject');
  function tag(row,v,host){
  row.dataset.views=v;
@@ -3133,17 +3131,18 @@ function setupExtras(){
  for(let [k,label,c] of [['tornado','Tornado alerts','#ff6262'],['severe','Thunderstorm alerts','#ffbb48'],['flood','Flood alerts','#61eab8'],['other','Other NWS alerts','#c592f3']])add(alerts,k,label,c,nwsURL,()=>forecasts(k),2);
  add(alerts,'spc','SPC day 1 outlook','#ffd481','https://www.spc.noaa.gov/products/outlook/day1otlk.html',()=>dataset('spc',(a,g)=>feature(g,a.LABEL2,'Valid '+date(a.VALID_ISO)+' through '+date(a.EXPIRE_ISO),a.fill)),20);
  add(alerts,'storm','Storm reports · 24 h','#fe9081','https://mesonet.agron.iastate.edu/lsr/',reports,10);
- add(alerts,'fema','FEMA declarations · recent','#f5a854','https://www.fema.gov/disaster/declarations',async()=>{
- const j=await json(feeds.fema),areas=j.DisasterDeclarationsSummaries;
- return dataset('county',(a,g)=>{let r=areas.filter(b=>b.designatedArea===a.NAME);return r.length&&feature(g,a.NAME,r.map(b=>b.declarationTitle+' · '+b.disasterNumber+' · '+date(b.declarationDate)).join('\n'))})
- },360);
- note(alerts,'FEMA shows county matches from the latest 100 state records, including past declarations.');
  const road=group('Transportation');
  add(road,'alternate','ODOT closures','#ff7078',roadsURL,()=>dataset('alternate',(a,g)=>feature(g,a.ROADWAY+' · '+a.STATUS,[a.COUNTY,a.DESC_,a.DESC_2].filter(Boolean).join('\n'))));
  add(road,'build','ODOT project inventory','#ffa54a',roadsURL,()=>dataset('build',(a,g)=>feature(g,'ODOT project · let '+a.DT_Let,a.Desc_+'\nInventory only. Check OKTraffic for active work zones.')),720);
  add(road,'rail','Public rail crossings','#ddd0af','https://www.bts.gov/',()=>dataset('rail',(a,g)=>feature(g,a.STREET||'Crossing '+a.CrossingID,a.COUNTYNAME+' · '+a.RailroadCode+' · '+a.CrossingID)),7*24*60);
  add(road,'ev','Public EV charging','#60ebba','https://afdc.energy.gov/stations/',()=>dataset('ev',(a,g)=>a.state==='OK'&&feature(g,a.station_name,[a.street_address,a.city,a.access_days_time,'Confirmed '+date(a.date_last_confirmed)].join('\n'))),720);
  const env=group('Environment');
+ add(env,'fema','FEMA declarations · recent','#f5a854','https://www.fema.gov/disaster/declarations',async()=>{
+ const j=await json(feeds.fema),areas=j.DisasterDeclarationsSummaries;
+ return dataset('county',(a,g)=>{let r=areas.filter(b=>b.designatedArea===a.NAME);return r.length&&feature(g,a.NAME,r.map(b=>b.declarationTitle+' · '+b.disasterNumber+' · '+date(b.declarationDate)).join('\n'))})
+ },360);
+ note(env,'FEMA shows county matches from the latest 100 state records, including past declarations.');
+
  add(env,'hot','VIIRS hotspots · 24 h','#ff9944','https://firms.modaps.eosdis.nasa.gov/map/',()=>dataset('hot',(a,g)=>Date.now()-a.esritimeutc<86400000&&feature(g,'VIIRS · '+a.confidence+' confidence',date(a.esritimeutc)+' · '+a.satellite+'\nThermal anomaly, not a confirmed fire. NASA FIRMS / Esri')),30);
  add(env,'lake','Reservoir storage','#569dee',usgsURL,()=>dataset('lake',(a,g)=>feature(g,Number(a.value).toLocaleString()+' acre-ft',a.monitoring_location_id+' · '+date(a.time),undefined,'https://waterdata.usgs.gov/monitoring-location/'+a.monitoring_location_id.slice(5)+'/')));
  add(env,'quake','Earthquakes · 7 days','#ff9d79','https://earthquake.usgs.gov/',()=>dataset('quake',(a,g)=>ok(g.coordinates)&&feature(g,'M'+a.mag+' · '+a.place,date(a.time)+'\nDepth '+g.coordinates[2]+' km',a.mag>=3?'#ff684c':'#ffbf85',a.url)),5);

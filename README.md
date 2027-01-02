@@ -18,7 +18,7 @@ For example, is rain affecting a stretch of I-40? Start with National Weather Se
 
 Expand the lower-left coordinates to see distance and bearing from the reference point, approximate scale, Maidenhead locator, nearby city, county, elevation and point-specific warnings. Choose **Map center** or **Cursor**. Hold Shift to freeze the cursor position and click the coordinates to copy them. While expanded, the panel sends the selected coordinates to [NWS](https://www.weather.gov/documentation/services-web-api) and [Open-Meteo elevation](https://open-meteo.com/en/docs/elevation-api). These lookups do not change your reference point or county alert settings.
 
-Find **Mesonet Stations** and **Alerts** under **Weather**. FEMA declarations remain under **Public Safety**.
+Find **Mesonet Stations** and **Alerts** under **Weather**. Find FEMA declarations under **Environment**.
 
 **Weather Alert** under Reference Point checks [NWS alerts](https://www.weather.gov/documentation/services-web-alerts) for the selected county every 30 seconds while the page is open. It starts off and remembers your choice. Active warning headlines are spoken once per alert ID during each monitoring session. Select **Read** to hear any listed alert. Moving the reference point restarts monitoring. Browsers can delay background checks or block speech. Keep official emergency notifications enabled.
 
