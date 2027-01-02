@@ -2211,9 +2211,11 @@ function snRows(path){
    const pos=[Number(r.lon),Number(r.lat)],when=Number(r.unix)*1000;
    if(!ok(pos)||!Number.isFinite(when)||Date.now()-when>10800000)return [];
    const flags=['tornado','funnelcloud','wallcloud','rotation','hail','wind','damage','flood','flashflood','other'].filter(k=>+r[k]===1);
-   const title=path==='positions'?'Spotter #'+r.marker:flags.join(' · ')||'Spotter report';
+   const marker=String(r.marker??'').trim();
+   const name=[r.first,r.last].filter(v=>typeof v==='string').map(v=>v.trim()).filter(Boolean).join(' ');
+   const title=path==='positions'?(name||(marker?'Spotter #'+marker:'Spotter')):flags.join(' · ')||'Spotter report';
    const body=[date(when),r.callsign,r.city1,r.narrative,+r.hailsize>0?r.hailsize+' in hail':'',+r.windspeed>0?r.windspeed+' mph':''].filter(Boolean).join('\n');
-   return [{when,flags,gps:+r.gps===1,web:String(r.web||""),f:point(...pos,title,body,undefined,snBase)}]
+   return [{marker,when,flags,gps:+r.gps===1,web:String(r.web||""),f:point(...pos,title,body,undefined,snBase)}]
   })
  });
  snJobs.set(path,{job,until:Date.now()+55000});return job
@@ -4019,7 +4021,7 @@ async function castLocation(x){
  if(match&&Math.abs(+match[1])<=90&&Math.abs(+match[2])<=180)return [[+match[1],+match[2]],'Broadcast title'];
  const marker=/\bSpotter\s*Network\s*(?:marker\s*)?[#:=]\s*(\d{1,9})\b/i.exec(title);
  if(marker){
-  const row=fresh.find(r=>r.f.properties.title==='Spotter #'+marker[1]&&Date.now()-r.when<900000);
+  const row=fresh.find(r=>r.marker===marker[1]&&Date.now()-r.when<900000);
   if(row)return [ll(row.f.geometry.coordinates),'Spotter Network · '+date(row.when)]
  }
  return [null,'']
