@@ -716,7 +716,7 @@ html[data-skin]{--theme-surface:var(--surface);--theme-accent:var(--mint);--them
 #rail .providerLine{display:flex;align-items:center}
 #rail .providerLine label{flex:1;min-width:0}
 #rail .providerToggle{width:24px;height:30px;justify-content:center}
-body>#rail #localMediaChannels .gridMatch button:nth-child(2){display:none}#localMediaChannels .gridMatch{gap:5px}#localMediaChannels .gridMatch>:is(input,a){align-self:center;flex:none}#localMediaChannels .gridMatch a{padding:4px}#rail .providerList{border-left:1px solid var(--line);margin-left:10px;max-height:42dvh;overflow:auto;scrollbar-width:thin}
+body>#rail :is(#localMediaChannels,#youtubeCams) .gridMatch button:nth-child(2){display:none}:is(#localMediaChannels,#youtubeCams) .gridMatch{gap:5px}:is(#localMediaChannels,#youtubeCams) .gridMatch>:is(input,a){align-self:center;flex:none}:is(#localMediaChannels,#youtubeCams) .gridMatch a{padding:4px}#rail .providerList{border-left:1px solid var(--line);margin-left:10px;max-height:42dvh;overflow:auto;scrollbar-width:thin}
 #rail .providerList button{display:flex;align-items:center;font-size:12px;color:inherit;text-align:left;background:none;border:none;border-radius:0;border-bottom:1px solid var(--line)}
 #rail .providerList button:hover{background:#213342}
 #rail .providerList small{display:block;color:var(--dim)}
@@ -996,6 +996,7 @@ return {raw:d,id,time,temp:d.tair,feels:d.tapp,humidity:d.relh,dew:d.tdew,wind:w
 }
 const camera='<rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3"/>';
 const photo='<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 17l6-6 4 4 3-3 5 5"/><circle cx="16" cy="8" r="1"/>';
+const youtubeCams=new Set(['YTELK','YTSE','YTWOOD','YTLAW','YTBIRD']);
 const tvStations={
  YTELK:['Elk City Downtown','Elk City','pXPVFYzxe3s','visitelkcityok',35.411,-99.404],
  YTSE:['Elk City Southeast','Elk City','uYSHeOIj9zM','visitelkcityok',35.39,-99.386],
@@ -1422,7 +1423,7 @@ function directoryList(){
  for(const a of chaseChannels){const x=a.x;push(x.name,x.provider+' · '+x.state,normalize('live broadcasts storm chasers '+x.provider+' '+x.state),()=>showCast(a),x.color,0,0,a,x.point?'mgl':'g')}
  for(const x of entries){
  const [label,color]=layers[x.kind];
- push(x.name,(x.tvState?'YouTube · '+x.tvState:label)+' · '+x.distance.toFixed(1)+' mi',normalize(x.kind+' '+label+' '+aliases[x.kind]+' '+(x.tvState?'live broadcasts local media youtube '+x.tvState:x.kind==='MESO'?'weather stations':'cameras')),()=>{finishSearch();activate(x.kind);show(x)},color,x.kind==="BELLE"?-2:0,x.distance,x)
+ push(x.name,(x.tvState?'YouTube · '+x.tvState:label)+' · '+x.distance.toFixed(1)+' mi',normalize(x.kind+' '+label+' '+aliases[x.kind]+' '+(x.tvState?(youtubeCams.has(x.kind)?'cameras youtube cams ':'live broadcasts local media youtube ')+x.tvState:x.kind==='MESO'?'weather stations':'cameras')),()=>{finishSearch();activate(x.kind);show(x)},color,x.kind==="BELLE"?-2:0,x.distance,x)
  }
  for(const [id,[label,color]] of Object.entries(layers)){
  if(category(id)!==id)continue;
@@ -1683,7 +1684,7 @@ function group(name,open=false,title=name){
 }
 function note(d,t){const n=node('p',t);n.className='hint';d.append(n);return n}
 function links(d,items){for(const [text,url] of items){let a=node('a',text+' ↗');a.href=url;a.target='_blank';a.rel='noopener';d.append(a)}}
-function counts(){for(const d of Object.values(groups)){if(d.id==='localMediaChannels'||d.classList.contains('streamGroup'))continue;let n=d.querySelectorAll('input:checked:not(.fmOption):not(#otherMaster):not(.airTrailSetting)').length;d.querySelector('summary small').textContent=n?n+' on':''}}
+function counts(){for(const d of Object.values(groups)){if(d.id==='localMediaChannels'||d.id==='youtubeCams'||d.classList.contains('streamGroup'))continue;let n=d.querySelectorAll('input:checked:not(.fmOption):not(#otherMaster):not(.airTrailSetting)').length;d.querySelector('summary small').textContent=n?n+' on':''}}
 function status(o,t,bad=false){o.status.textContent=t;o.status.className=bad?'bad':''}
 function add(d,id,name,color,url,get,minutes=15){
  let label=node('label'),dot=node('span'),input=node('input'),status=node('small');
@@ -2868,6 +2869,8 @@ function setupExtras(){
  tvList.className='providerList';tvList.dataset.views='mgl';tvList.style.cssText='display:flex;flex-direction:column';
  tv.id='localMediaChannels';tv.firstChild.querySelector('small').textContent='Checking';
  stamp.id='tvChecked';stamp.className='hint';tv.append(tvList,stamp);
+ const ytGroup=group('YouTube Cams'),camList=tvList.cloneNode(false);
+ ytGroup.id='youtubeCams';ytGroup.firstChild.querySelector('small').textContent='Checking';ytGroup.append(camList);cam.append(ytGroup);
  const descriptor=node('span',' · No live video');
  descriptor.style.cssText='font-size:11px;font-weight:400;color:var(--dim)';
  closedCams.querySelector('summary small').before(descriptor);
@@ -2880,7 +2883,7 @@ function setupExtras(){
    const toggle=item.querySelector('input');toggle.setAttribute('aria-label','Show '+x.name+' on map');item.remove();
    const link=node('a','↗');link.href=x.url||layers[k][3];link.target='_blank';link.rel='noopener noreferrer';link.title='Open '+x.name+' on YouTube';
    row.append(toggle,link);x.tvRow=row;x.tvBadge=row.querySelector('small');x.tvState='Checking';x.watch=link;
-   tvList.append(row);continue
+   (youtubeCams.has(k)?camList:tvList).append(row);continue
   }
   (['KFOR','KWTV','ODOT','OSU','OMRA','BELLE','OTHER','MCWX','KSWO','KJRH'].includes(item.querySelector('input')?.value)?cam:wx).append(item);
  }
@@ -4700,7 +4703,7 @@ function layerMenu(box,button,config,name,update){
   radioMHzControl(publicLayers,config,()=>gridRadars.get(box)?.view);
   publicLayers.append(node('p','Independent per map · FCC areas are solid, estimated ranges dashed.'));
   for(const o of psLayers)if(!o.radioOverlay)option(publicLayers,[o.id],o.name);
-  section('Alert types',alerts);section('Camera providers',cameras);section('Local Media',cameraKinds.filter(k=>tvStations[k]));
+  section('Alert types',alerts);section('Camera providers',cameras);section('YouTube Cams',cameraKinds.filter(k=>youtubeCams.has(k)));section('Local Media',cameraKinds.filter(k=>tvStations[k]&&!youtubeCams.has(k)));
   for(const [name,g] of Object.entries(groups)){
    const ids=Object.values(extras).filter(o=>!used.has(o.id)&&g.contains(o.input)).map(o=>o.id);
    section(g.dataset.subject||name,ids)
@@ -5492,8 +5495,10 @@ function tvWaiting(x,box){
 }
 function sortBroadcasts(){
  const rows=entries.filter(x=>x.tvRow);
- const total=el('localMediaChannels')?.querySelector('summary small');
- if(total)total.textContent=rows.filter(x=>x.tvState==='Live').length+' live';
+ for(const id of ['localMediaChannels','youtubeCams']){
+  const host=el(id);
+  if(host)host.querySelector('summary small').textContent=rows.filter(x=>host.contains(x.tvRow)&&x.tvState==='Live').length+' live'
+ }
  for(const x of rows)x.tvRow.style.order=x.tvState==='Live'?'0':'1'
 }
 function updateBroadcasts(snapshot){
