@@ -3608,17 +3608,10 @@ function setupExtras(){
  map.on('moveend',()=>{if(readingsOn())refresh(extras.weather)})
  }
  fileGroups();setupCountyAlert();setupCoords();setupModels();setupChase();organizeSources();
- const originalOrder=[...menus.querySelectorAll(':scope > details')];
- const sortedOrder=originalOrder.slice().sort((a,b)=>a.firstChild.firstChild.textContent.trim().localeCompare(b.firstChild.firstChild.textContent.trim(),'en'));
- const orderButton=node('button','A–Z');orderButton.className='link push';orderButton.id='sourceOrder';
- el('allMap').classList.remove('push');el('allMap').before(orderButton);
- const applyOrder=sorted=>{
-  menus.append(...(sorted?sortedOrder:originalOrder));menus.scrollTop=0;
-  orderButton.textContent=sorted?'A–Z':'Default';orderButton.title=sorted?'Restore original category order':'Sort categories alphabetically';
-  orderButton.setAttribute('aria-pressed',String(sorted))
- };
- originalOrder.forEach(d=>d.open=false);
- orderButton.onclick=()=>{pref.sortSources=orderButton.getAttribute('aria-pressed')!=='true';applyOrder(pref.sortSources);save()};applyOrder(pref.sortSources!==false);
+ const categories=[...menus.querySelectorAll(':scope > details')];
+ categories.sort((a,b)=>a.firstChild.firstChild.textContent.trim().localeCompare(b.firstChild.firstChild.textContent.trim(),'en'));
+ for(const category of categories)category.open=false;
+ menus.append(...categories);
 
  function poll(){if(!document.hidden)for(let o of Object.values(extras))if(o.id!=='aircraft'&&activeSource(o)&&o.next<=Date.now())refresh(o)}
  counts();poll();setInterval(poll,30000);document.addEventListener('visibilitychange',poll)
