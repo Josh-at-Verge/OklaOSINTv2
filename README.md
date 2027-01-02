@@ -16,6 +16,8 @@ For example, is rain affecting a stretch of I-40? Start with National Weather Se
 
 ## Explore the map
 
+Data Sources starts in **A–Z** order with the main categories collapsed. Select **A–Z** to restore the original order or **Default** to sort alphabetically again. Your browser remembers the selection.
+
 Expand the lower-left coordinates to see distance and bearing from the reference point, approximate scale, Maidenhead locator, nearby city, county, elevation and point-specific warnings. Choose **Map center** or **Cursor**. Hold Shift to freeze the cursor position and click the coordinates to copy them. While expanded, the panel sends the selected coordinates to [NWS](https://www.weather.gov/documentation/services-web-api) and [Open-Meteo elevation](https://open-meteo.com/en/docs/elevation-api). These lookups do not change your reference point or county alert settings.
 
 Find **Mesonet Stations** and **Alerts** under **Weather**. Find FEMA declarations under **Environment**.
