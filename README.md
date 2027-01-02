@@ -91,9 +91,9 @@ Feeds can be delayed, incomplete or unavailable. Follow [official NWS warnings](
 
 ## Broadcasts Live
 
-### OklaGuide
+### TV Guide
 
-Choose **Broadcasts Live → OklaGuide**, search for **OklaGuide**, or drag it onto a Grid View tile. The guide also opens in its own borderless window. Select any listing, including WeatherStar or radar, then choose **OklaGuide 1** (left), **OklaGuide 2** (right), or **Add to Grid**. **Show in Grid** locates an existing tile. Selecting a channel already playing on the opposite side swaps the players. Offline channels wait for a live broadcast. Changing the preview mode resets manual selections. The guide uses Central time and shows confirmed YouTube stream titles when the scheduled checker supplies them.
+Choose **Broadcasts Live → TV Guide**, search for **TV Guide**, or drag it onto a Grid View tile. The guide also opens in its own borderless window. Select any listing, including WeatherStar or radar, then choose **TV Guide 1** (left), **TV Guide 2** (right), or **Add to Grid**. **Show in Grid** locates an existing tile. Selecting a channel already playing on the opposite side swaps the players. Offline channels wait for a live broadcast. Changing the preview mode resets manual selections. The leftmost cell of the time bar shows Central time with seconds. The guide shows confirmed YouTube stream titles when the scheduled checker supplies them.
 
 | Guide channels | Programming |
 | --- | --- |
@@ -109,7 +109,7 @@ These are virtual channel numbers. Local stations appear when they publish a liv
 - Music starts off. Choose a local audio file and volume in settings, then use **♫** to pause or resume. Local files stay in the tab until reload.
 - The Grid View guide interrupts playback for Weather Alert warning cycles and clearly labeled drills.
 
-**Design credits** — Thanks to Zach Hall for [Television Simulator ’99](https://github.com/zshall/program-guide) and miakizz for [Twitchvue](https://github.com/miakizz/Twitchvue). Their scrolling guide and live-channel concepts inspired this independent implementation. OklaGuide uses OklaOSINT’s own programming and includes no media from either project.
+**Design credits** — Thanks to Zach Hall for [Television Simulator ’99](https://github.com/zshall/program-guide) and miakizz for [Twitchvue](https://github.com/miakizz/Twitchvue). Their scrolling guide and live-channel concepts inspired this independent implementation. TV Guide uses OklaOSINT’s own programming and includes no media from either project.
 
 
 **National Media** offers continuous US news, weather and business programming from [ABC News Live](https://www.youtube.com/@ABCNews/streams), [NBC News NOW](https://www.youtube.com/@NBCNews/streams), [CNN Headlines](https://www.youtube.com/@CNN/streams), [LiveNOW from FOX](https://www.youtube.com/@LiveNOWFOX/streams), [FOX Weather](https://www.youtube.com/@FOXWeather/streams), [Bloomberg Originals](https://www.youtube.com/@business/streams). [Agenda-Free TV](https://www.youtube.com/@AgendaFreeTV/streams) and [Ryan Hall, Y’all](https://www.youtube.com/@RyanHallYall/streams) provide occasional live coverage of breaking news and severe weather. Click to open in Grid View, drag to replace a tile or use Search Assets. These channels have no local map pins. Continuous programming can include prerecorded segments.

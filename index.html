@@ -73,7 +73,21 @@
 .ogPlaying .ogBrand{display:flex;justify-content:space-between;align-items:center;flex:0 0 auto;padding:.32em .65em;background:linear-gradient(100deg,var(--blue),#050d27);font-size:.84em;white-space:nowrap}
 .ogPlaying .ogBrand b{font-size:1.35em}
 .ogPlaying .ogBrand small{overflow:hidden;text-overflow:ellipsis}
-@container(max-width:360px){.ogPlaying .ogBrand small{display:none}}
+
+.og.ogPlaying .ogBrand{display:none}
+.ogClock{flex:none;font-variant-numeric:tabular-nums}
+.ogClock time{align-self:center;color:white;font-weight:bold;white-space:nowrap}
+.og[data-theme^=Classic]{--gold:#fffa92;--blue:#182475;font-family:"Arial Narrow","Segoe UI",sans-serif;font-weight:800;text-shadow:1px 2px 1px #060624}
+.og[data-theme^=Classic] :is(.ogClock,.ogList>button){grid-template-columns:26% repeat(3,minmax(0,1fr))}
+.og[data-theme^=Classic] .ogClock{background:linear-gradient(#455bb4,#192873);font-size:.93em}
+.og[data-theme^=Classic] :is(.ogClock>*,.ogList>button>span){box-shadow:inset 2px 2px #d5d9ee,inset -2px -2px #060b32,inset -3px -3px #707896}
+.og[data-theme^=Classic] .ogClock>*{display:grid;place-items:center;align-self:stretch;padding:.4em 0}
+.og[data-theme^=Classic] .ogList>button>span:first-child{background:linear-gradient(#1b2560,#090d28);flex-direction:column;justify-content:center;text-align:center;gap:0;padding:.32em;overflow-wrap:anywhere}
+.og[data-theme^=Classic] .ogList>button>span:first-child span{overflow-wrap:anywhere}
+.og[data-theme^=Classic] .ogList>button>span:not(:first-child){background:linear-gradient(#2c479d,#152569);font-weight:700;padding:.35em .65em}
+.og[data-theme^=Classic] .ogList>button.ogLive>span.ogTitle{background:linear-gradient(#883843,#511929)}
+.og[data-theme^=Classic] .ogList>button:is(:hover,:focus-visible,[aria-pressed=true])>span:not(:first-child){background:linear-gradient(#2582c7,#085993)}
+
 .ogMonitor .maplibregl-ctrl{font-size:10px;text-shadow:none}
 .ogList b{white-space:nowrap;flex:none}.ogList>button>span:first-child span{overflow-wrap:normal}.ogDialog output{color:#ffc474}
 .gridMapTile{container-type:inline-size}
@@ -1558,7 +1572,7 @@ function directoryList(){
  for(const a of mapAssets)push(a.x.name,'Independent layers and view','grid map radar layers',()=>{finishSearch();flightGrid(a)},'#9bde82',0,0,a,'g');
  push(exchangeAsset.x.name,'Aviation · Interactive map','adsb exchange aviation flight tracker',()=>{finishSearch();flightGrid(exchangeAsset)},airColor,0,0,null,'g');
  push('Radio License Directory','FCC ULS','public safety radio frequencies callsigns',()=>{finishSearch();reveal(el('psDirectory').firstElementChild)},'#e8b877',0,0,null,'m');
- push('OklaGuide','Broadcasts Live · TV guide','television listings program guide national local media streaming',()=>{finishSearch();flightGrid(guideAsset)},guideAsset.x.color,0,0,guideAsset,'g');
+ push('TV Guide','Broadcasts Live · TV listings','television listings program guide national local media streaming',()=>{finishSearch();flightGrid(guideAsset)},guideAsset.x.color,0,0,guideAsset,'g');
  push('WeatherStar','WeatherStar 4000+ · '+origin[2],'retro wx ws4kp weather forecast local weatherstar 4000',()=>{finishSearch();flightGrid(retroAsset)},retroAsset.x.color,0,0,retroAsset,'g');
  push(wiseAsset.x.name,'WeatherWise · '+origin[2],'weatherwise radar storm chasers',openWise,'#ffcd57',0,0,wiseAsset,'g');
  push(windyAsset.x.name,'Surface wind · '+origin[2],'windy ecmwf wind surface weather radar',openWindy,'#ff9670',0,0,null,'g');
@@ -3576,8 +3590,8 @@ const choices=entries.flatMap(x=>{
 });
 const mapAssets=[1,2,3,4].map(n=>({key:n===1?'weather:radar':'weather:radar:'+n,x:{kind:'RADAR',name:'Grid Map '+n,radar:n}}));
 const radarAsset=mapAssets[0];
-// OklaGuide — original browser guide inspired by Zach Hall and miakizz.
-const guideAsset={key:'broadcast:guide',x:{guide:true,name:'OklaGuide',provider:'Broadcasts Live',kind:'RADAR',color:'#ffd466'}};
+// TV Guide — original browser guide inspired by Zach Hall and miakizz.
+const guideAsset={key:'broadcast:guide',x:{guide:true,name:'TV Guide',provider:'Broadcasts Live',kind:'RADAR',color:'#ffd466'}};
 let guideSchedule=new Map(),guideAudio=null;
 function guideChannels(){
  const nums={newsRyanHallYall:30,newsAgendaFreeTV:31,newsFOXWeather:32,newsABCNews:33,newsNBCNews:34,newsCNN:35,newsLiveNOWFOX:36,newsbusiness:37};
@@ -3623,9 +3637,9 @@ function parseGuideXML(raw){
  return out
 }
 function guideSettings(){
- const dlg=node('dialog');dlg.className='wsDialog ogDialog';dlg.setAttribute('aria-label','OklaGuide settings');
+ const dlg=node('dialog');dlg.className='wsDialog ogDialog';dlg.setAttribute('aria-label','TV Guide settings');
  const opts=pref.guide||{};
- dlg.innerHTML='<h2>OklaGuide settings</h2><div class="ogOptions"></div><details><summary>Channels</summary></details><label>Local XMLTV schedule<input type="file" accept=".xml,.xmltv"></label><label>Optional local music<input type="file" accept="audio/*"></label><p>Files stay in this tab until reload. Music starts only when selected.</p><output></output><div class="row"><button>Cancel</button><button>Apply</button></div>';
+ dlg.innerHTML='<h2>TV Guide settings</h2><div class="ogOptions"></div><details><summary>Channels</summary></details><label>Local XMLTV schedule<input type="file" accept=".xml,.xmltv"></label><label>Optional local music<input type="file" accept="audio/*"></label><p>Files stay in this tab until reload. Music starts only when selected.</p><output></output><div class="row"><button>Cancel</button><button>Apply</button></div>';
  const fields={};
  for(const [key,label,values] of [['theme','Appearance',['Classic 1990s','Digital Cable 2000s','Modern']],['speed','Scroll',['Normal','Slow','Fast','Paused']],['rotation','Preview',['Live channel','30 seconds','15 seconds','60 seconds','Radar only','Off']],['lines','Scan lines',['Adaptive','Off','On']]]){
   const row=node('label',label),s=fields[key]=node('select');for(const value of values)s.add(new Option(value,value));s.value=opts[key]||values[0];row.append(s);dlg.querySelector('.ogOptions').append(row)
@@ -3657,14 +3671,14 @@ function guideSettings(){
 }
 function showGuide(box,preview=false){
  box.stopGuide?.();
- const root=node('div');root.className='og';root.setAttribute('aria-label','OklaGuide television listings');
- root.innerHTML='<div class="ogTop"><div class="ogPair"></div><div class="ogBrand"><b>Okla<i>Guide</i></b><time></time><small></small></div></div><div class="ogClock"></div><div class="ogList"></div><div class="ogAlert" hidden></div>';
+ const root=node('div');root.className='og';root.setAttribute('aria-label','TV Guide listings');
+ root.innerHTML='<div class="ogTop"><div class="ogPair"></div><div class="ogBrand"><b>TV <i>Guide</i></b></div></div><div class="ogClock"></div><div class="ogList"></div><div class="ogAlert" hidden></div>';
  box.replaceChildren(root);
  const find=s=>root.querySelector(s),pair=find('.ogPair'),list=find('.ogList'),clock=find('.ogClock'),alert=find('.ogAlert');
- let paused=false,offset=0,last=performance.now(),signature='',next=0,index=0,weatherDue=0,frame,interval,disposed=false;
+ let paused=false,offset=0,last=performance.now(),signature='',next=0,index=0,frame,interval,disposed=false;
  const players=[1,2].map(n=>{
   const panel=node('div'),label=node('small'),screen=node('div');
-  panel.className='ogMonitor';panel.setAttribute('aria-label','OklaGuide '+n);
+  panel.className='ogMonitor';panel.setAttribute('aria-label','TV Guide '+n);
   panel.append(label,screen);pair.append(panel);
   return {n,label,screen,manual:null,key:'',current:null}
  });
@@ -3683,7 +3697,7 @@ function showGuide(box,preview=false){
   chooser.setAttribute('aria-label',c.name+' playback options');
   chooser.replaceChildren(title,detail);
   for(const player of players){
-   const watch=node('button','OklaGuide '+player.n);
+   const watch=node('button','TV Guide '+player.n);
    watch.onclick=()=>{
     chooser.close();
     const other=players.find(p=>p!==player);
@@ -3723,7 +3737,7 @@ function showGuide(box,preview=false){
  }
  function play(p,c,slot){
   const monitor=p.screen;
-  p.label.textContent='OklaGuide '+p.n+(c?' · '+c.name:'');
+  p.label.textContent='TV Guide '+p.n+(c?' · '+c.name:'');
   const key=!c?'empty':c.a.key+'|'+(c.video||'')+(c.a.x.radar||c.a.x.retro?origin.slice(0,2).join(): '')+(c.a.x.radar?slot:'');
   if(key===p.key)return;
   clearPlayer(p);p.key=key;p.current=c?.a.key;
@@ -3756,12 +3770,8 @@ function showGuide(box,preview=false){
   if(!preview&&guideAudio)guideAudio.muted=false;
   if(previousSpeed!==opts.speed){paused=opts.speed==='Paused';previousSpeed=opts.speed}
   root.dataset.theme=opts.theme||'Classic 1990s';root.dataset.lines=opts.lines||'Adaptive';
-  find('time').textContent=guideTime(now,true)+' · '+guideTime(now)+' CT';
-  if(!preview&&(now>=weatherDue||root.dataset.place!==origin[2])){
-   weatherDue=now+300000;root.dataset.place=origin[2];
-   const s=entries.filter(x=>x.code).sort((a,b)=>miles(a.point,origin)-miles(b.point,origin))[0];
-   if(s)readMeso(s.code).then(o=>{find('.ogBrand small').textContent=s.name+' · '+showNum(o.temp,'°F')+' · '+o.wind}).catch(()=>{find('.ogBrand small').textContent=origin[2]+' · Weather unavailable'})
-  }
+  const current=new Date(now).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}).split(' ')[0];
+  if(clock.firstElementChild)clock.firstElementChild.textContent=current;
   const lineup=guideChannels().filter(c=>!opts.hidden?.includes(c.a.key));
   const rotation=opts.rotation||'Live channel';
   if(root.dataset.rotation!==rotation){
@@ -3787,7 +3797,7 @@ function showGuide(box,preview=false){
   if(audioButton)audioButton.setAttribute('aria-pressed',String(!!guideAudio&&!guideAudio.paused));
   const sig=JSON.stringify([slot,opts,gridItems.map(a=>a.key),lineup.map(c=>[c.id,c.live,c.video,c.text]),guideSchedule.size]);
   if(sig===signature)return;signature=sig;
-  clock.replaceChildren(node('b','CHANNEL'),...[0,1,2].map(i=>node('b',guideTime(slot+i*1800000))));
+  clock.replaceChildren(node('time',current),...[0,1,2].map(i=>node('b',guideTime(slot+i*1800000))));
   list.replaceChildren();
   for(const c of lineup){
    const row=node('button');row.type='button';
@@ -4657,7 +4667,7 @@ function castFeatures(){
  })
 }
 function setupCasts(d){
- const guideRow=cameraRow({choice:guideAsset,title:'OklaGuide',subtitle:'TV listings',views:'g',action:()=>flightGrid(guideAsset)},node('span','▤'));
+ const guideRow=cameraRow({choice:guideAsset,title:'TV Guide',subtitle:'TV listings',views:'g',action:()=>flightGrid(guideAsset)},node('span','▤'));
  guideRow.id='guideChoice';guideRow.dataset.views='g';d.append(guideRow);
  const news=node('details'),summary=node('summary','National Media'),channels=node('div');
  news.id='nationalMedia';summary.append(node('small'));channels.className='providerList';channels.dataset.views='g';news.append(summary,channels);d.append(news);
@@ -5886,12 +5896,12 @@ function makeTile(a){
  const {x,dir,key}=a,card=node('article'),head=node('div'),title=node('strong',x.name),box=node('div');
  card.className='feed';card.dataset.key=key;if(!standaloneFeed)reorderable(card,head,a);head.className='row';title.title=x.name+' · '+(x.provider||layers[x.kind][0]);title.style.color=x.windy?'#ff9670':x.color||layers[x.kind][1];head.append(title);
  if(x.guide){
-  const audio=gridButton('OklaGuide music','♫',async()=>{
+  const audio=gridButton('TV Guide music','♫',async()=>{
    if(!guideAudio)return guideSettings();
    if(!guideAudio.paused)guideAudio.pause();else if(!el('countyAlert')?.cycle)await guideAudio.play()
   });
   const pauseGuide=gridButton('Pause listings','Ⅱ',()=>{});pauseGuide.className='ogPauseHead';
-  audio.className='guideMusic';head.append(pauseGuide,audio,gridButton('OklaGuide settings','⚙',guideSettings))
+  audio.className='guideMusic';head.append(pauseGuide,audio,gridButton('TV Guide settings','⚙',guideSettings))
  }
  if(x.retro){
  const music=gridButton('WeatherStar music','',()=>setStarSettings({...pref.weatherStar,music:!pref.weatherStar?.music}));
