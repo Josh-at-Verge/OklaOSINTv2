@@ -1632,7 +1632,7 @@ function locate(p,zip,focus=false){
  for(const x of entries)x.distance=miles(origin,x.point);
  if(map){pin?.remove();const h=node('div');h.className='home';h.title=p[2];pin=new maplibregl.Marker({element:h}).setLngLat(ll(p)).addTo(map)}
  document.querySelectorAll('iframe.retroWX').forEach(placeRetro);
- document.querySelectorAll('iframe.wiseFrame').forEach(f=>{f.title='WeatherWise · '+origin[2];if(f.src!==wiseURL())f.src=wiseURL()});centerAir();for(const frame of document.querySelectorAll('.windyMap:not(.exchangeFrame)'))placeWindy(frame);for(const r of gridRadars.values())r.center();filter();if(active)show(active,false)
+ document.querySelectorAll('iframe.wiseFrame').forEach(f=>{f.title='WeatherWise · '+origin[2];if(f.src!==wiseURL(f.parentElement))f.src=wiseURL(f.parentElement)});centerAir();for(const frame of document.querySelectorAll('.windyMap:not(.exchangeFrame)'))placeWindy(frame);for(const r of gridRadars.values())r.center();filter();if(active)show(active,false)
 }
 el('location').onsubmit=e=>{
  e.preventDefault();const z=el('zip').value,p=zips[z];
@@ -3142,9 +3142,24 @@ function nxSetup(wx){
  }
 }
 const wiseAsset={key:'weather:weatherwise',x:{kind:'RADAR',name:'Weather Radar (WeatherWise)',wise:true,color:'#ffcd57'}};
-function wiseURL(){return 'https://web.weatherwise.app/#map=8/'+origin[0].toFixed(4)+'/'+origin[1].toFixed(4)}
+function applyRegion(view,name,zoom=10){
+ if(name==='Local')view.easeTo({center:ll(origin),zoom});
+ else view.fitBounds(name==='Statewide'?[[-103,33.61],[-94.43,37]]:[[-125,24.4],[-66.8,49.5]],{padding:Math.min(20,view.getContainer().clientHeight/5)});
+}
+function tileRegion(box,localZoom){
+ const scope=box?.dataset.scope;
+ if(!scope||scope==='Local')return [origin[0],origin[1],scope?9:localZoom];
+ const state=scope==='Statewide';
+ const width=box.clientWidth||640,height=box.clientHeight||360;
+ const zoom=Math.floor(Math.log2(Math.min(width/(state?9:61),height/(state?4.5:34))*360/256));
+ return [state?35.32:39.5,state?-98.72:-98.5,Math.max(1,Math.min(state?8:5,zoom))]
+}
+function wiseURL(box){
+ const [lat,lon,z]=tileRegion(box,8);
+ return 'https://web.weatherwise.app/#map='+z+'/'+lat.toFixed(4)+'/'+lon.toFixed(4)
+}
 function showWise(box){
- const frame=node('iframe');frame.title='WeatherWise · '+origin[2];frame.className='windyMap exchangeFrame wiseFrame';frame.allowFullscreen=true;frame.referrerPolicy='no-referrer';frame.src=wiseURL();box.replaceChildren(frame)
+ const frame=node('iframe');frame.title='WeatherWise · '+origin[2];frame.className='windyMap exchangeFrame wiseFrame';frame.allowFullscreen=true;frame.referrerPolicy='no-referrer';frame.src=wiseURL(box);box.replaceChildren(frame)
 }
 function openWise(){
  if(wall.hidden)openWall();if(!gridItems.includes(wiseAsset))toggleTile(wiseAsset);
@@ -3604,11 +3619,11 @@ keyToggle.onclick=()=>toggleKeys(keyPanel.hidden);
 el('keyClose').onclick=()=>toggleKeys(false,true);
 el('railFooter').onkeydown=e=>{if(e.key==='Escape'&&!keyPanel.hidden){e.stopPropagation();toggleKeys(false,true)}};
 document.addEventListener('pointerdown',e=>{if(!keyPanel.hidden&&!el('railFooter').contains(e.target))toggleKeys(false)});
-function windyClient(key,lat,lon){
+function windyClient(key,lat,lon,zoom,home){
  const fail=()=>parent.postMessage('windy-failed',location.origin==='null'?'*':location.origin);
  try{
-  windyInit({key,lat,lon,zoom:6,overlay:'wind',level:'surface'},({map,store})=>{
-   L.marker([lat,lon]).addTo(map);
+  windyInit({key,lat,lon,zoom,overlay:'wind',level:'surface'},({map,store})=>{
+   L.marker(home).addTo(map);
    for(const prop of ['overlay','level']){
     const s=document.createElement('select');s.setAttribute('aria-label',prop);
     function fill(){s.replaceChildren();for(const name of store.getAllowed(prop)||[])s.add(new Option(name,name,false,name===store.get(prop)))}
@@ -3621,16 +3636,16 @@ function windyClient(key,lat,lon){
 }
 function loadWindy(frame){
  clearTimeout(frame.windTimer);
- if(!apiKeys.wind){frame.removeAttribute('srcdoc');frame.src=windyURL();return}
+ if(!apiKeys.wind){frame.removeAttribute('srcdoc');frame.src=windyURL(frame.parentElement);return}
  windOutput.textContent='Connecting…';
- const args=JSON.stringify([apiKeys.wind,...origin.slice(0,2)]).replaceAll('<','\\u003c');
+ const args=JSON.stringify([apiKeys.wind,...tileRegion(frame.parentElement,6),origin.slice(0,2)]).replaceAll('<','\\u003c');
  frame.removeAttribute('src');
  frame.srcdoc='<style>body{margin:0;background:#101922}#windy{height:100vh}nav{position:fixed;top:6px;left:6px;z-index:9999}select{max-width:42vw;padding:5px;color:white;background:#172531}</style><div id="windy"></div><nav></nav><script src="https://unpkg.com/leaflet@1.4.0/dist/leaflet.js"><\/script><script src="https://api.windy.com/assets/map-forecast/libBoot.js"><\/script><script>('+windyClient.toString()+')(...'+args+')<\/script>';
  frame.windTimer=setTimeout(()=>windFallback(frame),20000)
 }
 function windFallback(frame){
  if(!frame.isConnected)return;
- windOutput.textContent='API unavailable · standard embed active';frame.removeAttribute('srcdoc');frame.src=windyURL()
+ windOutput.textContent='API unavailable · standard embed active';frame.removeAttribute('srcdoc');frame.src=windyURL(frame.parentElement)
 }
 window.addEventListener('message',e=>{
  if(e.data!=='windy-ready'&&e.data!=='windy-failed')return;
@@ -3639,17 +3654,18 @@ window.addEventListener('message',e=>{
  clearTimeout(frame.windTimer);if(e.data==='windy-failed')windFallback(frame);else windOutput.textContent='Interactive map connected'
 });
 
-function windyURL(){
- const params=new URLSearchParams({type:'map',location:'coordinates',metricRain:'in',metricTemp:'°F',metricWind:'mph',zoom:'6',overlay:'wind',product:'ecmwf',level:'surface',lat:origin[0].toFixed(3),lon:origin[1].toFixed(3),detailLat:origin[0].toFixed(3),detailLon:origin[1].toFixed(3),marker:'true',message:'true'});
+function windyURL(box){
+ const [lat,lon,zoom]=tileRegion(box,6);
+ const params=new URLSearchParams({type:'map',location:'coordinates',metricRain:'in',metricTemp:'°F',metricWind:'mph',zoom,overlay:'wind',product:'ecmwf',level:'surface',lat:lat.toFixed(3),lon:lon.toFixed(3),detailLat:origin[0].toFixed(3),detailLon:origin[1].toFixed(3),marker:String(!box?.dataset.scope||box.dataset.scope==='Local'),message:'true'});
  return 'https://embed.windy.com/embed.html?'+params
 }
 function placeWindy(frame){
- const src=windyURL();
+
  frame.title='Windy · Surface wind · '+origin[2];
  loadWindy(frame)
 }
 function showWindy(box){
- const frame=node('iframe');frame.className='windyMap';frame.allowFullscreen=true;frame.referrerPolicy='no-referrer';placeWindy(frame);box.replaceChildren(frame)
+ const frame=node('iframe');frame.className='windyMap';frame.allowFullscreen=true;frame.referrerPolicy='no-referrer';box.replaceChildren(frame);placeWindy(frame)
 }
 function openWindy(){
  if(wall.hidden)openWall();
@@ -3667,9 +3683,10 @@ function flightKey(hex){
  if(!byKey.has(k))byKey.set(k,airAsset(hex,'Aircraft '+hex.toUpperCase(),'ADS-B.lol',hex));
  return byKey.get(k)
 }
-function compactExchangeURL(){return exchangeURL()+'&hideSidebar&hideButtons&iconScale=0.8'}
-function exchangeURL(){
- return 'https://globe.adsbexchange.com/?'+new URLSearchParams({lat:origin[0].toFixed(3),lon:origin[1].toFixed(3),zoom:8})
+function compactExchangeURL(box){return exchangeURL(box)+'&hideSidebar&hideButtons&iconScale=0.8'}
+function exchangeURL(box){
+ const [lat,lon,zoom]=tileRegion(box,8);
+ return 'https://globe.adsbexchange.com/?'+new URLSearchParams({lat:lat.toFixed(3),lon:lon.toFixed(3),zoom})
 }
 function flightTime(t){return new Date(t*1000).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'})+' CT'}
 function airCaption(){
@@ -3782,14 +3799,14 @@ function airStatus(){
 }
 function centerAir(){
  for(const v of airViews.values())v.center();
- for(const f of document.querySelectorAll('.exchangeFrame:not(.wiseFrame)')){f.nextElementSibling.href=exchangeURL();f.src=compactExchangeURL()}
+ for(const f of document.querySelectorAll('.exchangeFrame:not(.wiseFrame)')){f.nextElementSibling.href=exchangeURL(f.parentElement);f.src=compactExchangeURL(f.parentElement)}
 }
 function flightTile(x,box){
  airViews.get(box)?.dispose();
  if(x.air==='exchange'){
   const f=node('iframe'),link=node('a','Open ADS-B Exchange ↗');
-  f.title='ADS-B Exchange map';f.className='windyMap exchangeFrame';f.referrerPolicy='no-referrer';f.allowFullscreen=true;f.src=compactExchangeURL();
-  link.href=exchangeURL();link.target='_blank';link.rel='noopener noreferrer';link.className='flightStamp';
+  f.title='ADS-B Exchange map';f.className='windyMap exchangeFrame';f.referrerPolicy='no-referrer';f.allowFullscreen=true;f.src=compactExchangeURL(box);
+  link.href=exchangeURL(box);link.target='_blank';link.rel='noopener noreferrer';link.className='flightStamp';
   box.replaceChildren(f,link);return
  }
  const host=node('div'),stamp=node('small','Loading aircraft…');host.className='radarHost';stamp.className='flightStamp';box.replaceChildren(host,stamp);
@@ -3797,7 +3814,7 @@ function flightTile(x,box){
  const dot=node('div');dot.className='home';const marker=new maplibregl.Marker({element:dot}).setLngLat(ll(origin)).addTo(m);
  let loaded=false,popup;
  const resize=new ResizeObserver(()=>m.resize());resize.observe(host);
- const v={center(){marker.setLngLat(ll(origin));if(!x.hex)m.jumpTo({center:ll(origin)})},
+ const v={center(){marker.setLngLat(ll(origin));if(!x.hex)applyRegion(m,box.dataset.scope||'Local',box.dataset.scope?9:7)},
  paint(rows){
   if(!loaded||!host.isConnected)return;
   if(x.hex)rows=rows.filter(f=>f.properties.hex===x.hex);
@@ -3811,7 +3828,7 @@ function flightTile(x,box){
   if(popup){const f=rows.find(r=>r.properties.hex===popup.key);if(f)popup.setLngLat(f.geometry.coordinates).setDOMContent(airDetails(f.properties));else popup.remove()}
  },
  dispose(){resize.disconnect();airViews.delete(box);m.remove()}};
- airViews.set(box,v);
+ airViews.set(box,v);if(box.dataset.scope)v.center();
  m.on('load',()=>{
   loaded=true;v.paint(flightRows());syncAircraft();
   m.on('click','aircraftpoint',e=>{
@@ -5415,14 +5432,18 @@ function makeTile(a){
  let layersButton;
  if(x.radar){
   layersButton=gridButton('Grid Map layers','☷ Layers',()=>{});layersButton.className='gridLayerButton';head.append(layersButton);
+ }
+ if(x.radar||x.windy||x.wise||x.air==='exchange'||x.air==='nearby'){
   card.classList.add('gridMapTile');
-  for(const name of ['Local','Statewide']){
+  for(const name of ['Local','Statewide','Nationwide']){
    const b=gridButton(name,name,()=>{
-    const view=gridRadars.get(box)?.view;if(!view)return;
-    if(name==='Local')view.easeTo({center:ll(origin),zoom:10});
-    else view.fitBounds([[-103,33.61],[-94.43,37]],{padding:Math.min(20,view.getContainer().clientHeight/5)});
+    box.dataset.scope=name;
+    if(x.radar){
+     const view=gridRadars.get(box)?.view;if(view)applyRegion(view,name)
+    }else if(x.air==='nearby')airViews.get(box)?.center();
+    else refresh()
    });
-   b.className='gridMapExtent';head.insertBefore(b,layersButton)
+   b.className='gridMapExtent';head.insertBefore(b,x.radar?layersButton:null)
   }
  }
  if(dir||x.image){const tag=node('span',dir||'Static');tag.className='dir';head.append(tag)}
