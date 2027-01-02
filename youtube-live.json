@@ -1,5 +1,5 @@
 {
-  "checked": 1798868416,
+  "checked": 1798879337,
   "stations": {
     "chaseFreddy": null,
     "chaseReed": null,
@@ -16,6 +16,12 @@
     "YTBIRD": "gvJUnZHGNzs",
     "YT9": "44nvRDCFob0",
     "YT6": "fRqYSbxV5YQ",
-    "YT2": "h2VDPvmtgXI"
+    "YT2": "h2VDPvmtgXI",
+    "newsABCNews": "KQhNZQ_Uag8",
+    "newsNBCNews": "5c2jgEqDPAc",
+    "newsCNN": "GotlA1KKWoo",
+    "newsLiveNOWFOX": "C96oohpWBGw",
+    "newsFOXWeather": "wt6SIE7BXS8",
+    "newsbusiness": "OlUMDZchivQ"
   }
 }
