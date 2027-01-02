@@ -26,6 +26,14 @@ Under **Weather**, turn on **Station readings** for individual observations or *
 
 ![Oklahoma Mesonet wind speeds and direction arrows alongside camera clusters across the state](docs/screenshots/mesonet-wind.png)
 
+### Pick a reference point on a map
+
+Click an open spot in **Map View** to temporarily show the nearest 100 camera locations and Oklahoma Mesonet stations. Each ODOT intersection counts once. Zoom into clusters for individual locations. **Restore map** brings back the previous reference point, layers and map position. You can also right-click a point or use **Show nearest 100 here** on a layer feature.
+
+In a **Grid Map**, click a point, pick 1–35 nearby assets and choose **Load nearest**. This sets the session reference point, keeps that map and replaces the other tiles. Save your current dashboard first if you want to return to it. The picker uses your Nearest providers, Mesonet and multiple-direction settings. The selected map takes the largest or most central slot, with nearby assets arranged by compass direction where possible. Choosing more tiles than the current layout holds switches to Auto.
+
+ODOT selection favors the available direction facing the reference point, including diagonal headings. The labels describe nominal camera directions. They do not guarantee a clear view of the point.
+
 ## Build a Grid View
 
 - **Choose a layout.** Use Auto to fit the available space or select a preset. Grid View remembers up to 36 tiles in your browser.

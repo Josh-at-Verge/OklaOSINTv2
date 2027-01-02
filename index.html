@@ -170,6 +170,13 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 .dashMenu div>label strong{flex:1;min-width:0;overflow-wrap:anywhere}
 .dashMenu div>label input[type=checkbox]{appearance:auto;width:17px;height:17px;margin:0;padding:0;accent-color:var(--mint)}
 .dashMenu div>label input[type=number]{width:90px;padding:6px;margin:0}
+#pointFocus:not([hidden]){position:absolute;left:50%;transform:translateX(-50%);bottom:42px;z-index:5;display:flex;align-items:center;gap:10px;padding:6px 9px;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 20px #0005;width:max-content;max-width:90%;font-size:13px}
+#pointFocus button,.pointMenu button{color:var(--mint)}
+#map.pointOnly .mediaPin{display:none}
+.pointMenu{padding:7px;border-bottom:1px solid var(--line);font:13px/1.4 system-ui}
+.pointMenu>div{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}
+.pointMenu select,.pointMenu button{flex:1;min-width:102px;padding:5px;font:600 12px system-ui}
+.pointMenu small{display:block;color:var(--dim);white-space:normal}
 </style><script>/*Copyright (c) 2023, MapLibre contributors
 
 All rights reserved.
@@ -726,7 +733,7 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 </div><footer id="railFooter"><span>Oklahoma</span><button id="keyToggle" aria-expanded="false" aria-controls="keyPanel">API Keys</button><time id="clock"></time>
 <div id="keyPanel" role="region" aria-label="API Keys" hidden><div class="row"><strong>API Keys</strong><button class="push" id="keyClose" aria-label="Close API Keys">×</button></div></div></footer>
 </aside>
-<main><div id="map" aria-label="Oklahoma source map"></div>
+<main><div id="pointFocus" hidden><strong role="status"></strong><button id="restorePoint">Restore map</button></div><div id="map" aria-label="Oklahoma source map"></div>
 <div class="tools"><button id="open" aria-controls="rail" title="Open left pane" hidden>→ Open</button><div class="row">
 <button id="gridOpen" title="Grid View" aria-label="Grid View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Grid View</span></button><button id="near">Local</button><button id="state">Statewide</button><select id="style" aria-label="Map style"><option value="dark">Dark</option><option value="bright">Bright</option><option value="liberty">3D</option><option value="topo">Topographic</option></select><button id="full" aria-label="Full screen" title="Full screen">⛶</button></div></div>
 <div id="error" hidden></div><div id="readout"></div>
@@ -1177,7 +1184,7 @@ setInterval(update,120000);
 document.addEventListener('visibilitychange',update);
 return {
  latest:latestScan,tile:tileURL,
- change(){on=enabled.has('RADAR');if(!on)return stop();label();update()},
+ change(){on=!nearbyFocus&&enabled.has('RADAR');if(!on)return stop();label();update()},
  loading(){ready=false},
  loaded(){ready=true;if(!on){clear();return}draw();update()},
  error(e){if(e.sourceId!==source)return false;if(on){failed=true;label()}return true}
@@ -1279,7 +1286,7 @@ function openFeature(o,f){
 }
 function filter(){
  const q=query(),words=q.split(' ');
- visible=entries.filter(x=>enabled.has(x.kind)&&words.every(w=>normalize([x.name,x.kind,layers[x.kind][0],aliases[x.kind]].join(' ')).includes(w))).sort((a,b)=>a.distance-b.distance);
+ visible=nearbyFocus?entries.filter(x=>!tvStations[x.kind]&&x.point?.every(Number.isFinite)).sort((a,b)=>a.distance-b.distance).slice(0,100):entries.filter(x=>enabled.has(x.kind)&&words.every(w=>normalize([x.name,x.kind,layers[x.kind][0],aliases[x.kind]].join(' ')).includes(w))).sort((a,b)=>a.distance-b.distance);
  if(active&&!visible.includes(active))closeView();
  directoryList();draw()
 }
@@ -1392,7 +1399,37 @@ function directoryList(){
 el('find').oninput=()=>{setPane('search');runSearch()};
 el('find').onkeydown=e=>{if(e.key==='Enter'&&query()){e.preventDefault();el('list').querySelector('button')?.click()}};
 
-function locate(p,zip){
+let nearbyFocus=null,pointClickTimer;
+function clearPointFocus(restore=false){
+ clearTimeout(pointClickTimer);
+ if(!nearbyFocus)return;
+ const prior=nearbyFocus;nearbyFocus=null;
+ el('pointFocus').hidden=true;el('map').classList.remove('pointOnly');
+ radar.change();restoreExtras();
+ if(restore){closeView();locate(prior.origin,prior.zip);map.easeTo(prior.camera)}
+ else filter()
+}
+function focusHundred(ref){
+ if(!nearbyFocus){
+  nearbyFocus={origin:origin.slice(),zip:el('zip').value,camera:{center:map.getCenter(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()}};
+  radar.change();for(const o of Object.values(extras))clearExtra(o);
+ }
+ closeView();el('map').classList.add('pointOnly');
+ el('map').querySelectorAll('.maplibregl-popup').forEach(p=>p.querySelector('.maplibregl-popup-close-button')?.click());
+ locate(ref,'',true);
+ const box=el('pointFocus');box.hidden=false;
+ box.firstElementChild.textContent='Nearest '+visible.length+' · Cameras & Mesonet';
+ const bounds=new maplibregl.LngLatBounds().extend(ll(ref));
+ for(const x of visible)bounds.extend(ll(x.point));
+ map.fitBounds(bounds,{padding:Math.min(68,map.getContainer().clientWidth*.12,map.getContainer().clientHeight*.12),maxZoom:14,duration:450})
+}
+el('restorePoint').onclick=()=>clearPointFocus(true);
+el('layers').addEventListener('change',()=>clearPointFocus(),true);
+el('find').addEventListener('input',()=>clearPointFocus(),true);
+for(const id of ['none','all'])el(id).addEventListener('click',()=>clearPointFocus(),true);
+
+function locate(p,zip,focus=false){
+ if(!focus)clearPointFocus();
  origin=p;el('zip').value=zip;el('place').textContent=p[2];el('msg').textContent='';
  for(const x of entries)x.distance=miles(origin,x.point);
  if(map){pin?.remove();const h=node('div');h.className='home';h.title=p[2];pin=new maplibregl.Marker({element:h}).setLngLat(ll(p)).addTo(map)}
@@ -1522,7 +1559,7 @@ async function refresh(o){
  }catch(e){if(token===o.rev){if(o.data&&['build','rail','ev','pop','tracks','county','town','flock','alpr'].includes(o.id)||o.data&&o.id.startsWith('public-')){status(o,'Previous data',true);o.status.title='Refresh failed. Retrying in 3 minutes.';o.next=Date.now()+180000;return}o.data=null;clearExtra(o);if(o.id!=='weather')syncWeather(o.id);status(o,e.message==='stale'?'Stale feed':'Unavailable',true);o.status.title=String(e.message).slice(0,130);searchCache.delete(o.id);scheduleResults();o.next=Date.now()+180000}}
 }
 function paint(o){
- if(!extrasReady||!o.data||!activeSource(o))return;
+ if(nearbyFocus||!extrasReady||!o.data||!activeSource(o))return;
  const {id,data,color}=o;
  if(id==='aircraft'){airStatus();return airLayers(map,data)}if(data.weather)return plotWeather(data.weather);
  if(map.getSource(id))return;
@@ -2192,7 +2229,16 @@ function setupExtras(){
  let pole=dec>0?-85:85;return [feature({type:'Polygon',coordinates:[[...edge,[180,pole],[-180,pole],edge[0]]]},'Night · estimated',date(now),'#182456')]
  },5);
  if(map){
- map.on('click',e=>{const [f,...rest]=hit(e);if(f)info(extras[f.source],f.properties,[e.lngLat.lat,e.lngLat.lng],rest)});
+ map.on('contextmenu',e=>{clearTimeout(pointClickTimer);focusHundred(mapPoint(e.lngLat))});
+ map.on('dblclick',()=>clearTimeout(pointClickTimer));
+ map.on('click',e=>{
+  clearTimeout(pointClickTimer);
+  const [f,...rest]=hit(e),ref=mapPoint(e.lngLat);
+  if(f){
+   info(extras[f.source],f.properties,ref.slice(0,2),rest);
+   const b=node('button','Show nearest 100 here');b.onclick=()=>focusHundred(ref);el('view').prepend(b)
+  }else pointClickTimer=setTimeout(()=>{if(wall.hidden)focusHundred(ref)},300)
+ });
  map.on('mousemove',e=>{if(extrasReady)map.getCanvas().style.cursor=hit(e).length?'pointer':''});
  map.on('moveend',()=>{if(readingsOn())refresh(extras.weather)})
  }
@@ -2474,7 +2520,7 @@ async function syncAircraft(){
  const rows=await fetchAircraft();
  if(o.input.checked){
   o.data=rows;
-  if(extrasReady)airLayers(map,rows);
+  if(!nearbyFocus&&extrasReady)airLayers(map,rows);
   status(o,rows.length+' aircraft')
  }
  searchCache.set(o.id,{rows,until:Date.now()+60000});
@@ -2868,17 +2914,56 @@ function nearSettings(){
  const providers=nearProviders.filter(k=>config.providers.includes(k));
  return providers.length||config.mesonet||config.gridMap?{providers,gridMap:!!config.gridMap,directions:!!config.directions,mesonet:!!config.mesonet}:nearDefaults()
 }
-function closest(n){
- const {providers,directions,mesonet,gridMap}=nearSettings(),seen=new Set(),items=gridMap?[radarAsset]:[];
- if(items.length===n)return items;
- const candidates=choices.filter(({x})=>x.code?mesonet:providers.includes(x.kind));
- candidates.sort((a,b)=>a.x.distance-b.x.distance);
- for(const a of candidates){
+// Score ODOT directions from the camera toward the reference point.
+function facingError(a,ref){
+ if(a.x.kind!=='ODOT')return 0;
+ const heading={N:0,NE:45,E:90,SE:135,S:180,SW:225,W:270,NW:315}[a.dir];
+ if(heading==null)return 90;
+ const rad=Math.PI/180,lat=a.x.point[0]*rad,to=ref[0]*rad,delta=(ref[1]-a.x.point[1])*rad;
+ const bearing=Math.atan2(Math.sin(delta)*Math.cos(to),Math.cos(lat)*Math.sin(to)-Math.sin(lat)*Math.cos(to)*Math.cos(delta))/rad;
+ return Math.abs((bearing-heading+540)%360-180)
+}
+function closest(n,ref=origin,anchor=null){
+ const {providers,directions,mesonet,gridMap}=nearSettings(),seen=new Set();
+ const items=anchor?[anchor]:gridMap?[radarAsset]:[];
+ if(items.length>=n)return items;
+ const candidates=choices.filter(({x})=>x.code?mesonet:providers.includes(x.kind)).map(a=>{
+  const error=facingError(a,ref),distance=miles(ref,a.x.point);
+  // Prefer the best view per junction. A modest penalty demotes rear-facing feeds.
+  return {a,error,score:distance*(1+Math.max(0,error-60)/180)}
+ }).sort((a,b)=>a.score-b.score||a.error-b.error);
+ for(const {a} of candidates){
   if(seen.has(a.x)&&!(directions&&a.x.kind==='ODOT'))continue;
   seen.add(a.x);items.push(a);
   if(items.length===n)break
  }
  return items
+}
+function mapPoint(p){return [p.lat,p.wrap().lng,'Map point · '+p.lat.toFixed(3)+', '+p.wrap().lng.toFixed(3)]}
+function gridPointMenu(m,p,asset){
+ const host=m.getContainer(),ref=mapPoint(p);
+ const card=host.querySelector('.radarCard')?.lastElementChild||radarCard(m,'Nearest assets');
+ card.querySelector('.pointMenu')?.remove();
+ const menu=node('div'),amount=node('select'),load=node('button','Load nearest');
+ menu.className='pointMenu';amount.setAttribute('aria-label','Nearby assets to load');
+ const preset=gridPreset.value;
+ const capacity=preset==='auto'?GRID_LIMIT:presetSlots(...layouts[preset].slice(1,3),layouts[preset].slice(3)).length;
+ const count=preset==='auto'?Math.max(4,gridItems.length-1):capacity-1;
+ for(let i=1;i<GRID_LIMIT;i++)amount.add(new Option('Nearest '+i+(i>=capacity?' · Auto':''),i,false,i===count));
+ const actions=node('div');actions.append(amount,load);
+ menu.append(node('small',ref[2]),actions,node('small','Sets the Reference Point. Keeps this map and replaces the other tiles using your Nearest settings.'));
+ card.prepend(menu);
+ load.onclick=()=>{
+  const next=closest(Number(amount.value)+1,ref,asset);
+  if(next.length<2){menu.lastChild.textContent='No matches. Enable cameras or Mesonet in Load settings.';return}
+  stopRotation();stopTileDrag();closeLayouts();clearPreview();
+  host.querySelector('.radarCard')?.remove();psClear(m);
+  clearPointFocus();locate(ref,'',true);
+  if(next.length>capacity)pref.gridPreset=gridPreset.value='auto';
+  slotOrder=[];gridItems=next;cells.scrollTop=0;
+  renderGrid();arrangeNearest(asset);saveGrid();
+  if(next.length<=Number(amount.value))gridMessage('Only '+(next.length-1)+' nearby assets available.')
+ }
 }
 // Nearest selects by distance first. Assign those assets to the actual layout
 // once, so later manual swaps and saved positions are left alone.
@@ -2920,22 +3005,22 @@ function directionalSlots(items,points,reference){
  }
  return owner.slice(1).flatMap((row,slot)=>row?[{asset:items[row-1],slot}]:[])
 }
-function arrangeNearest(){
+function arrangeNearest(anchor=radarAsset){
  if(!origin.slice(0,2).every(Number.isFinite))return;
  const rects=[...cells.children].filter(c=>c.dataset.position).sort((a,b)=>a.dataset.position-b.dataset.position).map(c=>c.getBoundingClientRect());
- if(rects.length<gridItems.length||!rects.every(r=>r.width&&r.height)||gridItems.some(a=>a!==radarAsset&&(!Number.isFinite(a.x.point?.[0])||!Number.isFinite(a.x.point?.[1]))))return;
+ if(rects.length<gridItems.length||!rects.every(r=>r.width&&r.height)||gridItems.some(a=>a!==anchor&&(!Number.isFinite(a.x.point?.[0])||!Number.isFinite(a.x.point?.[1]))))return;
  const normalized=(lo,hi)=>{
   const min=Math.min(...rects.map(r=>r[lo])),max=Math.max(...rects.map(r=>r[hi]));
   return r=>(r[lo]+r[hi]-min-max)/(max-min)
  };
  const x=normalized('left','right'),y=normalized('top','bottom');
  const points=rects.map((r,i)=>({slot:i,xy:[x(r),y(r)],area:r.width*r.height}));
- const hasMap=gridItems.includes(radarAsset);
+ const hasMap=gridItems.includes(anchor);
  const focus=hasMap?points.reduce((a,b)=>b.area>a.area*1.01||b.area>=a.area*.99&&Math.hypot(...b.xy)<Math.hypot(...a.xy)?b:a):null;
  const free=points.filter(p=>p!==focus);
- const ordered=directionalSlots(gridItems.filter(a=>a!==radarAsset),free.map(p=>p.xy),origin);
+ const ordered=directionalSlots(gridItems.filter(a=>a!==anchor),free.map(p=>p.xy),origin);
  for(const v of ordered)v.slot=free[v.slot].slot;
- if(focus)ordered.push({asset:radarAsset,slot:focus.slot});
+ if(focus)ordered.push({asset:anchor,slot:focus.slot});
  ordered.sort((a,b)=>a.slot-b.slot);
  gridItems=ordered.map(v=>v.asset);slotOrder=ordered.map(v=>v.slot);
  gridSizing()
@@ -3500,7 +3585,9 @@ function radarCard(view,title){
 }
 function stationPopup(view,x){
  const box=radarCard(view,x.name);box.className='obs radarStation';
- stationTile({x},box)
+ const details=node('div');box.append(details);stationTile({x},details);
+ const asset=mapAssets.find((a,i)=>mapConfigs[i]===mapSettings.get(view));
+ if(asset&&!standaloneFeed)gridPointMenu(view,new maplibregl.LngLat(x.point[1],x.point[0]),asset)
 }
 function radarAlerts(view,e){psClear(view);
  const gridOn=id=>layerEnabled(mapSettings.get(view),id);
@@ -3714,10 +3801,13 @@ function gridRadar(box,layersButton,x){
   }
  }
 
+ if(layersButton&&!standaloneFeed)m.on('contextmenu',e=>{host.querySelector('.radarCard')?.remove();gridPointMenu(m,e.lngLat,mapAssets[x.radar-1])});
  m.on('click',e=>{
   const hit=m.getLayer('aircraftpoint')&&m.queryRenderedFeatures(e.point,{layers:['aircraftpoint','aircraftlabel']})[0];
   if(hit)radarCard(m,'ADSB-lol Aircraft').append(airDetails(hit.properties));
-  else if(!cameraClick(e))radarAlerts(m,e)
+  else if(!cameraClick(e))radarAlerts(m,e);
+  if(layersButton&&!standaloneFeed&&(!m.getLayer('gridPins')||!m.queryRenderedFeatures(e.point,{layers:['gridPins']})[0]?.properties.cluster))
+   gridPointMenu(m,e.lngLat,mapAssets[x.radar-1])
  });
  m.on('moveend',()=>{if(ready){stations();alignPins();readings()}});
  function applyStyle(){
@@ -3992,7 +4082,7 @@ function pinButton(x){
  }
 }
 function openWall(x=null,cycling=false){
- if(!cycling)stopRotation();
+ clearTimeout(pointClickTimer);if(!cycling)stopRotation();
  const showRail=!sharedRail.hidden; if(wall.hidden){previousFocus=document.activeElement;closeView();el('rail').inert=true;document.querySelector('main').inert=true}
  site=x;gridItems=site?choices.filter(a=>a.x===site):myGrid();
  const stored=pref.gridSlots||[];
