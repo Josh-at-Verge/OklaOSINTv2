@@ -93,7 +93,7 @@ Feeds can be delayed, incomplete or unavailable. Follow [official NWS warnings](
 
 ### OklaGuide
 
-Choose **Broadcasts Live → OklaGuide**, search for **OklaGuide**, or drag it onto a Grid View tile. The guide also opens in its own borderless window. Select a live listing and choose **Play in OklaGuide** to tune the upper player or **Add to Grid** to create a separate tile. **Show in Grid** locates an existing tile. Manual tuning takes priority over rotation until the channel becomes unavailable or you change the preview mode. The guide uses Central time and shows confirmed YouTube stream titles when the scheduled checker supplies them.
+Choose **Broadcasts Live → OklaGuide**, search for **OklaGuide**, or drag it onto a Grid View tile. The guide also opens in its own borderless window. Select any listing, including WeatherStar or radar, then choose **OklaGuide 1** (left), **OklaGuide 2** (right), or **Add to Grid**. **Show in Grid** locates an existing tile. Selecting a channel already playing on the opposite side swaps the players. Offline channels wait for a live broadcast. Changing the preview mode resets manual selections. The guide uses Central time and shows confirmed YouTube stream titles when the scheduled checker supplies them.
 
 | Guide channels | Programming |
 | --- | --- |
