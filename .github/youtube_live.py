@@ -1,11 +1,34 @@
-"""Read the public Live tabs of Oklahoma stations. No API tokens or media downloads."""
+"""Read public Live tabs for Oklahoma stations and storm chasers. No API tokens or media downloads."""
 import json
 import re
 import time
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+CHASERS = {
+    "chaseFreddy": "UCZSDkxJS7PRw9V0_Sm6U7jg",
+    "chaseReed": "UCV6hWxB0-u_IX7e-h4fEBAw",
+    "chaseVince": "UCqSk-ojoH2rgAuYadPLJgJA",
+    "chaseBrandon": "UCPqLI_AohMn1jnFg8ocMyHA",
+}
+
+CHASE_HANDLES = {
+    "chaseFreddy": "FreddyMcKinney",
+    "chaseReed": "ReedTimmerWx",
+    "chaseVince": "StormChaserVince",
+    "chaseBrandon": "BrandonCopicWx",
+}
+
+
+def check_channel(path):
+    req = Request(f"https://www.youtube.com/{path}/streams?hl=en&gl=US",
+                  headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US"})
+    with urlopen(req, timeout=8) as response:
+        return next(live_ids(response.read().decode()), None)
+
+
 CHANNELS = {
+    **CHASERS,
     "YT5": "UCoIhMkbeDRBImkGiA5mZp5A",
     "YT4": "UCEUYiWFyzpEBMZ3aG7ud7xg",
     "YT25": "UCthvmvq3r_FLYGpBvvEqn8Q",
@@ -68,10 +91,12 @@ def main():
     results = {}
     for key, channel in CHANNELS.items():
         try:
-            req = Request(f"https://www.youtube.com/channel/{channel}/streams?hl=en&gl=US",
-                          headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US"})
-            with urlopen(req, timeout=10) as response:
-                video = next(live_ids(response.read().decode()), None)
+            try:
+                video = check_channel(f"channel/{channel}")
+            except Exception:
+                if key not in CHASE_HANDLES:
+                    raise
+                video = check_channel(f"@{CHASE_HANDLES[key]}")
             results[key] = video
             print(key, video or "Offline")
         except Exception as err:

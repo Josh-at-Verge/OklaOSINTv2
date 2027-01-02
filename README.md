@@ -26,6 +26,34 @@ Under **Weather**, turn on **Station readings** for individual observations or *
 
 ![Oklahoma Mesonet wind speeds and direction arrows alongside camera clusters across the state](docs/screenshots/mesonet-wind.png)
 
+### Pick a reference point on a map
+
+Click an open spot in **Map View** to find nearby assets across all available location sources, including those switched off. Set **Nearest** in the bottom bar to any number from 1 to 1,000. The map updates immediately and remembers the limit on this browser. The default is 100 total across all sources. Each ODOT intersection counts once. Continuous imagery such as radar has no individual locations to count. Results can change as sources load.
+
+Zoom into clusters to inspect individual assets. **Restore map** brings back the previous reference point, layers and map position. You can also right-click a point or use **Find nearest here** on a layer feature.
+
+In a **Grid Map**, click a point, pick 1–35 nearby assets and choose **Load nearest**. This sets the session reference point, keeps that map and replaces the other tiles. Save your current dashboard first if you want to return to it. The picker uses your Nearest providers, Mesonet and multiple-direction settings. The selected map takes the largest or most central slot, with nearby assets arranged by compass direction where possible. Choosing more tiles than the current layout holds switches to Auto.
+
+ODOT selection favors the available direction facing the reference point, including diagonal headings. The labels describe nominal camera directions. They do not guarantee a clear view of the point.
+
+## Storm Chasing
+
+Open **Data Sources → Storm Chasing** or use **Layers → Storm Chasing** in a Grid Map. Each map has separate layer switches. The time window, monitoring radius, saved locations and gust threshold are shared.
+
+- **Spotter Network** provides recent positions and field reports. Select the key beside Spotter Network to sign in directly through its [developer API](https://www.spotternetwork.org/pages/api). Core includes Storm Chasers after sign-in. Read-only layers also work without signing in. The browser cannot inspect another site's cookies. OklaOSINT remembers the verification time in this tab for up to eight hours and discards the password and private ID. Disconnect clears the local sign-in indicator. No location or report is submitted. Use these feeds only for personal, noncommercial viewing under the [Spotter Network terms](https://www.spotternetwork.org/pages/terms-of-use).
+- **Monitoring** draws rings around the reference point and saved sites. Choose a radius and a peak gust threshold for nearby [Oklahoma Mesonet](https://www.mesonet.org/) stations. Import KML, KMZ or GeoJSON to check warning intersections with local areas. Reloading clears the imported areas.
+- **Nearby NWS warnings** checks Oklahoma warnings with polygon geometry. Enable sound for a chime on newly detected matches while the page is active. **Storm paths & closest pass** extrapolates [NWS CAP motion](https://www.weather.gov/media/alert/CAP_v12_guide_05-16-2017.pdf) in a straight line for up to an hour or warning expiry, whichever comes first. Select a path for estimated times and distances. Use **Weather → Lightning density** with distance rings for visual context. The rings do not detect individual strikes.
+
+Feeds can be delayed, incomplete or unavailable. These projections and browser sounds are informational. Follow [official NWS warnings](https://www.weather.gov/oun/) and keep independent alert channels enabled.
+
+### Live Storm Chasers
+
+Open **Storm Chasing → Live Storm Chasers**. Select a channel to watch in Map View. In Grid View, hover to preview, click to add or remove, or drag a channel onto a tile to replace it. Offline channels can be saved in dashboards. They switch to muted playback when a live broadcast is detected. Use ↗ if embedding or autoplay is unavailable.
+
+- **YouTube** — [Freddy McKinney](https://www.youtube.com/@FreddyMcKinney/streams), [Reed Timmer](https://www.youtube.com/@ReedTimmerWx/streams), [Vince Waelti](https://www.youtube.com/@StormChaserVince/streams) and [Brandon Copic](https://www.youtube.com/@BrandonCopicWx/streams). The [broadcast checker](.github/youtube_live.py) runs on the existing five-minute schedule. GitHub Actions can run late.
+- **Twitch** — [StormChaserIRL](https://www.twitch.tv/stormchaserirl). The browser checks [DecAPI](https://docs.decapi.me/twitch) for broadcast status while the dashboard is visible. Use a tile at least [400 × 300 pixels](https://dev.twitch.tv/docs/embed/video-and-clips/) on the hosted page for playback.
+- **Live chaser GPS** — Enable this layer independently on the main map or each Grid Map. Pins require an active stream and a shared position. The dashboard checks for a unique public [Spotter Network](https://www.spotternetwork.org/pages/api) website matching the channel URL, or an explicit public marker reference such as `Spotter Network #12345` in the broadcast title. Only Oklahoma-region GPS fixes under 15 minutes old qualify. Titles can also specify `GPS: 35.50, -97.50` directly. Titles come from [noembed](https://noembed.com/) or DecAPI and may be cached. Title coordinates are self-reported and may be out of date. Names and hometowns are never used as locations. The broadcast checker saves no GPS coordinates.
+
 ## Build a Grid View
 
 - **Choose a layout.** Use Auto to fit the available space or select a preset. Grid View remembers up to 36 tiles in your browser.
@@ -42,6 +70,12 @@ Open the **Dashboards** folder beside **Map View**. Enter a name and select **Sa
 - Named saves use browser site storage. They survive normal restarts and clearing cached files. **Clearing site data deletes local saves.** Keep an exported file outside the browser for recovery.
 
 Snapshots contain tile references, preset and positions, Grid Map views and layers, Nearest options and WeatherStar preferences. They use the receiving device's reference point. Map centers can disclose locations, so review backups before sharing. API keys, uploaded media and local map files are excluded. Re-add local assets separately. Missing assets may be skipped and layouts that cannot fit use Auto.
+
+### Rotate saved dashboards
+
+In Grid View, open **Dashboards → Set up rotation**. Check at least two saved dashboards, set the time for each in seconds (5–86,400, default 30), then choose **Start rotation**. The selected grids repeat in list order. **Save settings** saves the selection and times without starting playback. Dashboard backups include these settings.
+
+The toolbar shows the current dashboard and time remaining. Use **Pause**, **Resume**, **Next** or **Stop**. Stopping leaves the current grid visible. Returning to Map View ends rotation. The timer pauses while the tab is hidden or a settings dialog is open. Start playback manually after reopening the app.
 
 ### WeatherStar
 
@@ -105,7 +139,20 @@ Use the hosted site for YouTube playback. Local files may lack the HTTP referrer
 
 Thanks to **Braden ([@megahertzok](https://github.com/megahertzok))** for [Oklahoma Radio Map](https://github.com/megahertzok/oklahoma-radio-map), the inspiration for the department, transmitter, signal and coverage views.
 
-Search for a callsign, frequency in MHz, town or agency. Filter the map by county and signal type, open a site to follow its FCC license, or pin a record and the searchable license directory to Grid View. The USGS topographic map provides terrain context.
+Expand **Radio & Communications → Radio License Directory** to search by callsign, frequency in MHz, town or agency. Expand a license to see related locations and open a site on the map. The directory stays in the sidebar. You can pin individual records to Grid View. The USGS topographic map provides terrain context.
+
+#### Radio map layers
+
+In **Radio & Communications → Radio Map Layers**, choose any combination of the four layers below. On each Grid Map, use **Layers → Public safety radio**. The four switches start off and save independently for every map. Grid dashboard exports include these choices and the MHz filter.
+
+| Layer | What it shows |
+| --- | --- |
+| FCC license locations | Blue markers group licensed transmitters at the same coordinates. |
+| FCC licensed areas | Solid purple outlines show mobile authorizations by radius or county. Statewide authorizations use the full Oklahoma county network. |
+| Estimated transmitter ranges | Dashed amber rings show estimated radio horizons for sites with height information. |
+| Transmitters by frequency | Green markers match an exact frequency such as `151.145` or an inclusive MHz band such as `150-160`. Clear the field to show all frequencies. |
+
+Select a marker or outline for linked FCC callsigns. County and signal filters apply to the underlying transmitter sites. The MHz field affects only the frequency layer. Shared locations and outlines are grouped, so counts differ from license totals. Coverage outlines do not establish reception or current transmissions.
 
 OklaOSINT builds [its own directory](public-radio.json) each Wednesday at 09:43 UTC from the [FCC ULS private land mobile archive](https://data.fcc.gov/download/pub/uls/complete/l_LMpriv.zip), [USGS National Structures](https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer) and [Census TIGERweb county boundaries](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1). The [refresh script](.github/refresh_public_radio.py) checks all 77 counties, archive date and record counts before publication. A failed refresh leaves the last published file in place.
 
