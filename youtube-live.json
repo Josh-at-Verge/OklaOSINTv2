@@ -1,6 +1,10 @@
 {
-  "checked": 1798858748,
+  "checked": 1798868416,
   "stations": {
+    "chaseFreddy": null,
+    "chaseReed": null,
+    "chaseVince": null,
+    "chaseBrandon": null,
     "YT5": null,
     "YT4": null,
     "YT25": null,
