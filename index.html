@@ -3458,7 +3458,7 @@ const mapAssets=[1,2,3,4].map(n=>({key:n===1?'weather:radar':'weather:radar:'+n,
 const radarAsset=mapAssets[0];
 const retroAsset={key:'weather:retro',x:{kind:'RADAR',name:'WeatherStar',provider:'WeatherStar 4000+',color:'#ffbb68',retro:true}};
 const wsScreens={'hazards':'Hazards','active-warnings':'Active warnings','current-weather':'Current conditions','latest-observations':'Latest observations',hourly:'Hourly forecast','hourly-graph':'Hourly graph',travel:'Travel forecast','regional-forecast':'Regional forecast','local-forecast':'Local forecast','extended-forecast':'Extended forecast',almanac:'Almanac','spc-outlook':'SPC outlook',climate:'Climate information',radar:'Local radar','future-radar':'Future radar'};
-const wsDefaults={music:false,volume:'0.25',mode:'auto',units:'us',speed:'1',refreshTime:'600000',lines:'auto',kiosk:true,disabled:Object.keys(wsScreens).filter(key=>!['hazards','active-warnings','current-weather','latest-observations','radar'].includes(key))};
+const wsDefaults={music:false,volume:'0.25',mode:'auto',units:'us',speed:'1',refreshTime:'600000',lines:'auto',kiosk:true,disabled:Object.keys(wsScreens).filter(key=>!['hazards','active-warnings','current-weather','latest-observations'].includes(key))};
 function retroURL(ratio=16/9,preview=false){
  const [lat,lon,city]=origin,s={...wsDefaults,...pref.weatherStar};
  const viewMode=s.mode==='auto'?(ratio<.87?'portrait-enhanced':ratio<1.54?'standard':'wide-enhanced'):s.mode;
