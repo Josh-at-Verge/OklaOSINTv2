@@ -1422,7 +1422,7 @@ function directoryList(){
  for(const a of chaseChannels){const x=a.x;push(x.name,x.provider+' · '+x.state,normalize('live broadcasts storm chasers '+x.provider+' '+x.state),()=>showCast(a),x.color,0,0,a,x.point?'mgl':'g')}
  for(const x of entries){
  const [label,color]=layers[x.kind];
- push(x.name,(x.tvState?'YouTube · '+x.tvState:label)+' · '+x.distance.toFixed(1)+' mi',normalize(x.kind+' '+label+' '+aliases[x.kind]+' '+(x.tvState?'streaming media youtube '+x.tvState:x.kind==='MESO'?'weather stations':'cameras')),()=>{finishSearch();activate(x.kind);show(x)},color,x.kind==="BELLE"?-2:0,x.distance,x)
+ push(x.name,(x.tvState?'YouTube · '+x.tvState:label)+' · '+x.distance.toFixed(1)+' mi',normalize(x.kind+' '+label+' '+aliases[x.kind]+' '+(x.tvState?'live broadcasts local media youtube '+x.tvState:x.kind==='MESO'?'weather stations':'cameras')),()=>{finishSearch();activate(x.kind);show(x)},color,x.kind==="BELLE"?-2:0,x.distance,x)
  }
  for(const [id,[label,color]] of Object.entries(layers)){
  if(category(id)!==id)continue;
@@ -2144,7 +2144,7 @@ function applyCapabilities(){
 }
 function organizeSources(){
  const g=groups,cam=g.Cameras,wx=g.Weather,radio=g.Radio,env=g.Environment,geo=g['Geography & history'],tv=g['YouTube Live'],alerts=g['Alerts & outlooks'];
- for(const [d,title] of [[tv,'Streaming Media'],[alerts,'Alerts'],[geo,'Geography & Reference'],[radio,'Radio & Communications'],[g['Radio Stations'],'AM/FM Radio Stations']]){
+ for(const [d,title] of [[tv,'Local Media'],[alerts,'Alerts'],[geo,'Geography & Reference'],[radio,'Radio & Communications'],[g['Radio Stations'],'AM/FM Radio Stations']]){
  d.dataset.subject=title;d.firstChild.firstChild.textContent=title
  }
  for(const k of ['MCWX','KWTV','KFOR','ODOT']){
@@ -2170,7 +2170,8 @@ function organizeSources(){
  geo.firstChild.after(bounds,schools);
  nest(geo,'Historical Tornado Tracks',['tracks','public-paths']);
  geo.append(extras.sun.input.closest('label'),g.Other.querySelector('.hint'));g.Other.remove();delete g.Other;
- menus.append(cam,g['Closed Cameras'],wx,g['Weather Models'],g['Storm Chasing'],g.Aviation,radio,g['Live Broadcasts'],tv,g.Transportation,env,geo);
+ menus.append(cam,g['Closed Cameras'],wx,g['Weather Models'],g['Storm Chasing'],g.Aviation,radio,g['Live Broadcasts'],g.Transportation,env,geo);
+ g['Live Broadcasts'].append(tv);
  for(const d of menus.querySelectorAll('details'))d.classList.add('subject');
  function tag(row,v,host){
  row.dataset.views=v;
@@ -4717,7 +4718,7 @@ function layerMenu(box,button,config,name,update){
   radioMHzControl(publicLayers,config,()=>gridRadars.get(box)?.view);
   publicLayers.append(node('p','Independent per map · FCC areas are solid, estimated ranges dashed.'));
   for(const o of psLayers)if(!o.radioOverlay)option(publicLayers,[o.id],o.name);
-  section('Alert types',alerts);section('Camera providers',cameras);section('Streaming Media',cameraKinds.filter(k=>tvStations[k]));
+  section('Alert types',alerts);section('Camera providers',cameras);section('Local Media',cameraKinds.filter(k=>tvStations[k]));
   for(const [name,g] of Object.entries(groups)){
    const ids=Object.values(extras).filter(o=>!used.has(o.id)&&g.contains(o.input)).map(o=>o.id);
    section(g.dataset.subject||name,ids)
