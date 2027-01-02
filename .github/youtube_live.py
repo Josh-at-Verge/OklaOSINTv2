@@ -1,4 +1,4 @@
-"""Read public Live tabs for Oklahoma stations and storm chasers. No API tokens or media downloads."""
+"""Read public Live tabs for Oklahoma stations, national news and storm chasers. No API tokens or media downloads."""
 import json
 import re
 import time
@@ -36,7 +36,7 @@ CHANNELS = {
 }
 
 
-def live_ids(html):
+def live_ids(html, title_pattern=None):
     data, _ = json.JSONDecoder().raw_decode(html.split("var ytInitialData = ", 1)[1])
     tabs = data["contents"]["twoColumnBrowseResultsRenderer"]["tabs"]
     tab = next(t["tabRenderer"] for t in tabs if t.get("tabRenderer", {}).get("selected"))
@@ -49,7 +49,9 @@ def live_ids(html):
     for c in cards:
         video = c.get("contentId", "")
         if re.fullmatch(r"[\w-]{11}", video, re.ASCII) and '"THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE"' in json.dumps(c.get("contentImage")):
-            yield video
+            title = c.get("metadata", {}).get("lockupMetadataViewModel", {}).get("title", {}).get("content", "")
+            if not title_pattern or re.search(title_pattern, title, re.I):
+                yield video
 
 
 FIXED = {
@@ -84,6 +86,23 @@ def fixed_status(video):
     raise ValueError("Missing live status")
 
 
+NATIONAL = {
+    "newsABCNews": ("ABCNews", "UCBi2mrWuNuyYy4gbM6fU18Q", r"ABC News Live"),
+    "newsNBCNews": ("NBCNews", "UCeY0bbntWzzVIaj2z3QigXg", r"NBC News NOW"),
+    "newsCNN": ("CNN", "UCupvZG-5ko_eiXAupbDfxWw", r"CNN Headlines"),
+    "newsLiveNOWFOX": ("LiveNOWFOX", "UCJg9wBPyKMNA5sRDnvzmkdg", r"LiveNOW.*24/7"),
+    "newsFOXWeather": ("FOXWeather", "UC1FbPiXx59_ltnFVx7IxWow", r"FOX Weather Channel Live"),
+    "newsbusiness": ("business", "UCUMZ7gohGI9HcU9VNsr2FJQ", r"Bloomberg Originals LIVE"),
+}
+
+
+def national_status(path, pattern):
+    req = Request(f"https://www.youtube.com/{path}/streams?hl=en&gl=US",
+                  headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US"})
+    with urlopen(req, timeout=9) as response:
+        return next(live_ids(response.read().decode(), pattern), None)
+
+
 def main():
     path = Path("youtube-live.json")
     old = json.loads(path.read_text()) if path.exists() else {}
@@ -115,6 +134,15 @@ def main():
                 print(handle, "Live tab checked")
             except Exception:
                 results[key] = fixed_status(video)
+            print(key, results[key] or "Offline")
+        except Exception as err:
+            print(key, "Check failed:", type(err).__name__)
+    for key, (handle, channel, pattern) in NATIONAL.items():
+        try:
+            try:
+                results[key] = national_status(f"channel/{channel}", pattern)
+            except Exception:
+                results[key] = national_status(f"@{handle}", pattern)
             print(key, results[key] or "Offline")
         except Exception as err:
             print(key, "Check failed:", type(err).__name__)

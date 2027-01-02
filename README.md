@@ -83,6 +83,10 @@ Feeds can be delayed, incomplete or unavailable. Follow [official NWS warnings](
 
 ## Live Broadcasts
 
+**National Media** offers continuous US news, weather and business programming from [ABC News Live](https://www.youtube.com/@ABCNews/streams), [NBC News NOW](https://www.youtube.com/@NBCNews/streams), [CNN Headlines](https://www.youtube.com/@CNN/streams), [LiveNOW from FOX](https://www.youtube.com/@LiveNOWFOX/streams), [FOX Weather](https://www.youtube.com/@FOXWeather/streams), [Bloomberg Originals](https://www.youtube.com/@business/streams). Click to open in Grid View, drag to replace a tile or use Search Assets. These channels have no local map pins. Continuous programming can include prerecorded segments.
+
+The broadcast checker matches named feeds on official YouTube Live tabs. An unverified tile tries a known video without claiming it is live. Confirmed offline channels wait for the next feed. Playback depends on YouTube and the publisher.
+
 Open **Live Broadcasts → Storm Chasers**. Select a channel to watch in Map View. In Grid View, hover to preview, click to add or remove, or drag a channel onto a tile to replace it. Offline channels can be saved in dashboards. They switch to muted playback when a live broadcast is detected. Use ↗ if embedding or autoplay is unavailable.
 
 - **YouTube** — [Freddy McKinney](https://www.youtube.com/@FreddyMcKinney/streams), [Reed Timmer](https://www.youtube.com/@ReedTimmerWx/streams), [Vince Waelti](https://www.youtube.com/@StormChaserVince/streams) and [Brandon Copic](https://www.youtube.com/@BrandonCopicWx/streams). The [broadcast checker](.github/youtube_live.py) runs on the existing five-minute schedule. GitHub Actions can run late.
