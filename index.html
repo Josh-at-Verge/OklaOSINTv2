@@ -106,7 +106,16 @@
 #nearOptions .nearDirections{padding-left:16px;font-size:13px;color:#bdcfde}
 #nearOptions label:has(:disabled){opacity:.5;cursor:default}
 #nearOptions input{cursor:inherit}
-#nearStations{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+#nearOptions form{display:flex;flex-direction:column;max-height:calc(92dvh - 40px)}
+#nearOptions form>*{flex:none}
+#nearOptions #nearGroups{overflow:auto;flex:1 1 auto;min-height:80px;padding-right:6px}
+#nearGroups details{border-top:1px solid var(--line);padding:4px 0}
+#nearGroups summary{cursor:pointer;font-weight:bold;padding:7px 0;font-size:14px}
+#nearGroups summary::marker,#nearGroups small{color:var(--mint)}
+#nearGroups small{float:right;font-weight:normal}
+#nearGroups label,#nearGroups details details{margin-left:12px}
+#nearGroups .nearBulk{display:flex;justify-content:flex-end;gap:10px}
+#nearGroups .nearBulk button{font-size:12px;padding:2px}
 #nearOptions button[type=submit]{background:var(--mint);color:#0d2325;font-weight:bold}
 #nearOptions button:disabled{opacity:.45}
 @media(max-width:420px){#wall #bar #gridPreset{max-width:110px}#wall #bar #nearest{width:90px}}@media(max-width:355px){#wall #bar #gridPreset{max-width:88px}#wall #bar #nearest{width:81px}#wall #bar #nearGear{padding:4px 2px}}
@@ -4767,7 +4776,7 @@ async function pollCasts(){
 const byKey=new Map([...broadcastAssets,...choices,...mapAssets,guideAsset,retroAsset,windyAsset,wiseAsset,aircraftAsset,exchangeAsset].map(a=>[a.key,a]));
 for(const k of [...(Array.isArray(pref.wallKeys)?pref.wallKeys:[]),new URLSearchParams(location.search).get('player')])if(/^aviation:~?[0-9a-f]{6}$/.test(k))flightKey(k.slice(9));
 let gridItems=[],site=null,previousFocus,ownsScreen=false;
-const nearProviders=[...new Set(choices.filter(({x})=>!x.code&&!x.image&&!tvStations[x.kind]).map(a=>a.x.kind))];
+const nearCameraProviders=[...new Set(choices.filter(({x})=>!x.code&&!x.image&&!tvStations[x.kind]).map(a=>a.x.kind))];
 const mediaLibrary=new Map();
 let mediaDB;
 function mediaStore(action){
@@ -4865,7 +4874,8 @@ try{
  for(const record of await mediaStore(st=>st.getAll())){const a=addMediaRecord(record);if(a)a.saved=true}
 }catch{mediaDB=null}
 
-function nearDefaults(){return {providers:[...nearProviders],directions:false,mesonet:false,gridMap:false}}
+const nearProviders=[...nearCameraProviders,'NATIONAL','LOCALTV','YTCAMS','CHASERS','KSWO','KJRH'];
+function nearDefaults(){return {providers:[...nearCameraProviders],directions:false,mesonet:false,gridMap:false}}
 function nearSettings(){
  const config=pref.nearestOptions;
  if(!Array.isArray(config?.providers))return nearDefaults();
@@ -4885,7 +4895,16 @@ function closest(n,ref=origin,anchor=null){
  const {providers,directions,mesonet,gridMap}=nearSettings(),seen=new Set();
  const items=anchor?[anchor]:gridMap?[radarAsset]:[];
  if(items.length>=n)return items;
- const candidates=choices.filter(({x})=>x.code?mesonet:providers.includes(x.kind)).map(a=>{
+ const national=providers.includes('NATIONAL')?nationalMedia.filter(a=>a.x.state==='Live'):[];
+ if(national.length)items.push(national.shift());
+ if(items.length===n)return items;
+ const nearby=choices.filter(({x})=>{
+  if(x.code)return mesonet;
+  if(tvStations[x.kind])return x.tvState==='Live'&&providers.includes(youtubeCams.has(x.kind)?'YTCAMS':'LOCALTV');
+  return providers.includes(x.kind)
+ });
+ if(providers.includes('CHASERS'))nearby.push(...chaseChannels.filter(a=>a.x.state==='Live'&&a.x.point));
+ const candidates=nearby.map(a=>{
   const error=facingError(a,ref),distance=miles(ref,a.x.point);
   // Prefer the best view per junction. A modest penalty demotes rear-facing feeds.
   return {a,error,score:distance*(1+Math.max(0,error-60)/180)}
@@ -4895,7 +4914,7 @@ function closest(n,ref=origin,anchor=null){
   seen.add(a.x);items.push(a);
   if(items.length===n)break
  }
- return items
+ return items.concat(national.slice(0,n-items.length))
 }
 function mapPoint(p){return [p.lat,p.wrap().lng,'Map point · '+p.lat.toFixed(3)+', '+p.wrap().lng.toFixed(3)]}
 function gridPointMenu(m,p,asset){
@@ -4928,6 +4947,7 @@ function gridPointMenu(m,p,asset){
 function directionalSlots(items,points,reference){
  const rad=Math.PI/180,lat=reference[0]*rad;
  const targets=items.map(({x})=>{
+  if(x.national)return [0,0];
   const phi=x.point[0]*rad,d=(x.point[1]-reference[1])*rad;
   const east=Math.sin(d)*Math.cos(phi);
   const north=Math.cos(lat)*Math.sin(phi)-Math.sin(lat)*Math.cos(phi)*Math.cos(d);
@@ -4966,7 +4986,7 @@ function directionalSlots(items,points,reference){
 function arrangeNearest(anchor=radarAsset){
  if(!origin.slice(0,2).every(Number.isFinite))return;
  const rects=[...cells.children].filter(c=>c.dataset.position).sort((a,b)=>a.dataset.position-b.dataset.position).map(c=>c.getBoundingClientRect());
- if(rects.length<gridItems.length||!rects.every(r=>r.width&&r.height)||gridItems.some(a=>a!==anchor&&(!Number.isFinite(a.x.point?.[0])||!Number.isFinite(a.x.point?.[1]))))return;
+ if(rects.length<gridItems.length||!rects.every(r=>r.width&&r.height)||gridItems.some(a=>a!==anchor&&!a.x.national&&(!Number.isFinite(a.x.point?.[0])||!Number.isFinite(a.x.point?.[1]))))return;
  const normalized=(lo,hi)=>{
   const min=Math.min(...rects.map(r=>r[lo])),max=Math.max(...rects.map(r=>r[hi]));
   return r=>(r[lo]+r[hi]-min-max)/(max-min)
@@ -4987,10 +5007,8 @@ function setupNearest(){
  const dialog=node('dialog');dialog.id='nearOptions';dialog.setAttribute('aria-labelledby','nearTitle');
  dialog.innerHTML=`<form>
  <div class="row"><strong id="nearTitle">Nearest settings</strong><button type="button" class="push" aria-label="Close settings">×</button></div>
- <p>Choose which sources to rank by distance from your Reference Point. Tiles are placed by direction, with north at the top and west on the left. Map filters stay separate.</p>
- <div class="row"><b>Camera providers</b><button type="button" class="push link" id="nearAll">All</button><button type="button" class="link" id="nearNone">None</button></div>
- <div id="nearProviders"></div>
- <div id="nearStations"></div>
+ <p>Rank nearby sources by distance. Broadcasts and YouTube Cams must be live. National Media takes one tile first, then fills any gaps.</p>
+ <div id="nearGroups"></div>
  <p id="nearInfo" role="status"></p>
  <div class="row"><button type="button" id="nearReset">Defaults</button><button type="submit" class="push">Save settings</button></div>
  </form>`;
@@ -5000,19 +5018,37 @@ function setupNearest(){
   const label=node('label'),input=node('input');input.type='checkbox';input.setAttribute('role','switch');
   label.style.setProperty('--c',color);label.append(node('span',title),input);parent.append(label);return input
  }
- const cameras={},list=el('nearProviders');let dirs;
- for(const id of nearProviders){
-  cameras[id]=option(list,layers[id][0],layers[id][1]);
-  if(id==='ODOT'){
-   dirs=option(list,'Multiple ODOT directions','var(--mint)');
-   dirs.parentElement.className='nearDirections'
-  }
+ const cameras={},groups=[];
+ function group(title,parent=el('nearGroups')){
+  const box=node('details'),summary=node('summary',title),count=node('small');
+  box.open=parent===el('nearGroups');summary.append(count);box.append(summary);parent.append(box);
+  groups.push({box,count});return box
  }
- const includeMap=option(el('nearStations'),'Grid Map · uses one tile','var(--mint)');
- const meso=option(el('nearStations'),'Mesonet Stations','var(--mint)');
+ const broadcasts=group('Broadcasts');
+ cameras.NATIONAL=option(broadcasts,'National Media','#7cd5ff');
+ cameras.LOCALTV=option(broadcasts,'Local Media','#ff8080');
+ cameras.CHASERS=option(broadcasts,'Storm Chasers · GPS only','var(--mint)');
+ const list=group('Cameras'),bulk=node('div');bulk.className='nearBulk';list.append(bulk);
+ for(const name of ['All','None']){
+  const btn=node('button',name);btn.type='button';btn.className='link';btn.id='near'+name;bulk.append(btn)
+ }
+ function camera(id,parent){
+  cameras[id]=option(parent,id==='KFOR'?'KFOR Cameras':layers[id][0],layers[id][1])
+ }
+ camera('ODOT',list);
+ const dirs=option(list,'Multiple ODOT directions','var(--mint)');
+ dirs.parentElement.className='nearDirections';
+ for(const id of ['KFOR','KWTV','HAZ'])camera(id,list);
+ cameras.YTCAMS=option(list,'YouTube Cams','#ff8080');
+ const other=group('Other Cameras',list);
+ for(const id of nearProviders)if(!cameras[id])camera(id,other);
+ const weather=group('Weather');
+ const includeMap=option(weather,'Grid Map · uses one tile','var(--mint)');
+ const meso=option(weather,'Mesonet Stations','var(--mint)');
  const selected=()=>nearProviders.filter(id=>cameras[id].checked);
  function update(){
   dirs.disabled=!cameras.ODOT.checked;
+  for(const {box,count} of groups)count.textContent=box.querySelectorAll('input:checked:not(.nearDirections input)').length+' on';
   saveBtn.disabled=!selected().length&&!meso.checked&&!includeMap.checked;
   el('nearInfo').textContent=saveBtn.disabled?'Choose at least one source.':(dirs.checked&&!dirs.disabled?'Each direction uses a tile. ':'')+'Changes apply next time you choose Nearest.'
  }
@@ -5023,7 +5059,7 @@ function setupNearest(){
  el('nearGear').onclick=()=>{fill(nearSettings());dialog.showModal()};
  dialog.querySelector('[aria-label="Close settings"]').onclick=()=>dialog.close();
  dialog.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
- for(const name of ['All','None'])el('near'+name).onclick=()=>{for(const input of Object.values(cameras))input.checked=name==='All';update()};
+ for(const name of ['All','None'])el('near'+name).onclick=()=>{for(const input of list.querySelectorAll("input"))if(input!==dirs)input.checked=name==='All';update()};
  el('nearReset').onclick=()=>fill(nearDefaults());
  form.onchange=update;
  form.onsubmit=e=>{

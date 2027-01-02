@@ -125,7 +125,7 @@ Open **Broadcasts Live → Storm Chasers**. Select a channel to watch in Map Vie
 ## Build a Grid View
 
 - **Choose a layout.** Use Auto to fit the available space or select a preset. Grid View remembers up to 36 tiles in your browser.
-- **Find nearby sources.** Use **Load** to select providers, traffic camera directions, Mesonet stations and a Grid Map. **Nearest** replaces the grid with nearby selections.
+- **Find nearby sources.** Open **Load** to expand Broadcasts, Cameras or Weather. Choose live national and local media, live storm chasers with GPS, camera providers, multiple traffic camera directions, Mesonet stations or a Grid Map. Camera All and None apply only to Cameras. National Media reserves one available tile for a live channel and fills unused slots after nearby sources. **Nearest** replaces the grid with nearby selections.
 - **Arrange tiles.** Hover over a source to preview it. Drag it onto an occupied tile to replace that tile, or drag one tile header onto another to swap them. A traffic camera with multiple directions opens a temporary grid.
 - **Compare up to four maps.** Choose Grid Maps 1–4 under Weather. Each remembers its position, zoom, layer overrides, radar opacity and station measurement. Layers follow the main map until you override them. Radar starts enabled.
 
