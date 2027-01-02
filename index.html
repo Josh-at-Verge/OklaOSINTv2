@@ -716,7 +716,7 @@ html[data-skin]{--theme-surface:var(--surface);--theme-accent:var(--mint);--them
 #rail .providerLine{display:flex;align-items:center}
 #rail .providerLine label{flex:1;min-width:0}
 #rail .providerToggle{width:24px;height:30px;justify-content:center}
-body>#rail :is(#localMediaChannels,#youtubeCams) .gridMatch button:nth-child(2){display:none}:is(#localMediaChannels,#youtubeCams) .gridMatch{gap:5px}:is(#localMediaChannels,#youtubeCams) .gridMatch>:is(input,a){align-self:center;flex:none}:is(#localMediaChannels,#youtubeCams) .gridMatch a{padding:4px}#rail .providerList{border-left:1px solid var(--line);margin-left:10px;max-height:42dvh;overflow:auto;scrollbar-width:thin}
+body>#rail :is(#localMediaChannels,#cameras-YTCAMS) .gridMatch button:nth-child(2){display:none}:is(#localMediaChannels,#cameras-YTCAMS) .gridMatch{gap:5px}:is(#localMediaChannels,#cameras-YTCAMS) .gridMatch>:is(input,a){align-self:center;flex:none}:is(#localMediaChannels,#cameras-YTCAMS) .gridMatch a{padding:4px}#rail .providerList{border-left:1px solid var(--line);margin-left:10px;max-height:42dvh;overflow:auto;scrollbar-width:thin}
 #rail .providerList button{display:flex;align-items:center;font-size:12px;color:inherit;text-align:left;background:none;border:none;border-radius:0;border-bottom:1px solid var(--line)}
 #rail .providerList button:hover{background:#213342}
 #rail .providerList small{display:block;color:var(--dim)}
@@ -1259,6 +1259,8 @@ return {
 }
 })();
 function syncOther(){
+ const yt=el('ytMaster');
+ if(yt){const n=[...youtubeCams].filter(k=>enabled.has(k)).length;yt.checked=n===youtubeCams.size;yt.indeterminate=n>0&&!yt.checked}
  const master=el('otherMaster');if(!master)return;
  const n=smallCams.filter(k=>enabled.has(k)).length;
  master.checked=n===smallCams.length;master.indeterminate=n>0&&!master.checked;
@@ -1684,7 +1686,7 @@ function group(name,open=false,title=name){
 }
 function note(d,t){const n=node('p',t);n.className='hint';d.append(n);return n}
 function links(d,items){for(const [text,url] of items){let a=node('a',text+' ↗');a.href=url;a.target='_blank';a.rel='noopener';d.append(a)}}
-function counts(){for(const d of Object.values(groups)){if(d.id==='localMediaChannels'||d.id==='youtubeCams'||d.classList.contains('streamGroup'))continue;let n=d.querySelectorAll('input:checked:not(.fmOption):not(#otherMaster):not(.airTrailSetting)').length;d.querySelector('summary small').textContent=n?n+' on':''}}
+function counts(){for(const d of Object.values(groups)){if(d.id==='localMediaChannels'||d.classList.contains('streamGroup'))continue;let n=d.querySelectorAll('input:checked:not(.fmOption):not(#otherMaster):not(#ytMaster):not(.airTrailSetting)').length;d.querySelector('summary small').textContent=n?n+' on':''}}
 function status(o,t,bad=false){o.status.textContent=t;o.status.className=bad?'bad':''}
 function add(d,id,name,color,url,get,minutes=15){
  let label=node('label'),dot=node('span'),input=node('input'),status=node('small');
@@ -2020,7 +2022,6 @@ async function parseMapFile(file){
 function fileGroups(){
  const other=group('Other'),local=el('mapUploads');
  el('keyPanel').append(settings);mediaControls(el('assetUploads'));
- note(other,'Oklahoma · 2024 boundaries and historical tornado tracks. ↓ downloads a KMZ.');
  for(const [key,title,color] of [
   ['cd119','U.S. House · 119th','#e595cc'],['sldu','State Senate','#85afff'],['sldl','State House','#ffc16b'],
   ['unsd','Unified school districts','#5fd0a7'],['elsd','Elementary districts','#b9a0ff'],['paths','Tornado tracks · Apr–May 2024','#ff827a']
@@ -2169,7 +2170,7 @@ function organizeSources(){
  const schools=nest(geo,'School Districts',['public-unsd','public-elsd']);
  geo.firstChild.after(bounds,schools);
  nest(geo,'Historical Tornado Tracks',['tracks','public-paths']);
- geo.append(extras.sun.input.closest('label'),g.Other.querySelector('.hint'));g.Other.remove();delete g.Other;
+ geo.append(extras.sun.input.closest('label'));g.Other.remove();delete g.Other;
  menus.append(cam,g['Closed Cameras'],wx,g['Weather Models'],g['Storm Chasing'],g.Aviation,radio,g['Live Broadcasts'],g.Transportation,env,geo);
  g['Live Broadcasts'].append(tv);
  for(const d of menus.querySelectorAll('details'))d.classList.add('subject');
@@ -2869,8 +2870,11 @@ function setupExtras(){
  tvList.className='providerList';tvList.dataset.views='mgl';tvList.style.cssText='display:flex;flex-direction:column';
  tv.id='localMediaChannels';tv.firstChild.querySelector('small').textContent='Checking';
  stamp.id='tvChecked';stamp.className='hint';tv.append(tvList,stamp);
- const ytGroup=group('YouTube Cams'),camList=tvList.cloneNode(false);
- ytGroup.id='youtubeCams';ytGroup.firstChild.querySelector('small').textContent='Checking';ytGroup.append(camList);cam.append(ytGroup);
+ const camList=tvList.cloneNode(false),ytLabel=node('label'),ytMaster=node('input'),ytIcon=icon('KFOR');
+ ytLabel.style.setProperty('--c','#ff6666');ytIcon.style.setProperty('--c','#ff6666');
+ ytMaster.type='checkbox';ytMaster.id='ytMaster';ytMaster.value='YTCAMS';ytMaster.setAttribute('aria-label','All YouTube Cams');
+ ytMaster.onchange=()=>{for(const k of youtubeCams)ytMaster.checked?enabled.add(k):enabled.delete(k);change()};
+ ytLabel.append(ytIcon,'YouTube Cams',node('small',String(youtubeCams.size)),ytMaster);cam.append(ytLabel);
  const descriptor=node('span',' · No live video');
  descriptor.style.cssText='font-size:11px;font-weight:400;color:var(--dim)';
  closedCams.querySelector('summary small').before(descriptor);
@@ -2887,7 +2891,7 @@ function setupExtras(){
   }
   (['KFOR','KWTV','ODOT','OSU','OMRA','BELLE','OTHER','MCWX','KSWO','KJRH'].includes(item.querySelector('input')?.value)?cam:wx).append(item);
  }
- buildOther(cam);cameraProviders(cam);cameraProviders(wx);
+ buildOther(cam);cameraProviders(cam);el('cameras-YTCAMS').append(...camList.childNodes);syncOther();cameraProviders(wx);
  const radarCheck=wx.querySelector('input[value="RADAR"]'),radarLabel=radarCheck.closest('label');
  const radarButton=node('button'),radarGrip=node('span','⠿');
  radarGrip.className='assetGrip';radarButton.className='streamChoice';radarButton.id='radarChoice';
@@ -3019,6 +3023,17 @@ function setupExtras(){
   for(const [id,title,genre,state] of feeds)registerRadio(scanner,id,title,name+' County · '+genre+(state==='Offline'?' · Offline at last check':''),scannerBase+'feed/popout.php?feedId='+id,'',scannerSites[i])
  }
  cameraProviders(broadcast);cameraProviders(scanners);
+ const loginShortcut=node('button','⚿ Login'),account=node('div'),loginLink=node('a','Log in at Broadcastify ↗');
+ loginShortcut.type='button';loginShortcut.className='link';loginShortcut.id='broadcastKey';
+ loginShortcut.setAttribute('aria-label','Broadcastify login');loginShortcut.setAttribute('aria-controls','keyPanel');
+ loginShortcut.style.cssText='font-size:12px;white-space:nowrap;padding:3px 5px';
+ scanners.firstChild.querySelector('small').before(loginShortcut);
+ loginLink.href='https://www.broadcastify.com/login/';loginLink.target='_blank';loginLink.rel='noopener noreferrer';
+ account.style.cssText='padding:10px 0;border-bottom:1px solid var(--line)';
+ account.append(node('strong','Broadcastify'),node('p','Sign in on Broadcastify in this browser, then open a feed in its pop-out player.'),loginLink);
+ keyPanel.firstChild.after(account);
+ loginShortcut.onclick=e=>{e.preventDefault();e.stopPropagation();toggleKeys(true);loginLink.focus({preventScroll:true});keyPanel.scrollTop=account.offsetTop}
+
  airControls();menus.append(tv);const alerts=group('Alerts & outlooks');setupSignalLayers(radio,alerts);setupPublicRadio(radio);
  for(let [k,label,c] of [['tornado','Tornado alerts','#ff6262'],['severe','Thunderstorm alerts','#ffbb48'],['flood','Flood alerts','#61eab8'],['other','Other NWS alerts','#c592f3']])add(alerts,k,label,c,nwsURL,()=>forecasts(k),2);
  add(alerts,'spc','SPC day 1 outlook','#ffd481','https://www.spc.noaa.gov/products/outlook/day1otlk.html',()=>dataset('spc',(a,g)=>feature(g,a.LABEL2,'Valid '+date(a.VALID_ISO)+' through '+date(a.EXPIRE_ISO),a.fill)),20);
@@ -3033,7 +3048,6 @@ function setupExtras(){
  const j=await json(feeds.fema),areas=j.DisasterDeclarationsSummaries;
  return dataset('county',(a,g)=>{let r=areas.filter(b=>b.designatedArea===a.NAME);return r.length&&feature(g,a.NAME,r.map(b=>b.declarationTitle+' · '+b.disasterNumber+' · '+date(b.declarationDate)).join('\n'))})
  },360);
- note(env,'FEMA shows county matches from the latest 100 state records, including past declarations.');
 
  add(env,'hot','VIIRS hotspots · 24 h','#ff9944','https://firms.modaps.eosdis.nasa.gov/map/',()=>dataset('hot',(a,g)=>Date.now()-a.esritimeutc<86400000&&feature(g,'VIIRS · '+a.confidence+' confidence',date(a.esritimeutc)+' · '+a.satellite+'\nThermal anomaly, not a confirmed fire. NASA FIRMS / Esri')),30);
  add(env,'lake','Reservoir storage','#569dee',usgsURL,()=>dataset('lake',(a,g)=>feature(g,Number(a.value).toLocaleString()+' acre-ft',a.monitoring_location_id+' · '+date(a.time),undefined,'https://waterdata.usgs.gov/monitoring-location/'+a.monitoring_location_id.slice(5)+'/')));
@@ -5126,17 +5140,17 @@ function cameraProviders(cam){
  let activeProvider=null;
  for(const label of cam.querySelectorAll('label')){
   const input=label.querySelector('input');if(!input)continue;
-  const kind=input.value,audioGroup=extras[kind]?.audioAssets,assets=audioGroup||choices.filter(a=>a.x.kind===kind);if(!assets.length)continue;
+  const kind=input.value,audioGroup=extras[kind]?.audioAssets,assets=audioGroup||choices.filter(a=>kind==='YTCAMS'?youtubeCams.has(a.x.kind):a.x.kind===kind);if(!assets.length)continue;
   const line=node('div'),toggle=node('button'),list=node('div');
   line.className='providerLine';toggle.className='providerToggle';list.className='providerList';list.id='cameras-'+kind;
-  toggle.setAttribute('aria-label',audioGroup?extras[kind].name+' list':layers[kind][0]+(kind==='MESO'?' list':' camera list'));toggle.setAttribute('aria-controls',list.id);
+  toggle.setAttribute('aria-label',kind==='YTCAMS'?'YouTube Cams camera list':audioGroup?extras[kind].name+' list':layers[kind][0]+(kind==='MESO'?' list':' camera list'));toggle.setAttribute('aria-controls',list.id);
   label.before(line,list);line.append(toggle,label);
   function expand(open){
    if(open&&activeProvider&&activeProvider!==expand)activeProvider(false);
    activeProvider=open?expand:null;
    list.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
    if(!open){clearPreview();return}
-   if(!list.children.length)for(const a of assets.sort((a,b)=>a.x.name.localeCompare(b.x.name,undefined,{numeric:true}))){
+   if(kind!=='YTCAMS'&&!list.children.length)for(const a of assets.sort((a,b)=>a.x.name.localeCompare(b.x.name,undefined,{numeric:true}))){
     const x=a.x,dot=node('span');dot.className='layerdot';dot.style.setProperty('--c',x.color||layers[kind][1]);
     if(x.radio){list.append(cameraRow({choice:a,title:x.name,subtitle:x.subtitle,action:a.show},dot));continue}
     list.append(cameraRow({choice:a,title:x.name,subtitle:x.image?'Static · Updates every 2 min':'',action:()=>{finishSearch();activate(kind);show(x)}},dot))
@@ -5495,7 +5509,7 @@ function tvWaiting(x,box){
 }
 function sortBroadcasts(){
  const rows=entries.filter(x=>x.tvRow);
- for(const id of ['localMediaChannels','youtubeCams']){
+ for(const id of ['localMediaChannels']){
   const host=el(id);
   if(host)host.querySelector('summary small').textContent=rows.filter(x=>host.contains(x.tvRow)&&x.tvState==='Live').length+' live'
  }

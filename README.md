@@ -183,6 +183,8 @@ The [FM-DX directory](https://servers.fmdx.org/) lists the [Pryor SDR](https://t
 
 ### Broadcastify scanners
 
+Choose **⚿ Login** beside Broadcastify Stations or open **API Keys** to access [Broadcastify sign-in](https://www.broadcastify.com/login/). Sign in on Broadcastify itself. OklaOSINT does not receive your password or verify your session.
+
 Enable Radio & Communications → Broadcastify Stations, then select a county or search by feed name. The bundled [Oklahoma feed directory](https://www.broadcastify.com/listen/stid/40) snapshot includes 134 distinct feeds listed online across 62 counties when checked. Some serve multiple counties. [Census county reference points](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1) represent coverage areas. Current availability and playback are provided on Broadcastify in a new tab. OklaOSINT does not host audio.
 
 ## Geography & Reference
