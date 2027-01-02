@@ -21,6 +21,15 @@
 .gridLayers input[type=checkbox]:focus-visible{outline:2px solid white;outline-offset:2px}
 .gridLayers input[type=checkbox]:before{transition:left .12s}
 .gridMapTile{container-type:inline-size}
+/* WeatherWise owns its controls. Clip only the two button areas in the embedded tile. */
+@container (min-height:265px) and (min-width:300px){
+ .feed.wiseQuiet .screen iframe.wiseFrame{
+  clip-path:polygon(0 0,100% 0,100% 22px,calc(100% - 74px) 22px,calc(100% - 74px) 82px,100% 82px,100% calc(100% - 170px),calc(100% - 60px) calc(100% - 170px),calc(100% - 60px) calc(100% - 112px),100% calc(100% - 112px),100% 100%,0 100%);
+ }
+}
+#wall .feed .wiseControls{display:grid;place-items:center;flex:none}
+#wall .feed .wiseControls[aria-pressed=true]{color:var(--mint)}
+@container (max-width:405px){#wall #cells .wiseTile>.row{flex-wrap:wrap;height:auto;justify-content:center;gap:1px}}
 #wall #cells .gridMapTile>.row button:is(.gridMapExtent,.gridLayerButton){width:auto;flex:none;white-space:nowrap;font:600 clamp(11px,2cqw,16px)/1.5 system-ui;padding:2px 5px;border-radius:5px}
 #wall #cells .gridMapTile>.row button.gridLayerButton[aria-expanded=true]{background:#59dfc2;color:#0b2028}
 @container (max-width:355px){#wall #cells .gridMapTile>.row{gap:2px}#wall #cells .gridMapTile>.row button:is(.gridMapExtent,.gridLayerButton){padding:1px 2px}}
@@ -5445,6 +5454,20 @@ function makeTile(a){
    });
    b.className='gridMapExtent';head.insertBefore(b,x.radar?layersButton:null)
   }
+ }
+ if(x.wise){
+  card.classList.add('wiseTile');
+  const toggle=gridButton('WeatherWise controls','',()=>{pref.wiseShowControls=!pref.wiseShowControls;save();updateControls()});
+  toggle.className='wiseControls';
+  function updateControls(){
+   const show=!!pref.wiseShowControls;
+   card.classList.toggle('wiseQuiet',!show);
+   toggle.title=show?'Hide WeatherWise alert and location buttons':'Show all WeatherWise controls';
+   toggle.setAttribute('aria-label',toggle.title);
+   toggle.setAttribute('aria-pressed',String(show));
+   toggle.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>'+(show?'':'<path d="M3 3L21 21"/>')+'</svg>'
+  }
+  updateControls();head.append(toggle)
  }
  if(dir||x.image){const tag=node('span',dir||'Static');tag.className='dir';head.append(tag)}
  const refresh=()=>{
