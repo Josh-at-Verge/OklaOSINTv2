@@ -81,13 +81,38 @@ The [Freddy McKinney shortcut](https://www.youtube.com/watch?v=EHWtlVpVSm0) reus
 
 Open **Data Sources → Storm Chasing** or use **Layers → Storm Chasing** in a Grid Map. Each map has separate layer switches. The time window is shared. Chaser dots show a direction arrow when a heading is available. Optional freshness rings show positions under 15 minutes old in green, 15–29 minutes in amber and 30 minutes or older in gray.
 
-- **Spotter Network** provides recent positions and field reports. Storm Chasers displays the public name when available and falls back to the marker number when no name is supplied. Select the key beside Spotter Network to sign in directly through its [developer API](https://www.spotternetwork.org/pages/api). Core includes Storm Chasers after sign-in. Read-only layers also work without signing in. The browser cannot inspect another site's cookies. OklaOSINT remembers the verification time in this tab for up to eight hours and discards the password and private ID. Disconnect clears the local sign-in indicator. No location or report is submitted. Use these feeds only for personal, noncommercial viewing under the [Spotter Network terms](https://www.spotternetwork.org/pages/terms-of-use).
+- **Grid Map, ADS-B Exchange and WeatherWise** open in Statewide view. Local and Nationwide change only the selected tile.
+- **ADS-B.lol altitude** — Aircraft on the Main Map and Grid Maps use the same color scale as ADS-B Exchange. The scale shows feet, with gray for missing altitude and orange for ground or below 2,000 ft. Grid Maps display one scale when both layers are on.
+- **ADS-B Exchange aircraft layer** — Add a [Gateway API key](https://gateway.adsbexchange.com/api/aircraft/v2/docs/) under API Keys, then enable ADS-B Exchange in each Grid Map’s Layers menu. Use a plan that permits your use and browser requests. The key stays in memory until reload. Visible maps share one request per minute for aircraft within 250 nautical miles of the Reference Point. Moving the Reference Point can trigger another request. The altitude scale uses feet, with gray for unknown values. The embedded map remains available without a key.
+- **ADS-B Exchange** opens in Grid View with a compact map that requests hidden navigation and sidebar controls and smaller aircraft icons. Hover or focus the tile link to open the full provider map.
+- **Spotter Network** provides recent positions and field reports. Enabled chaser and freshness layers share a five-minute position refresh across the main map and Grid Maps. An overdue refresh runs when the tab becomes visible again. Storm Chasers displays the public name when available and falls back to the marker number when no name is supplied. Select the key beside Spotter Network to sign in directly through its [developer API](https://www.spotternetwork.org/pages/api). Core includes Storm Chasers after sign-in. Read-only layers also work without signing in. The browser cannot inspect another site's cookies. OklaOSINT remembers the verification time in this tab for up to eight hours and discards the password and private ID. Disconnect clears the local sign-in indicator. No location or report is submitted. Use these feeds only for personal, noncommercial viewing under the [Spotter Network terms](https://www.spotternetwork.org/pages/terms-of-use).
 
 Feeds can be delayed, incomplete or unavailable. Follow [official NWS warnings](https://www.weather.gov/oun/) and keep independent alert channels enabled.
 
 ## Broadcasts Live
 
-**National Media** offers continuous US news, weather and business programming from [ABC News Live](https://www.youtube.com/@ABCNews/streams), [NBC News NOW](https://www.youtube.com/@NBCNews/streams), [CNN Headlines](https://www.youtube.com/@CNN/streams), [LiveNOW from FOX](https://www.youtube.com/@LiveNOWFOX/streams), [FOX Weather](https://www.youtube.com/@FOXWeather/streams), [Bloomberg Originals](https://www.youtube.com/@business/streams). Click to open in Grid View, drag to replace a tile or use Search Assets. These channels have no local map pins. Continuous programming can include prerecorded segments.
+### TV Guide
+
+Choose **Broadcasts Live → TV Guide**, search for **TV Guide**, or drag it onto a Grid View tile. The guide also opens in its own borderless window. Select any listing, including WeatherStar or radar, then choose **TV Guide 1** (left), **TV Guide 2** (right), or **Add to Grid**. **Show in Grid** locates an existing tile. Drag between a TV Guide player and a grid tile in either direction to swap their contents. An empty destination moves the asset. Drag from the sidebar to set a player, or between players to swap them. Save or export the dashboard to capture both players, including empty slots. Older backups use automatic previews. Selecting a channel already playing on the opposite side swaps the players. Offline channels wait for a live broadcast. Changing the preview mode resets manual selections. The leftmost cell of the time bar shows Central time with seconds. The guide shows confirmed YouTube stream titles when the scheduled checker supplies them.
+
+| Guide channels | Programming |
+| --- | --- |
+| 01–02 | WeatherStar and Oklahoma Weather Radar (Grid Map 1) |
+| 03–07, 09, 25 | KJRH, KFOR, KOCO, KOTV, KSWO, KWTV and KOKH |
+| 30–32 | Ryan Hall, Y’all, Agenda-Free TV and FOX Weather |
+| 33–37 | ABC News Live, NBC News NOW, CNN Headlines, LiveNOW from FOX and Bloomberg Originals |
+
+These are virtual channel numbers. Local stations appear when they publish a live YouTube broadcast. The guide excludes storm chasers and camera feeds.
+
+- Choose **⚙** for Classic 1990s, Digital Cable 2000s or Modern, channel selection, scrolling speed, rotating muted previews and scan lines. TV Guide adapts the scan lines and six-second sweep from [WeatherStar](https://github.com/netbymatt/ws4kp). Choose Adaptive, Thin, Medium, Thick or Off. Adaptive hides the effect on short tiles. Reduced motion disables the sweep. Live channel starts muted in the top half, preferring FOX Weather. If status is unverified, the player can try its last known stream. Hover over the list or use the header pause button to stop scrolling.
+- Import an authorized XMLTV file for half-hour listings. Match display names to the station name, call letters or channel number. Live YouTube titles take priority over imported schedules. Without a schedule, the guide shows current availability.
+- Music starts off. Choose a local audio file and volume in settings, then use **♫** to pause or resume. Local files stay in the tab until reload.
+- During warnings and drills, TV Guide replaces the two upper players with alert text. The clock and listings remain visible below. Both players return when the alert cycle ends.
+
+**Design credits** — Thanks to Zach Hall for [Television Simulator ’99](https://github.com/zshall/program-guide) and miakizz for [Twitchvue](https://github.com/miakizz/Twitchvue). Their scrolling guide and live-channel concepts inspired this independent implementation. TV Guide uses OklaOSINT’s own programming and includes no media from either project.
+
+
+**National Media** offers continuous US news, weather and business programming from [ABC News Live](https://www.youtube.com/@ABCNews/streams), [NBC News NOW](https://www.youtube.com/@NBCNews/streams), [CNN Headlines](https://www.youtube.com/@CNN/streams), [LiveNOW from FOX](https://www.youtube.com/@LiveNOWFOX/streams), [FOX Weather](https://www.youtube.com/@FOXWeather/streams), [Bloomberg Originals](https://www.youtube.com/@business/streams). [Agenda-Free TV](https://www.youtube.com/@AgendaFreeTV/streams) and [Ryan Hall, Y’all](https://www.youtube.com/@RyanHallYall/streams) provide occasional live coverage of breaking news and severe weather. Click to open in Grid View, drag to replace a tile or use Search Assets. These channels have no local map pins. Continuous programming can include prerecorded segments.
 
 The broadcast checker matches named feeds on official YouTube Live tabs. An unverified tile tries a known video without claiming it is live. Confirmed offline channels wait for the next feed. Playback depends on YouTube and the publisher.
 
@@ -99,8 +124,10 @@ Open **Broadcasts Live → Storm Chasers**. Select a channel to watch in Map Vie
 
 ## Build a Grid View
 
+**Add a YouTube video.** In **Upload Local Assets**, paste a video, Shorts, live or youtu.be link, optionally name it, then choose **Add YouTube video**. Drag the new asset to a grid tile or TV Guide player. You can also drag a YouTube link onto a tile header. Check **Save on this device** before adding to keep the link across sessions. The video stays on YouTube. Playback requests muted autoplay. Use ↗ if the provider restricts embedding.
+
 - **Choose a layout.** Use Auto to fit the available space or select a preset. Grid View remembers up to 36 tiles in your browser.
-- **Find nearby sources.** Use **Load** to select providers, traffic camera directions, Mesonet stations and a Grid Map. **Nearest** replaces the grid with nearby selections.
+- **Find nearby sources.** Open **Load** to expand Broadcasts, Cameras or Weather. Choose live national and local media, live storm chasers with GPS, camera providers, multiple traffic camera directions, Mesonet stations or a Grid Map. Camera All and None apply only to Cameras. National Media reserves one available tile for a live channel and fills unused slots after nearby sources. **Nearest** replaces the grid with nearby selections.
 - **Arrange tiles.** Hover over a source to preview it. Drag it onto an occupied tile to replace that tile, or drag one tile header onto another to swap them. A traffic camera with multiple directions opens a temporary grid.
 - **Compare up to four maps.** Choose Grid Maps 1–4 under Weather. Each remembers its position, zoom, layer overrides, radar opacity and station measurement. Layers follow the main map until you override them. Radar starts enabled.
 
@@ -112,7 +139,7 @@ Open the **Dashboards** folder beside **Map View**. Enter a name and select **Sa
 - **Import** a JSON backup on another device, then choose **Open**. Duplicate names receive a numbered suffix.
 - Named saves use browser site storage. They survive normal restarts and clearing cached files. **Clearing site data deletes local saves.** Keep an exported file outside the browser for recovery.
 
-Snapshots contain tile references, preset and positions, Grid Map views and layers, Nearest options and WeatherStar preferences. They use the receiving device's reference point. Map centers can disclose locations, so review backups before sharing. API keys, uploaded media and local map files are excluded. Re-add local assets separately. Missing assets may be skipped and layouts that cannot fit use Auto.
+Snapshots include YouTube video links and display names used on the grid and in both TV Guide slots, even when **Save on this device** is off. Review links to unlisted videos before sharing. Older backups without links require the original local library. Snapshots also contain both TV Guide slots, tile references, preset and positions, Grid Map views and layers, Nearest options and WeatherStar preferences. They use the receiving device's reference point. Map centers can disclose locations, so review backups before sharing. API keys, uploaded media and local map files are excluded. Re-add local assets separately. Missing assets may be skipped and layouts that cannot fit use Auto.
 
 ### Rotate saved dashboards
 
