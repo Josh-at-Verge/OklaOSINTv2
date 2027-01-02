@@ -2766,7 +2766,11 @@ async function psTile(x,box){
    rows[id][1]+=' '+normalize([rec.title,rec.desc,rec.f.properties.county,rec.chans?rec.r[4]:'',...(rec.chans||[]).filter(c=>c[4]===id).map(c=>c[0].toFixed(5))].join(' '))
   }
   function draw(){
-   list.replaceChildren();const terms=normalize(input.value).split(' ');
+   list.replaceChildren();list.scrollTop=0;
+   const q=normalize(input.value);
+   count.hidden=list.hidden=!q;
+   if(!q){count.textContent='';return}
+   const terms=q.split(' ');
    const hits=rows.filter(([,text,set])=>terms.every(t=>text.includes(t)));
    count.textContent=hits.length+' licenses · '+d.v;
    let shown=0;
