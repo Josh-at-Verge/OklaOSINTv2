@@ -16,7 +16,7 @@ For example, is rain affecting a stretch of I-40? Start with National Weather Se
 
 ## Explore the map
 
-Data Sources starts in **A–Z** order with the main categories collapsed. Select **A–Z** to restore the original order or **Default** to sort alphabetically again. Your browser remembers the selection.
+Data Sources lists categories, subcategories and individual assets in **A–Z** order. Live badges update without moving channels. Categories start collapsed.
 
 Expand the lower-left coordinates to see distance and bearing from the reference point, approximate scale, Maidenhead locator, nearby city, county, elevation and point-specific warnings. Choose **Map center** or **Cursor**. Hold Shift to freeze the cursor position and click the coordinates to copy them. While expanded, the panel sends the selected coordinates to [NWS](https://www.weather.gov/documentation/services-web-api) and [Open-Meteo elevation](https://open-meteo.com/en/docs/elevation-api). These lookups do not change your reference point or county alert settings.
 
@@ -49,6 +49,10 @@ Zoom into clusters to inspect individual assets. **Restore map** brings back the
 In a **Grid Map**, click a point, pick 1–35 nearby assets and choose **Load nearest**. This sets the session reference point, keeps that map and replaces the other tiles. Save your current dashboard first if you want to return to it. The picker uses your Nearest providers, Mesonet and multiple-direction settings. The selected map takes the largest or most central slot, with nearby assets arranged by compass direction where possible. Choosing more tiles than the current layout holds switches to Auto.
 
 ODOT selection favors the available direction facing the reference point, including diagonal headings. The labels describe nominal camera directions. They do not guarantee a clear view of the point.
+
+## NWS Slideshow
+
+Under **Weather**, drag **NWS Slideshow** into Grid View. The tile cycles through [NWS Norman graphics](https://www.weather.gov/oun/) every 10 seconds and checks the published list every five minutes. Use ‹ and › to step through slides, even while paused. Use the gear to enable slides and set a default duration or individual times (1–600 seconds). Clear an individual time to restore the default. This browser remembers hidden titles. New titles are enabled automatically, even when Norman reuses a filename.
 
 ## WeatherWise and NOAA radar products
 
