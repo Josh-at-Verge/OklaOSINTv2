@@ -58,21 +58,11 @@ In **Data Sources → Weather Models**, choose a model and a layer. In each Grid
 
 ## Storm Chasing
 
-Use **Storm Chasing** in Data Sources or in each Grid Map’s **Layers** menu. Each map saves its own switches. The age filter and favorite list are shared across maps.
-
-- **Travel direction** shows reported headings. **Position freshness** rings are green under 15 minutes, amber from 15 to 29 minutes, and gray from 30 minutes onward.
-- Select a position to add or remove a favorite. Enable **Favorite chasers** alone to see just those with recent positions. Only public marker IDs are saved in browser preferences.
-- Toggle shared callsigns, radio frequencies, elevation in feet and notes separately. Callsigns require the spotter’s display flag. Select an **Area** pin for the NWS office, county and nearby towns. The lookup sends that position to Spotter Network, with NWS as a fallback.
-- Report layers distinguish measured and estimated wind, damage and injuries. Open a report for its narrative, wind speed and hail size when supplied. These are field reports and may be incomplete or delayed.
-
-
-Open **Data Sources → Storm Chasing** or use **Layers → Storm Chasing** in a Grid Map. Each map has separate layer switches. The time window, monitoring radius, saved locations and gust threshold are shared.
+Open **Data Sources → Storm Chasing** or use **Layers → Storm Chasing** in a Grid Map. Each map has separate layer switches. The time window is shared. Chaser dots show a direction arrow when a heading is available. Optional freshness rings show positions under 15 minutes old in green, 15–29 minutes in amber and 30 minutes or older in gray.
 
 - **Spotter Network** provides recent positions and field reports. Storm Chasers displays the public name when available and falls back to the marker number when no name is supplied. Select the key beside Spotter Network to sign in directly through its [developer API](https://www.spotternetwork.org/pages/api). Core includes Storm Chasers after sign-in. Read-only layers also work without signing in. The browser cannot inspect another site's cookies. OklaOSINT remembers the verification time in this tab for up to eight hours and discards the password and private ID. Disconnect clears the local sign-in indicator. No location or report is submitted. Use these feeds only for personal, noncommercial viewing under the [Spotter Network terms](https://www.spotternetwork.org/pages/terms-of-use).
-- **Monitoring** draws rings around the reference point and saved sites. Choose a radius and a peak gust threshold for nearby [Oklahoma Mesonet](https://www.mesonet.org/) stations. Import KML, KMZ or GeoJSON to check warning intersections with local areas. Reloading clears the imported areas.
-- **Nearby NWS warnings** checks Oklahoma warnings with polygon geometry. Enable sound for a chime on newly detected matches while the page is active. **Storm paths & closest pass** extrapolates [NWS CAP motion](https://www.weather.gov/media/alert/CAP_v12_guide_05-16-2017.pdf) in a straight line for up to an hour or warning expiry, whichever comes first. Select a path for estimated times and distances. Use **Weather → Lightning density** with distance rings for visual context. The rings do not detect individual strikes.
 
-Feeds can be delayed, incomplete or unavailable. These projections and browser sounds are informational. Follow [official NWS warnings](https://www.weather.gov/oun/) and keep independent alert channels enabled.
+Feeds can be delayed, incomplete or unavailable. Follow [official NWS warnings](https://www.weather.gov/oun/) and keep independent alert channels enabled.
 
 ### Live Storm Chasers
 
