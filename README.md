@@ -124,15 +124,16 @@ Open **Broadcasts Live → Storm Chasers**. Select a channel to watch in Map Vie
 
 ## Historical simulations
 
-Open **Upload Local Assets → Simulations → Open replay grid**. The September 11, 2001 preset starts paused at 08:48:00 Eastern time. Recordings may contain distressing footage. Play, pause, restart or jump to a time in the replay without replacing your regular grid.
+In **Grid View**, open **Upload Local Assets → Simulations**. Drag any historical broadcasts onto regular tiles alongside your other assets. Select **Play simulation** above the grid to start the shared clock. The September 11, 2001 preset starts paused at 08:48:00 Eastern time. Recordings may contain distressing footage. Play, pause, restart or jump to a time in the replay without replacing your regular grid.
 
 | Broadcast | Eastern time | Video offset |
 | --- | --- | --- |
 | [CNN](https://www.youtube.com/watch?v=aATjeEmG6GU) | 08:48:00 | 00:00:17 |
 | [ABC](https://www.youtube.com/watch?v=1EXx33LhlI8) | 08:51:00 | 01:51:21 |
 | [CBS](https://www.youtube.com/watch?v=VsVyODADkWk) | 08:50:00 | 00:00:20 |
+| [NBC](https://youtu.be/OtZKEjr-Sfg) | 08:51:00 | 00:00:05 |
 
-Use **Add broadcast** to enter a network, YouTube link, Eastern time and corresponding video offset (HH:MM:SS). The replay supports up to 12 recordings. Export the current simulation before importing another or resetting it. JSON contains links and timing data only. The shared clock uses the supplied anchors, so edits in the recordings, ads or buffering can affect alignment. Each network link opens YouTube at the corresponding time.
+Use **Add broadcast** to enter a network, YouTube link, Eastern time and corresponding video offset (HH:MM:SS). The replay supports up to 12 recordings. Export the current simulation before importing another or resetting it. JSON contains links and timing data only. The shared clock uses the supplied anchors, so edits in the recordings, ads or buffering can affect alignment. Each tile’s YouTube link opens YouTube at the corresponding time.
 
 ## Build a Grid View
 
