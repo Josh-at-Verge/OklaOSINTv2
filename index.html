@@ -2682,7 +2682,8 @@ function setupCountyAlert(){
  let current=[],expiry,playing=null;
  const activeWarnings=()=>current.filter(w=>w.until>Date.now());
  function render(){
-  const actual=activeWarnings(),drill=playing?.test&&!actual.length;
+  const actual=activeWarnings(),drill=row.cycle?.test&&!actual.length;
+  if(!drill&&row.cycle&&!actual.length)endCycle();
   const label=drill?'TEST • Tornado Warning · '+origin[2]+' · Exercise only':actual.map(w=>w.text).join(' • ');
   for(const box of document.querySelectorAll('#wall .retroWX')){
    const parent=box.parentElement;let bar=parent.querySelector('.wsAlertStrip');
@@ -2697,6 +2698,26 @@ function setupCountyAlert(){
   sound.disabled=!supported;sound.textContent=supported?'Enable sound':'Sound unavailable'
  }
  row.drawWarnings=render;
+ let cycleTimer,serial=0,lastIds='';
+ function endCycle(){
+  clearTimeout(cycleTimer);row.cycle=null;
+  document.querySelectorAll('#wall .retroWX').forEach(placeRetro)
+ }
+ function beginCycle(features,test=false){
+  clearTimeout(cycleTimer);
+  row.cycle={features,test,id:++serial};
+  document.querySelectorAll('#wall .retroWX').forEach(placeRetro);
+  cycleTimer=setTimeout(()=>{endCycle();render()},125000)
+ }
+ function exercise(){
+  const [lat,lon,city]=origin,now=new Date().toISOString(),expires=new Date(Date.now()+180000).toISOString();
+  const ring=Array.from({length:25},(_,i)=>[lon+.28*Math.cos(i*Math.PI/12),lat+.18*Math.sin(i*Math.PI/12)]);
+  ring[24]=ring[0];
+  beginCycle([{type:'Feature',id:'drill',geometry:{type:'Polygon',coordinates:[ring]},properties:{
+   id:'drill',event:'Tornado Warning',headline:'TEST ONLY · Tornado Warning',description:'TEST ONLY. Simulated Tornado Warning for '+city+'. This is a drill. No action is required.',
+   areaDesc:city+' · TEST',severity:'Extreme',urgency:'Immediate',certainty:'Observed',status:'Test',messageType:'Alert',effective:now,sent:now,expires,ends:expires
+  }}],true)
+ }
  function positionNotice(){
   const parent=document.fullscreenElement||document.body;
   if(notice.parentElement!==parent)parent.append(notice)
@@ -2729,6 +2750,7 @@ function setupCountyAlert(){
  test.onclick=()=>arm(true);sound.onclick=()=>arm();
  function play(warnings,drill){
   stopTone();
+  if(drill)exercise();
   const session=playing={test:drill,nodes:[],timers:[],keys:warnings.map(w=>w.key)};
   const nodes=session.nodes;
   const label=drill?'TEST · '+origin[2]:warnings.map(w=>w.event).join(' • ')+' · '+name;
@@ -2775,6 +2797,7 @@ function setupCountyAlert(){
  }
  function notify(){
   const live=activeWarnings();
+  if(!live.length)lastIds="";
   if(playing&&(playing.test?live.length:!playing.keys.some(k=>live.some(a=>a.key===k))))stopTone();
   render();clearTimeout(expiry);
   if(live.length)expiry=setTimeout(notify,Math.min(30000,Math.min(...live.map(w=>w.until))-Date.now()+1));
@@ -2808,6 +2831,7 @@ function setupCountyAlert(){
    clearInterval(interval);interval=setInterval(poll,30000);
    const result=await get('alerts/active?zone='+county);
    if(!Array.isArray(result.features)||result.pagination?.next)throw Error();
+   const features=new Map(result.features.map(f=>[f.properties,f]));
    const items=result.features.map(f=>f.properties).filter(a=>a.status==='Actual'&&a.messageType!=='Cancel'&&(!a.expires||Date.parse(a.expires)>Date.now())&&(!a.ends||Date.parse(a.ends)>Date.now()));
    items.sort((a,b)=>Number(/warning/i.test(b.event))-Number(/warning/i.test(a.event)));
    status.textContent=name+' · '+(items.length?items.length+' active':'No active alerts')+' · '+new Date().toLocaleTimeString();
@@ -2817,10 +2841,13 @@ function setupCountyAlert(){
     const key=a.id||[a.event,a.sent,text].join('|');
     const entry=node('div',text);output.append(entry);
     if(['Tornado Warning','Severe Thunderstorm Warning'].includes(a.event)&&['Alert','Update'].includes(a.messageType)){
-     warnings.push({event:a.event,text,key:county+'|'+key,until:Math.min(...[a.ends,a.expires].filter(Boolean).map(Date.parse))})
+     warnings.push({feature:features.get(a),event:a.event,text,key:county+'|'+key,until:Math.min(...[a.ends,a.expires].filter(Boolean).map(Date.parse))})
     }
    }
    current=warnings;
+   const ids=warnings.map(w=>w.key).sort().join("|");
+   if(ids&&ids!==lastIds)beginCycle(warnings.map(w=>w.feature));
+   lastIds=ids;
    list.replaceChildren(output);notify()
   }catch{
    if(id===generation)status.textContent=(name||'County lookup')+' · NWS unavailable. Retrying in 30s.'+(list.children.length?' Previous alerts shown.':'')
@@ -2828,7 +2855,7 @@ function setupCountyAlert(){
  }
  row.restart=()=>{
   generation++;clearInterval(interval);controller?.abort();busy=false;
-  current=[];clearTimeout(expiry);stopTone();
+  current=[];lastIds="";if(row.cycle)endCycle();clearTimeout(expiry);stopTone();
   county=name='';if(!pref.countyAlert)seen.clear();list.replaceChildren();render();
   const on=!!pref.countyAlert;
   button.setAttribute('aria-checked',String(on));button.replaceChildren(node('strong','Weather Alert'),node('span',on?'On':'Off'));
@@ -3444,7 +3471,15 @@ function placeRetro(frame){
  const w=frame.clientWidth,h=frame.clientHeight;
  if(!w||!h)return;
  const preview=!!frame.closest('.assetPreview');
- const url=retroURL(w/h,preview);
+ const target=new URL(retroURL(w/h,preview));
+ target.searchParams.set('oklaGrid','1');
+ const cycle=!preview&&el('countyAlert')?.cycle;
+ if(cycle){
+  for(const key of Object.keys(wsScreens))target.searchParams.set(key,key==='hazards'||key==='active-warnings');
+  target.searchParams.set('warningCycle',cycle.id);target.searchParams.set('mediaPlaying','false');
+  target.searchParams.set('kiosk','true');target.searchParams.set('speed','1')
+ }
+ const url=target.href;
  const policy=(!preview&&pref.weatherStar?.music===true?'autoplay':"autoplay 'none'")+"; geolocation 'none'";
  if(frame.allow!==policy)frame.allow=policy;
  if(frame.src!==url)frame.src=url;

@@ -122,7 +122,9 @@ The toolbar shows the current dashboard and time remaining. Use **Pause**, **Res
 
 ### WeatherStar
 
-Choose **Weather → WeatherStar** or search for **WeatherStar** and drag it into Grid View. The tile cycles through local weather in the style of a 1990s cable forecast. Change the Reference Point to switch locations. Use the tile controls to pop it out, fill the window or enter full screen.
+Choose **Weather → WeatherStar** or search for **WeatherStar** and drag it into Grid View. The simulated screens use a “The Weather Channel” corner badge. This independent simulator is unaffiliated with The Weather Channel.
+
+With **Weather Alert** enabled, a new county tornado or severe thunderstorm warning switches the tile to **Hazards** and **Active Warnings** for 125 seconds. The regular rotation resumes automatically. A new warning restarts the timer. If all warnings clear or you turn monitoring off, the tile returns early. Stopping audio leaves the visual warning in place. **Test** runs the same sequence with a simulated warning area around the Reference Point. Your screen selections, speed and music settings are preserved. The tile cycles through local weather in the style of a 1990s cable forecast. Change the Reference Point to switch locations. Use the tile controls to pop it out, fill the window or enter full screen.
 
 Use the tile’s **⚙ WeatherStar settings** to choose among 15 screens, adjust speed, refresh interval, units and scan lines, or enable **Full controls** for the original interface. **Auto** selects standard, enhanced widescreen or enhanced portrait based on the available tile dimensions. Switching formats reloads the player. You can also lock any of the four native formats. Your choices are saved in this browser.
 
