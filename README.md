@@ -50,6 +50,10 @@ In a **Grid Map**, click a point, pick 1–35 nearby assets and choose **Load ne
 
 ODOT selection favors the available direction facing the reference point, including diagonal headings. The labels describe nominal camera directions. They do not guarantee a clear view of the point.
 
+## NWS Slideshow
+
+Under **Weather**, drag **NWS Slideshow** into Grid View. The tile cycles through [NWS Norman graphics](https://www.weather.gov/oun/) every 10 seconds and checks the published list every five minutes. Use the gear to hide or show individual slides. This browser remembers hidden titles. New titles are enabled automatically, even when Norman reuses a filename.
+
 ## WeatherWise and NOAA radar products
 
 Choose **Weather → Weather Radar (WeatherWise)** or drag it into Grid View. The [WeatherWise web app](https://web.weatherwise.app/) opens at the Reference Point at zoom 8 and follows changes to that point. Use the tile controls to enlarge it or open a separate window. WeatherWise handles onboarding, accounts and subscriptions. Its [terms](https://www.weatherwise.app/eula) apply. OklaOSINT does not extract its data or share its layer settings.
