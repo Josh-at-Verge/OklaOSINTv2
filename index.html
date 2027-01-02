@@ -2084,7 +2084,7 @@ function organizeSources(){
  for(const id of ids){const input=extras[id].input;sub.append(input.closest('.fileRow')||input.closest('label'))}
  return sub
  }
- const satellite=nest(wx,'Satellite Imagery',['ir','vis']);
+ wx.append(extras.ir.input.closest('label'),extras.vis.input.closest('label'));
  const stations=el('cameras-MESO');
  if(stations)wx.append(stations.previousElementSibling,stations);
  wx.append(extras.weather.input.closest('label'),extras.wxheat.input.closest('label'),wx.querySelector('select[aria-label="Mesonet measurement"]'));
