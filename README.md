@@ -91,6 +91,27 @@ Feeds can be delayed, incomplete or unavailable. Follow [official NWS warnings](
 
 ## Broadcasts Live
 
+### OklaGuide
+
+Choose **Broadcasts Live → OklaGuide**, search for **OklaGuide**, or drag it onto a Grid View tile. The guide also opens in its own borderless window. Select a listing to add that channel to your grid. The guide uses Central time and shows confirmed YouTube stream titles when the scheduled checker supplies them.
+
+| Guide channels | Programming |
+| --- | --- |
+| 01–02 | WeatherStar and Oklahoma Weather Radar (Grid Map 1) |
+| 03–07, 09, 25 | KJRH, KFOR, KOCO, KOTV, KSWO, KWTV and KOKH |
+| 30–32 | Ryan Hall, Y’all, Agenda-Free TV and FOX Weather |
+| 33–37 | ABC News Live, NBC News NOW, CNN Headlines, LiveNOW from FOX and Bloomberg Originals |
+
+These are virtual channel numbers. Local stations appear when they publish a live YouTube broadcast. The guide excludes storm chasers and camera feeds.
+
+- Choose **⚙** for Classic 1990s, Digital Cable 2000s or Modern, channel selection, scrolling speed, rotating muted previews and scan lines. Hover over the list to pause it.
+- Import an authorized XMLTV file for half-hour listings. Match display names to the station name, call letters or channel number. Live YouTube titles take priority over imported schedules. Without a schedule, the guide shows current availability.
+- Music starts off. Choose a local audio file and volume in settings, then use **♫** to pause or resume. Local files stay in the tab until reload.
+- The Grid View guide interrupts playback for Weather Alert warning cycles and clearly labeled drills.
+
+**Design credits** — Thanks to Zach Hall for [Television Simulator ’99](https://github.com/zshall/program-guide) and miakizz for [Twitchvue](https://github.com/miakizz/Twitchvue). Their scrolling guide and live-channel concepts inspired this independent implementation. OklaGuide uses OklaOSINT’s own programming and includes no media from either project.
+
+
 **National Media** offers continuous US news, weather and business programming from [ABC News Live](https://www.youtube.com/@ABCNews/streams), [NBC News NOW](https://www.youtube.com/@NBCNews/streams), [CNN Headlines](https://www.youtube.com/@CNN/streams), [LiveNOW from FOX](https://www.youtube.com/@LiveNOWFOX/streams), [FOX Weather](https://www.youtube.com/@FOXWeather/streams), [Bloomberg Originals](https://www.youtube.com/@business/streams). [Agenda-Free TV](https://www.youtube.com/@AgendaFreeTV/streams) and [Ryan Hall, Y’all](https://www.youtube.com/@RyanHallYall/streams) provide occasional live coverage of breaking news and severe weather. Click to open in Grid View, drag to replace a tile or use Search Assets. These channels have no local map pins. Continuous programming can include prerecorded segments.
 
 The broadcast checker matches named feeds on official YouTube Live tabs. An unverified tile tries a known video without claiming it is live. Confirmed offline channels wait for the next feed. Playback depends on YouTube and the publisher.

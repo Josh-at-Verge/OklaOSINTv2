@@ -36,6 +36,9 @@ CHANNELS = {
 }
 
 
+LIVE_TITLES = {}
+
+
 def live_ids(html, title_pattern=None):
     data, _ = json.JSONDecoder().raw_decode(html.split("var ytInitialData = ", 1)[1])
     tabs = data["contents"]["twoColumnBrowseResultsRenderer"]["tabs"]
@@ -51,6 +54,8 @@ def live_ids(html, title_pattern=None):
         if re.fullmatch(r"[\w-]{11}", video, re.ASCII) and '"THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE"' in json.dumps(c.get("contentImage")):
             title = c.get("metadata", {}).get("lockupMetadataViewModel", {}).get("title", {}).get("content", "")
             if not title_pattern or re.search(title_pattern, title, re.I):
+                if isinstance(title, str) and title.strip():
+                    LIVE_TITLES[video] = title.strip()[:250]
                 yield video
 
 
@@ -106,6 +111,7 @@ def national_status(path, pattern):
 
 
 def main():
+    LIVE_TITLES.clear()
     path = Path("youtube-live.json")
     old = json.loads(path.read_text()) if path.exists() else {}
     now = int(time.time())
@@ -154,8 +160,9 @@ def main():
     if not results:
         raise SystemExit("No channel pages readable")
     # Only write when a status changes or a heartbeat is due.
-    if old.get("stations") != results or now - old.get("checked", 0) >= (600 if any(results.values()) else 3600):
-        path.write_text(json.dumps({"checked": now, "stations": results}, indent=2) + "\n")
+    titles = {v: LIVE_TITLES[v] for v in results.values() if v in LIVE_TITLES}
+    if old.get("stations") != results or old.get("titles") != titles or now - old.get("checked", 0) >= (600 if any(results.values()) else 3600):
+        path.write_text(json.dumps({"checked": now, "stations": results, "titles": titles}, indent=2) + "\n")
 
 
 if __name__ == "__main__":
