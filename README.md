@@ -46,16 +46,6 @@ In a **Grid Map**, click a point, pick 1–35 nearby assets and choose **Load ne
 
 ODOT selection favors the available direction facing the reference point, including diagonal headings. The labels describe nominal camera directions. They do not guarantee a clear view of the point.
 
-## Main Map views
-
-The top toolbar remembers your choice on this browser. Grid Maps keep their own settings.
-
-- **Native View** is the default. It uses the original OklaOSINT map, styles and asset controls.
-- **WeatherWise View** gives the interactive [WeatherWise map](https://web.weatherwise.app/) the full map area. Local, Statewide and Reference Point changes send a new position to WeatherWise. Its own pan and zoom changes stay inside WeatherWise.
-- **WeatherWise Hybrid · Beta** places the existing OklaOSINT markers and layers over WeatherWise. Use Data Sources as usual. The overlay uses a flat, north-up view and pauses during navigation. Choose **Use WeatherWise** to interact with its menus. **Show assets** returns to the last OklaOSINT position. If radar appears twice, turn off the NWS mosaic in Data Sources.
-
-WeatherWise can take time to reposition. OklaOSINT cannot confirm when the external map has finished moving or detect changes to its projection. Use Native View to verify locations and distances. WeatherWise may show its welcome screen on first use.
-
 ## WeatherWise and NOAA radar products
 
 Choose **Weather → Weather Radar (WeatherWise)** or drag it into Grid View. The [WeatherWise web app](https://web.weatherwise.app/) opens at the Reference Point at zoom 8 and follows changes to that point. Use the tile controls to enlarge it or open a separate window. WeatherWise handles onboarding, accounts and subscriptions. Its [terms](https://www.weatherwise.app/eula) apply. OklaOSINT does not extract its data or share its layer settings.

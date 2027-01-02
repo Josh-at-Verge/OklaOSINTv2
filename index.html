@@ -546,16 +546,6 @@ input:checked{background:var(--c)}input:checked:before{left:16px;background:#102
 #list small{display:block;font-weight:400;color:var(--dim);margin-top:2px}
 footer{border-top:1px solid var(--line);padding:10px 17px;font-size:12px;color:var(--dim)}
 main{flex:1;min-width:0;position:relative;isolation:isolate}
-#wwBase{position:absolute;inset:var(--wwTop) 0 0}#wwBase iframe{display:block;width:100%;height:100%;border:0}
-#mainMode{max-width:174px;color:var(--mint)}#wwControl{color:var(--mint)}
-main.ww #map{top:var(--wwTop);background:transparent}
-main.ww .tools{top:5px;left:6px;right:6px;flex-wrap:wrap}
-main.ww .tools .row{flex-wrap:wrap;max-width:100%}
-main.wwDirect :is(#map,#readout,#mapDock,#pointFocus,#error){visibility:hidden;pointer-events:none}
-#wwInfo{position:absolute;bottom:29px;right:10px;z-index:2;background:var(--bg);color:var(--ink);font-size:11px;max-width:90%;padding:6px 9px;border-radius:7px}
-#wwInfo a{color:var(--mint);white-space:nowrap}
-main.wwMoving #map{opacity:0}main.wwMoving #wwBase::after{content:'Updating position…';position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--bg);color:var(--ink);padding:5px 10px;border-radius:6px}main.ww #mapDock{top:calc(var(--wwTop) + 10px)}main.wwDirect #mapDock *{pointer-events:none!important}main.ww #map .maplibregl-ctrl-top-right{top:4px}
-@media(max-width:900px){.tools .row{flex-wrap:wrap;max-width:100%}.tools{flex-wrap:wrap}#mainMode{max-width:132px}}
 #map{position:absolute;inset:0;background:#15212d}
 .tools{position:absolute;top:14px;left:14px;right:14px;justify-content:space-between;pointer-events:none;z-index:2}
 .tools>*{pointer-events:auto}
@@ -808,12 +798,10 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 </div><footer id="railFooter"><span>Oklahoma</span><button id="keyToggle" aria-expanded="false" aria-controls="keyPanel">API Keys</button><time id="clock"></time>
 <div id="keyPanel" role="region" aria-label="API Keys" hidden><div class="row"><strong>API Keys</strong><button class="push" id="keyClose" aria-label="Close API Keys">×</button></div></div></footer>
 </aside>
-<main><div id="pointFocus" hidden><label>Nearest <input id="pointLimit" type="number" min="1" max="1000" aria-label="Nearest assets (1 to 1000)"></label><strong id="pointCount" role="status"></strong><button id="restorePoint">Restore map</button></div><div id="wwBase" hidden></div><div id="map" aria-label="Oklahoma source map"></div>
+<main><div id="pointFocus" hidden><label>Nearest <input id="pointLimit" type="number" min="1" max="1000" aria-label="Nearest assets (1 to 1000)"></label><strong id="pointCount" role="status"></strong><button id="restorePoint">Restore map</button></div><div id="map" aria-label="Oklahoma source map"></div>
 <div class="tools"><button id="open" aria-controls="rail" title="Open left pane" hidden>→ Open</button><div class="row">
-<select id="mainMode" aria-label="Main map view"><option value="native">Native View</option><option value="wise">WeatherWise View</option><option value="hybrid">WeatherWise Hybrid · Beta</option></select>
-<button id="wwControl" hidden title="Switch between WeatherWise controls and OklaOSINT assets"></button>
 <button id="gridOpen" title="Grid View" aria-label="Grid View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Grid View</span></button><button id="near">Local</button><button id="state">Statewide</button><select id="style" aria-label="Map style"><option value="dark">Dark</option><option value="bright">Bright</option><option value="liberty">3D</option><option value="topo">Topographic</option></select><button id="full" aria-label="Full screen" title="Full screen">⛶</button></div></div>
-<div id="error" hidden></div><div id="wwInfo" hidden><span></span> <a target="_blank" rel="noopener noreferrer">Open WeatherWise ↗</a></div><div id="mapDock"></div><div id="readout"></div>
+<div id="error" hidden></div><div id="mapDock"></div><div id="readout"></div>
 <div id="detail" hidden><div class="row"><div><div class="micro" id="source"></div><h2 id="title" style="text-transform:none;letter-spacing:0;color:inherit"></h2></div><button id="close" class="push" aria-label="Close details">×</button></div>
 <div id="view"></div><footer><a id="link" target="_blank" rel="noopener">Open source ↗</a><button id="pinAsset">+ Add to grid</button><button id="refresh">Refresh</button></footer></div></main><div id="wall" hidden role="dialog" aria-modal="true" aria-label="Grid View">
 <div id="workspace"><div id="bar">
@@ -1688,65 +1676,13 @@ el('full').hidden=!document.fullscreenEnabled;
 el('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
 const style=el('style');style.value=['dark','bright','liberty','topo'].includes(pref.style)?pref.style:'dark';
 const url=()=>style.value==='topo'?topoStyle():'https://tiles.openfreemap.org/styles/'+style.value;
-function setupMainViews(){
- const menu=el('mainMode'),toggle=el('wwControl'),host=el('wwBase'),info=el('wwInfo'),root=host.parentElement,tools=root.querySelector('.tools');
- let frame,interactive=false,base=[],savedAngle,timer;
- const hybrid=()=>menu.value==='hybrid',overlay=()=>hybrid()&&!interactive;
- function background(){
-  for(const [id,visibility] of base)if(map.getLayer(id))map.setLayoutProperty(id,'visibility',overlay()?'none':visibility)
- }
- if(map)map.recordBase=()=>{
-  base=map.getStyle().layers.map(l=>[l.id,l.layout?.visibility||'visible']);
-  if(overlay())background()
- };
- function sync(force=false){
-  if(!frame)return;
-  const c=map?.getCenter(),target=c?'https://web.weatherwise.app/#map='+map.getZoom().toFixed(3)+'/'+c.lat.toFixed(6)+'/'+c.wrap().lng.toFixed(6):wiseURL();
-  info.querySelector('a').href=target;
-  if(force||frame.src!==target){if(overlay())root.classList.add('wwMoving');frame.src=target}
-  clearTimeout(timer);
-  timer=setTimeout(()=>root.classList.remove('wwMoving'),500)
- }
- function resize(){
-  root.style.setProperty('--wwTop',Math.ceil(tools.getBoundingClientRect().height+10)+'px');map?.resize()
- }
- function change(){
-  const native=menu.value==='native',over=overlay();
-  root.classList.toggle('ww',!native);root.classList.toggle('wwDirect',!native&&!over);root.classList.remove('wwMoving');
-  style.hidden=!native;host.hidden=info.hidden=native;toggle.hidden=!hybrid();
-  toggle.textContent=over?'Use WeatherWise':'Show assets';
-  info.firstChild.textContent=over?'Beta · Alignment may drift. Pan here to resync.':hybrid()?'Show assets resets to the OklaOSINT position.':'Choose Hybrid for OklaOSINT assets.';
-  if(native){frame?.remove();frame=null}
-  else if(!frame){
-   frame=node('iframe');frame.title='WeatherWise main map';frame.allowFullscreen=true;frame.referrerPolicy='no-referrer';host.append(frame)
-  }
-  if(map){
-   if(!native&&!savedAngle)savedAngle={bearing:map.getBearing(),pitch:map.getPitch()};
-   if(!native&&(map.getPitch()||map.getBearing()))map.jumpTo({pitch:0,bearing:0});
-   else if(savedAngle){map.jumpTo(savedAngle);savedAngle=null}
-   background()
-  }
-  resize();sync(over);pref.mainMode=menu.value;save()
- }
- menu.onchange=()=>{interactive=false;change()};
- toggle.onclick=()=>{interactive=!interactive;change()};
- map?.on('movestart',()=>{if(overlay()){clearTimeout(timer);root.classList.add('wwMoving')}});
- map?.on('moveend',()=>{
-  if(!frame)return;
-  if(map.getPitch()||map.getBearing()){map.jumpTo({pitch:0,bearing:0});return}
-  sync()
- });
- for(const id of ['near','state'])el(id).addEventListener('click',()=>{if(frame&&!map?.isMoving())sync(true)});
- new ResizeObserver(()=>{if(frame)resize()}).observe(tools);
- if(['wise','hybrid'].includes(pref.mainMode)){menu.value=pref.mainMode;change()}
-}
 function init(){
  const z=zips[pref.zip]?pref.zip:'73102',p=zips[z];
  try{
   map=new maplibregl.Map({container:'map',style:url(),center:ll(p),zoom:10,pitch:style.value==='liberty'?48:0,attributionControl:false});
   map.addControl(new maplibregl.NavigationControl(),'top-right');map.addControl(new maplibregl.AttributionControl({compact:true}));
   map.on('moveend',draw);map.on('resize',draw);map.on('load',draw);
-  map.on('style.load',()=>{map.recordBase?.();el('error').hidden=true;radar.loaded();restoreExtras()});
+  map.on('style.load',()=>{el('error').hidden=true;radar.loaded();restoreExtras()});
   map.on('error',e=>{if(extraError(e)||radar.error(e))return;if(!e.tile&&!map.isStyleLoaded())mapError()});
   style.onchange=()=>{pref.style=style.value;save();extrasReady=false;radar.loading();map.setStyle(url(),{diff:false});map.easeTo({pitch:style.value==='liberty'?48:0})}
  }catch{mapError()}
@@ -5840,7 +5776,7 @@ if(standaloneFeed&&!standaloneFeed.x.code){
  wall.classList.add('singlePlayer');wall.hidden=false;gridItems=[a];
  if(tvStations[x.kind]){x.tvBadge=node('small');x.watch=node('button');x.tvState='Checking'}
  makeTile(a)
-}else{init();setupExtras();setPane("sources");setupMainViews()}
+}else{init();setupExtras();setPane("sources")}
 if(lastTV.checked)updateBroadcasts(lastTV);checkBroadcasts();
 setInterval(checkBroadcasts,60000);
 document.addEventListener('visibilitychange',checkBroadcasts);
