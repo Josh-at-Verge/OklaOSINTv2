@@ -124,6 +124,8 @@ Open **Broadcasts Live → Storm Chasers**. Select a channel to watch in Map Vie
 
 ## Build a Grid View
 
+**Add a YouTube video.** In **Upload Local Assets**, paste a video, Shorts, live or youtu.be link, optionally name it, then choose **Add YouTube video**. Drag the new asset to a grid tile or TV Guide player. You can also drag a YouTube link onto a tile header. Check **Save on this device** before adding to keep the link across sessions. The video stays on YouTube. Playback requests muted autoplay. Use ↗ if the provider restricts embedding.
+
 - **Choose a layout.** Use Auto to fit the available space or select a preset. Grid View remembers up to 36 tiles in your browser.
 - **Find nearby sources.** Open **Load** to expand Broadcasts, Cameras or Weather. Choose live national and local media, live storm chasers with GPS, camera providers, multiple traffic camera directions, Mesonet stations or a Grid Map. Camera All and None apply only to Cameras. National Media reserves one available tile for a live channel and fills unused slots after nearby sources. **Nearest** replaces the grid with nearby selections.
 - **Arrange tiles.** Hover over a source to preview it. Drag it onto an occupied tile to replace that tile, or drag one tile header onto another to swap them. A traffic camera with multiple directions opens a temporary grid.
