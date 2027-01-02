@@ -4954,7 +4954,7 @@ function attachMedia(a){
 }
 function simulationControls(body){
  const preset={format:'OklaOSINT Simulation',version:1,name:'September 11, 2001',date:'2001-09-11',start:'08:48:00',assets:[
-  ['CNN','aATjeEmG6GU','08:48:00',17],['ABC','1EXx33LhlI8','08:51:00',6681],['CBS','VsVyODADkWk','08:50:00',20],['NBC','OtZKEjr-Sfg','08:51:00',5]
+  ['CNN','aATjeEmG6GU','08:48:00',39],['ABC','1EXx33LhlI8','08:51:00',6685],['CBS','VsVyODADkWk','08:50:00',20],['NBC','OtZKEjr-Sfg','08:51:00',5]
  ].map(([name,id,time,offset])=>({name,url:'https://www.youtube.com/watch?v='+id,time,offset}))};
  const stamp=n=>[Math.floor(n/3600),Math.floor(n/60)%60,Math.floor(n)%60].map(v=>String(v).padStart(2,'0')).join(':');
  function seconds(s){
@@ -4972,9 +4972,20 @@ function simulationControls(body){
    return {name:a.name,url:'https://www.youtube.com/watch?v='+id,time:a.time,offset:a.offset}
   })}
  }
+ // Keep existing dashboard tile IDs when correcting the two original broadcast cues.
+ function originalOffset(a,date){
+  if(date!==preset.date)return;
+  const i=preset.assets.findIndex(v=>v.url===a.url&&v.time===a.time&&v.name===a.name);
+  const old=[17,6681][i];
+  if(old!=null&&(a.offset===old||a.offset===preset.assets[i].offset)){
+   a.offset=preset.assets[i].offset;
+   return old
+  }
+ }
  let data=preset;
  const key=storage+'.simulation';
  try{data=clean(JSON.parse(localStorage.getItem(key)))}catch{}
+ for(const a of data.assets)originalOffset(a,data.date);
  if(data.date===preset.date&&data.assets.length===3&&data.assets.every((a,i)=>JSON.stringify(a)===JSON.stringify(preset.assets[i])))data=preset;
  const area=node('section');area.className='simSetup';
  area.innerHTML=`<strong>Simulations</strong><p class="hint"></p><section class="simSources"></section><div><button>Import</button><button>Export</button><button>Reset</button></div><input type="file" accept=".json,application/json" hidden><details><summary>Add broadcast</summary><form><input required maxlength="100" placeholder="Network name" aria-label="Network name"><input required placeholder="YouTube URL" aria-label="Simulation YouTube URL"><label>Time (ET)<input required type="time" step="1" value="08:48:00"></label><label>Video offset<input required placeholder="HH:MM:SS" value="00:00:00"></label><button>Add broadcast</button></form></details><small role="status"></small>`;
@@ -4997,8 +5008,9 @@ function simulationControls(body){
   list.replaceChildren();
   const keep=new Set();
   for(const [i,a] of data.assets.entries()){
+   const legacy=originalOffset(a,data.date);
    const id=youtubeVideoId(a.url),base=seconds(a.time)-a.offset;
-   const key=['simulation',data.date,id,base,i,a.name].join(':');
+   const key=['simulation',data.date,id,legacy==null?base:seconds(a.time)-legacy,i,a.name].join(':');
    keep.add(key);
    let item=assets.get(key);
    if(!item){

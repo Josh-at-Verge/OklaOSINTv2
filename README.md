@@ -128,8 +128,8 @@ In **Grid View**, open **Upload Local Assets → Simulations**. Drag any histori
 
 | Broadcast | Eastern time | Video offset |
 | --- | --- | --- |
-| [CNN](https://www.youtube.com/watch?v=aATjeEmG6GU) | 08:48:00 | 00:00:17 |
-| [ABC](https://www.youtube.com/watch?v=1EXx33LhlI8) | 08:51:00 | 01:51:21 |
+| [CNN](https://www.youtube.com/watch?v=aATjeEmG6GU) | 08:48:00 | 00:00:39 |
+| [ABC](https://www.youtube.com/watch?v=1EXx33LhlI8) | 08:51:00 | 01:51:25 |
 | [CBS](https://www.youtube.com/watch?v=VsVyODADkWk) | 08:50:00 | 00:00:20 |
 | [NBC](https://youtu.be/OtZKEjr-Sfg) | 08:51:00 | 00:00:05 |
 
