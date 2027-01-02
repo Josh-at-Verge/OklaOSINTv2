@@ -111,12 +111,30 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 #countyAlert>div{max-height:13vh;overflow:auto;font-size:12px}
 #countyAlert>div>div{border-left:3px solid #ffa951;padding:4px 6px;margin-top:5px;background:#ffa95112}
 #countyAlert>div button{float:right;padding:2px 6px;margin-left:5px;color:var(--mint)}
-#mapDock{position:absolute;left:15px;bottom:30px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:min(345px,calc(100% - 30px));pointer-events:none}
-#mapDock #readout{position:static;color:var(--dim)}
+
+#mapDock{position:absolute;left:14px;top:14px;width:min(345px,calc(100% - 28px));pointer-events:none}
+main:has(#open:not([hidden])) #mapDock{top:70px}
 #mapDock .fmBadge:not([hidden]){position:static;transform:none;width:100%;pointer-events:auto;font-family:inherit}
 .fmBadge button{font-family:inherit;border-color:var(--line)}
 .fmBadge button:hover{background:var(--sky)}
-@media(max-width:760px){#mapDock{bottom:36px}main:has(#detail:not([hidden])) #mapDock{bottom:calc(60% + 42px)}}
+#readout:not([hidden]){display:block;pointer-events:auto;padding:6px 9px;max-width:calc(100% - 28px);color:var(--ink);font:12px/1.5 ui-monospace,monospace}
+.coordLine,.coordFacts{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+#readout button,#readout select{font:inherit;border:0;padding:3px;color:var(--mint);background:var(--surface);border-radius:5px}
+#readout button:first-child{background:none;color:var(--ink);padding:0}
+#readout button:hover{text-decoration:underline}
+#readout small:not(:empty){display:block;color:var(--dim);font-size:11px}
+#coordInfo{border-bottom:1px solid var(--line);padding:3px 1px 6px;margin-bottom:5px;max-width:350px}
+#coordInfo>div:first-child{font-weight:bold;color:var(--mint)}
+#coordInfo .warn{color:#ffac62}
+#coordInfo .coordFacts{margin-top:4px;font-size:11px}
+main{container-type:inline-size}
+@container(max-width:780px){#mapDock{top:70px}#pointFocus:not([hidden])~#readout{bottom:104px}main:has(#detail:not([hidden])) #readout{display:none}}
+@media(max-width:760px){#mapDock{top:68px}#readout{left:10px;bottom:35px}main:has(#detail:not([hidden])) #readout{display:none}}
+@media(max-width:370px){main:has(#open:not([hidden])) #mapDock{top:110px}}
+@container(max-width:1060px){#pointFocus:not([hidden])~#readout{bottom:105px}}
+@container(max-width:830px){#mapDock:has(~ #detail:not([hidden])){width:min(345px,calc(100% - 480px))}}
+@media(max-width:760px){#mapDock:has(~ #detail:not([hidden])){width:min(345px,calc(100% - 28px))}}
+@media(min-width:761px){@container(max-width:700px){#mapDock:has(~ #detail:not([hidden])){display:none}}}
 #snForm{display:grid;gap:7px;border-bottom:1px solid var(--line);padding:10px 0;font-size:13px}#snForm p{margin:0;color:var(--dim)}#snForm input,#snForm button,#stormChase button{background:var(--bg);color:var(--mint);border:1px solid var(--line);padding:6px;border-radius:6px}#snForm input{color:inherit;width:100%}#snForm output{color:var(--mint)}.chaseTools{display:flex;align-items:center;justify-content:space-between;margin:8px 0;font-size:13px}#stormChase input[type=file]{max-width:100%;font-size:12px;margin:5px 0}#stormChase select{width:100%}#keyPanel{position:absolute;bottom:100%;left:0;right:0;max-height:min(75dvh,500px);overflow:auto;padding:12px 15px 4px;background:#111d28;border-top:1px solid #415567;box-shadow:0 -12px 26px #0006;color:#edf6ff;font:14px system-ui;white-space:normal}
 #keyPanel:not([hidden]){animation:keysUp .18s ease-out}
 @keyframes keysUp{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
@@ -784,7 +802,7 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 <main><div id="pointFocus" hidden><label>Nearest <input id="pointLimit" type="number" min="1" max="1000" aria-label="Nearest assets (1 to 1000)"></label><strong id="pointCount" role="status"></strong><button id="restorePoint">Restore map</button></div><div id="map" aria-label="Oklahoma source map"></div>
 <div class="tools"><button id="open" aria-controls="rail" title="Open left pane" hidden>→ Open</button><div class="row">
 <button id="gridOpen" title="Grid View" aria-label="Grid View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Grid View</span></button><button id="near">Local</button><button id="state">Statewide</button><select id="style" aria-label="Map style"><option value="dark">Dark</option><option value="bright">Bright</option><option value="liberty">3D</option><option value="topo">Topographic</option></select><button id="full" aria-label="Full screen" title="Full screen">⛶</button></div></div>
-<div id="error" hidden></div><div id="mapDock"><div id="readout"></div></div>
+<div id="error" hidden></div><div id="mapDock"></div><div id="readout"></div>
 <div id="detail" hidden><div class="row"><div><div class="micro" id="source"></div><h2 id="title" style="text-transform:none;letter-spacing:0;color:inherit"></h2></div><button id="close" class="push" aria-label="Close details">×</button></div>
 <div id="view"></div><footer><a id="link" target="_blank" rel="noopener">Open source ↗</a><button id="pinAsset">+ Add to grid</button><button id="refresh">Refresh</button></footer></div></main><div id="wall" hidden role="dialog" aria-modal="true" aria-label="Grid View">
 <div id="workspace"><div id="bar">
@@ -1004,7 +1022,7 @@ const layers={
  RADAR:['Weather Radar (NWS)','#9bde82','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 20 4"/>','https://radar.weather.gov/'],
  KFOR:['KFOR cameras','#66e4c2',camera,'https://kfor.com/kfor-weather-camera-network/'],
  ODOT:['Oklahoma Traffic','#ffb362','<path d="M7 3 3 21M17 3l4 18M12 3v4m0 4v3m0 4v3"/>','https://oktraffic.org/#/map'],
- MESO:['OK Mesonet','#77baff','<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0M12 11v7M17 6h3m-3 4h2"/>','https://www.mesonet.org/'],
+ MESO:['Mesonet Stations','#77baff','<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0M12 11v7M17 6h3m-3 4h2"/>','https://www.mesonet.org/'],
  KWTV:['News 9 / News On 6','#c6a6ff',camera,'https://www.news9.com/skycam-network']
 };
 for(const [id,[name,,,channel]] of Object.entries(tvStations))layers[id]=[name,'#ff8989',tvIcon,'https://www.youtube.com/@'+channel+'/streams'];
@@ -1584,7 +1602,7 @@ for(const id of ['none','all','allMap'])el(id).addEventListener('click',()=>clea
 
 function locate(p,zip,focus=false){
  if(!focus)clearPointFocus();
- origin=p;el('countyAlert')?.restart?.();if(fmMain)fmMain.render();if(extras.watchSites)chaseRefresh();el('zip').value=zip;el('place').textContent=p[2];el('msg').textContent='';
+ origin=p;el('readout').refresh?.();el('countyAlert')?.restart?.();if(fmMain)fmMain.render();if(extras.watchSites)chaseRefresh();el('zip').value=zip;el('place').textContent=p[2];el('msg').textContent='';
  for(const x of entries)x.distance=miles(origin,x.point);
  if(map){pin?.remove();const h=node('div');h.className='home';h.title=p[2];pin=new maplibregl.Marker({element:h}).setLngLat(ll(p)).addTo(map)}
  document.querySelectorAll('iframe.retroWX').forEach(placeRetro);
@@ -1628,7 +1646,7 @@ function draw(){
   };
   marker.setLngLat(ll(x.point))
  })
- const c=map.getCenter();el('readout').textContent=c.lat.toFixed(4)+'°, '+c.lng.toFixed(4)+'°   /   Z '+map.getZoom().toFixed(1)
+ el('readout').refresh?.()
 }
 function fit(rows){
  if(!map||!rows.length)return;
@@ -2112,7 +2130,7 @@ function applyCapabilities(){
 }
 function organizeSources(){
  const g=groups,cam=g.Cameras,wx=g.Weather,radio=g.Radio,env=g.Environment,geo=g['Geography & history'],tv=g['YouTube Live'],alerts=g['Alerts & outlooks'];
- for(const [d,title] of [[tv,'Live Broadcasts'],[alerts,'Alerts & Public Safety'],[geo,'Geography & Reference'],[radio,'Radio & Communications'],[g['Radio Stations'],'AM/FM Radio Stations']]){
+ for(const [d,title] of [[tv,'Live Broadcasts'],[alerts,'Public Safety'],[geo,'Geography & Reference'],[radio,'Radio & Communications'],[g['Radio Stations'],'AM/FM Radio Stations']]){
  d.dataset.subject=title;d.firstChild.firstChild.textContent=title
  }
  for(const k of ['MCWX','KWTV','KFOR','ODOT']){
@@ -2127,8 +2145,10 @@ function organizeSources(){
  }
  wx.append(extras.ir.input.closest('label'),extras.vis.input.closest('label'));
  const stations=el('cameras-MESO');
- if(stations)wx.append(stations.previousElementSibling,stations);
+ if(stations){stations.previousElementSibling.querySelector('.badge')?.remove();wx.append(stations.previousElementSibling,stations)}
  wx.append(extras.weather.input.closest('label'),extras.wxheat.input.closest('label'),wx.querySelector('select[aria-label="Mesonet measurement"]'));
+ const weatherAlerts=nest(wx,'Alerts',['tornado','severe','flood','other','spc','storm','sirensOK']);
+ const sirenNote=alerts.querySelector('.hint');if(sirenNote?.textContent.includes('siren'))weatherAlerts.append(sirenNote);
  nest(radio,'Radio & TV Towers',['radioTX','tvTX','asrOK']);
  nest(env,'Wildfires & Burn Bans',['fires','hot','ban']);
  nest(env,'Rivers & Reservoirs',['gauge','river','lake']);
@@ -2760,6 +2780,104 @@ function setupCountyAlert(){
  button.onclick=()=>{pref.countyAlert=!pref.countyAlert;save();row.restart()};
  row.restart()
 }
+function setupCoords(){
+ const panel=el('readout');if(!map){panel.hidden=true;return}
+ const line=node('div'),copy=node('button'),zoom=node('span'),mode=node('select'),more=node('button'),body=node('div'),travel=node('div'),place=node('div'),elev=node('span'),locator=node('span'),scale=node('span'),warn=node('a'),hint=node('small'),feedback=node('small');
+ line.className='coordLine';body.id='coordInfo';
+ mode.setAttribute('aria-label','Coordinate source');
+ for(const label of ['Map center','Cursor'])mode.add(new Option(label,label));
+ mode.value=pref.coordinateCursor?'Cursor':'Map center';
+ copy.title='Copy latitude and longitude';copy.setAttribute('aria-label',copy.title);
+ more.setAttribute('aria-controls',body.id);feedback.setAttribute('role','status');
+ warn.target='_blank';warn.rel='noopener noreferrer';
+ const facts=node('div');facts.className='coordFacts';facts.append(elev,locator,scale);
+ const source=node('a','Open-Meteo ↗');source.href='https://open-meteo.com/en/docs/elevation-api';source.target='_blank';source.rel='noopener noreferrer';
+ const links=node('div');links.className='coordFacts';links.append(warn,source);
+ body.append(place,travel,facts,links,hint);line.append(copy,zoom,mode,more);panel.append(body,feedback,line);
+ let cursor=null,key='',value='',timer,revision=0,notice,controller;
+ const cache=new Map();
+ function grid(y,x){
+  x+=180;y+=90;
+  const letter=n=>String.fromCharCode(65+Math.floor(n));
+  return letter(x/20)+letter(y/10)+Math.floor(x/2%10)+Math.floor(y%10)+letter(x*12%24).toLowerCase()+letter(y*24%24).toLowerCase()
+ }
+ function lookup(lat,lon,id){
+  const pt=lat+','+lon;
+  const request=controller=new AbortController();
+  const signal=request.signal,timeout=setTimeout(()=>request.abort(),14000);
+  async function get(url){
+   const res=await fetch(url,{signal,credentials:'omit'});
+   if(!res.ok)throw Error();
+   return res.json()
+  }
+  const nws='https://api.weather.gov/';
+  const show=(target,text)=>{if(id===revision)target.textContent=text};
+  const height=get('https://api.open-meteo.com/v1/elevation?latitude='+lat+'&longitude='+lon).then(d=>{
+   const m=d.elevation?.[0];if(!Number.isFinite(m))throw Error();
+   show(elev,Math.round(m*3.28084).toLocaleString('en-US')+' ft')
+  }).catch(()=>show(elev,'Elev. unavailable'));
+  const location=get(nws+'points/'+pt).then(async d=>{
+   const p=d.properties,r=p.relativeLocation?.properties;
+   const city=r?.city?'Near '+r.city+', '+r.state:'';
+   const code=p.county?.split('/').pop();
+   let county='';
+   if(/^[A-Z]{2}C\d{3}$/.test(code)){
+    if(!cache.has(code)){
+     const data=await get(nws+'zones/county/'+code);
+     if(data.properties?.name)cache.set(code,data.properties.name)
+    }
+    county=cache.get(code)||'';
+    if(county&&!/county|parish|borough|city/i.test(county))county+=' County'
+   }
+   show(place,[city,county].filter(Boolean).join(' · ')||'Location unavailable')
+  }).catch(()=>show(place,'City and county unavailable'));
+  const warnings=get(nws+'alerts/active?point='+pt).then(d=>{
+   if(!Array.isArray(d.features)||d.pagination?.next)throw Error();
+   const list=d.features.map(f=>f.properties).filter(a=>a.status==='Actual'&&a.messageType!=='Cancel'&&/warning/i.test(a.event)&&(!a.expires||Date.parse(a.expires)>Date.now())&&(!a.ends||Date.parse(a.ends)>Date.now()));
+   if(id!==revision)return;
+   warn.textContent=list.length?'⚠ '+list.length+' NWS warning'+(list.length===1?'':'s')+' ↗':'No NWS warnings ↗';
+   warn.title=list.map(a=>a.headline||a.event).join('\n');warn.classList.toggle('warn',!!list.length)
+  }).catch(()=>show(warn,'Warnings unavailable ↗'));
+  Promise.allSettled([height,location,warnings]).then(()=>clearTimeout(timeout))
+ }
+ function refresh(){
+  const c=cursor||map.getCenter(),y=c.lat,x=((c.lng+180)%360+360)%360-180;
+  const lat=y.toFixed(4),lon=x.toFixed(4);value=lat+', '+lon;
+  copy.textContent=lat+'°, '+lon+'°';zoom.textContent='Z '+map.getZoom().toFixed(1);
+  if(body.hidden||!origin)return;
+  const rad=Math.PI/180,a=origin[0]*rad,b=y*rad,dl=(x-origin[1])*rad;
+  const angle=(Math.atan2(Math.sin(dl)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(dl))/rad+360)%360;
+  const dist=miles(origin,[y,x]),dir='N NE E SE S SW W NW'.split(' ')[Math.round(angle/45)%8];
+  travel.textContent=dist<.01?'At reference point':dir+' '+Math.round(angle)%360+'° · '+dist.toFixed(1)+' mi from reference';
+  locator.textContent=grid(y,x);locator.title='Maidenhead grid locator';
+  const pos=map.project(c),mi=map.unproject([pos.x-50,pos.y]).distanceTo(map.unproject([pos.x+50,pos.y]))/1609.344;
+  scale.textContent=(mi<.1?Math.round(mi*5280)+' ft':Number(mi.toPrecision(2))+' mi')+' / 100 px';
+  if(key===value)return;
+  key=value;clearTimeout(timer);controller?.abort();const id=++revision;
+  place.textContent='Looking up location…';elev.textContent='Elev. …';warn.textContent='NWS warnings…';warn.title='';warn.classList.remove('warn');
+  warn.href='https://forecast.weather.gov/MapClick.php?lat='+lat+'&lon='+lon;
+  timer=setTimeout(()=>lookup(lat,lon,id),850)
+ }
+ function configure(){
+  cursor=null;key='';revision++;controller?.abort();clearTimeout(timer);
+  body.hidden=!pref.coordinateExpanded;more.textContent=body.hidden?'⌃':'⌄';
+  more.setAttribute('aria-expanded',String(!body.hidden));more.title=body.hidden?'Expand coordinates':'Collapse coordinates';more.setAttribute('aria-label',more.title);
+  hint.textContent=pref.coordinateCursor?'Hold Shift to freeze the cursor point for copying.':'';
+  refresh()
+ }
+ mode.onchange=()=>{pref.coordinateCursor=mode.value==='Cursor';save();configure()};
+ more.onclick=()=>{pref.coordinateExpanded=!pref.coordinateExpanded;save();configure()};
+ copy.onclick=async()=>{
+  const point=value;clearTimeout(notice);
+  try{await navigator.clipboard.writeText(point);feedback.textContent='Copied '+point}
+  catch{window.prompt('Copy coordinates',point)}
+  notice=setTimeout(()=>feedback.textContent='',2200)
+ };
+ map.on('mousemove',e=>{if(pref.coordinateCursor&&!e.originalEvent.shiftKey){cursor=e.lngLat;refresh()}});
+ map.on('movestart',()=>{cursor=null});
+ map.on('move',refresh);panel.refresh=refresh;configure();
+ setInterval(()=>{if(!document.hidden&&!body.hidden&&panel.offsetWidth&&!map.isMoving()){key='';refresh()}},60000)
+}
 function setupChase(){
  const d=group('Storm Chasing'),sn=node('div'),tools=node('div');
  d.id='stormChase';setupCasts(d);d.append(sn,tools);sn.className=tools.className='chaseTools';
@@ -3066,7 +3184,7 @@ function setupExtras(){
  map.on('mousemove',e=>{if(extrasReady)map.getCanvas().style.cursor=hit(e).length?'pointer':''});
  map.on('moveend',()=>{if(readingsOn())refresh(extras.weather)})
  }
- fileGroups();setupCountyAlert();setupModels();setupChase();organizeSources();
+ fileGroups();setupCountyAlert();setupCoords();setupModels();setupChase();organizeSources();
  function poll(){if(!document.hidden)for(let o of Object.values(extras))if(o.id!=='aircraft'&&activeSource(o)&&o.next<=Date.now())refresh(o)}
  counts();poll();setInterval(poll,30000);document.addEventListener('visibilitychange',poll)
 }
@@ -4176,7 +4294,7 @@ function setupNearest(){
   }
  }
  const includeMap=option(el('nearStations'),'Grid Map · uses one tile','var(--mint)');
- const meso=option(el('nearStations'),'OK Mesonet stations','var(--mint)');
+ const meso=option(el('nearStations'),'Mesonet Stations','var(--mint)');
  const selected=()=>nearProviders.filter(id=>cameras[id].checked);
  function update(){
   dirs.disabled=!cameras.ODOT.checked;
@@ -4677,7 +4795,7 @@ function layerMenu(box,button,config,name,update){
   alpha.oninput=()=>{config.alpha=alpha.value;save();update('alpha')};
   metric.onchange=()=>{config.metric=metric.value;save();update('weather')};
   reset.onclick=()=>{fm?.reset();delete config.psCounty;delete config.psMode;delete config.psMHz;publicLayers.querySelector('.radioMHz input').value='';publicLayers.querySelector('.radioMHz small').textContent='Blank shows all frequencies.';const v=gridRadars.get(box)?.view;psClear(v);publicLayers.querySelectorAll('select').forEach(s=>s.selectedIndex=0);delete config.metric;delete config.alpha;for(const k of Object.keys(gridChoices))delete gridChoices[k];save();update()};
-  one('aircraft','ADSB-lol Aircraft');one('MESO','OK Mesonet stations');one('localMedia','Local assets');
+  one('aircraft','ADSB-lol Aircraft');one('MESO','Mesonet Stations');one('localMedia','Local assets');
   for(const id of ['weather','wxheat','lightning','storm','ir','vis','fires','hot','gauge','river','alternate'])if(extras[id])one(id);
   const alerts=Object.values(extras).filter(o=>o.alertLayer&&!used.has(o.id)&&o.id!=='sirensOK').map(o=>o.id);
   const cameras=cameraKinds.filter(k=>!tvStations[k]);
@@ -5119,7 +5237,7 @@ function cameraProviders(cam){
   const kind=input.value,audioGroup=extras[kind]?.audioAssets,assets=audioGroup||choices.filter(a=>a.x.kind===kind);if(!assets.length)continue;
   const line=node('div'),toggle=node('button'),list=node('div');
   line.className='providerLine';toggle.className='providerToggle';list.className='providerList';list.id='cameras-'+kind;
-  toggle.setAttribute('aria-label',audioGroup?extras[kind].name+' list':layers[kind][0]+(kind==='MESO'?' station list':' camera list'));toggle.setAttribute('aria-controls',list.id);
+  toggle.setAttribute('aria-label',audioGroup?extras[kind].name+' list':layers[kind][0]+(kind==='MESO'?' list':' camera list'));toggle.setAttribute('aria-controls',list.id);
   label.before(line,list);line.append(toggle,label);
   function expand(open){
    if(open&&activeProvider&&activeProvider!==expand)activeProvider(false);
