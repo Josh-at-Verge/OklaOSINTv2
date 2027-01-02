@@ -16,6 +16,8 @@ For example, is rain affecting a stretch of I-40? Start with National Weather Se
 
 ## Explore the map
 
+Select a live camera to see nearby conditions below the video. The panel checks NWS warnings at the mapped location every minute and shows readings from the nearest Oklahoma Mesonet station within 60 miles. Check the station distance and observation time. Camera locations can be approximate. Follow the **NWS warnings** link for official updates.
+
 1. Set a **Reference Point** with a ZIP code or choose **Use location**. Switch between **Local** and **Statewide** to change the map extent.
 2. Open **Data Sources** or **Search Assets**. Filter by **Map** for the main map, **Grid** for standalone tiles or **Layers** for overlays inside a Grid Map. **All** shows every capability.
 3. Select a marker to inspect the source. Choose **Add to grid** to keep it in view while you explore. **Core** enables cameras and NWS radar. **None** clears the selected sources.
@@ -43,7 +45,7 @@ In **Data Sources → Weather Models**, choose a model and a layer. In each Grid
 - **HRRR future radar** uses [Iowa Environmental Mesonet forecast tiles](https://mesonet.agron.iastate.edu/GIS/model.phtml). Choose simulated reflectivity or precipitation type. The 73 frames cover initialization through forecast hour 18 at 15-minute intervals. The initial selection advances to the next quarter hour when the last complete run is available. Earlier frames are predictions from that run, including when their valid time has passed.
 - **Hourly fields** use [Open-Meteo](https://open-meteo.com/) forecasts from HRRR, RRFS, ECMWF IFS, GFS and NBM. Choose temperature, dew point, humidity, wind, gusts, hourly precipitation, CAPE, cloud cover, hourly snowfall or visibility. Switch readings and shading separately. Each map samples its visible area after panning or zooming. Shading interpolates up to 45 points, so zoom in for more local detail. HRRR, RRFS and NBM use a continental U.S. sampling window (25–49°N, 125–66°W, excluding some offshore corners). Choose GFS or ECMWF for wider coverage. It cannot resolve all local details of the native models. The reference point reading comes from a separate point forecast.
 - **Playback** works on the map or in the menu. Drag the timeline, adjust opacity, change speed or turn looping off. The displayed time is Central time. Model initialization times marked Z are UTC. Hourly data may end before +48 h. Missing data is never treated as zero.
-- **Comparison** — drag **Model Comparison** into Grid View to compare the five forecasts at the reference point. Spread is the difference between the highest and lowest available values, not a probability. Enable **Link forecast times** or **Link map views** on two or more Grid Maps to coordinate them. Hourly layers round to the nearest hour within range.
+- **Linked maps** — Enable **Link forecast times** or **Link map views** on two or more Grid Maps to coordinate them. Hourly layers round to the nearest hour within range.
 - **Data use** — active forecast layers request shared, cached data in the browser. Open-Meteo receives the coordinates used for forecasts. Its [free tier](https://open-meteo.com/en/pricing) has usage limits and is for noncommercial use. [Open-Meteo attribution and terms](https://open-meteo.com/en/terms) · [NOAA HRRR](https://rapidrefresh.noaa.gov/hrrr/) · [ECMWF](https://www.ecmwf.int/en/forecasts/datasets/open-data).
 
 **Forecast imagery is simulated.** Check [official NWS warnings](https://www.weather.gov/oun/) and observed radar for current hazards.

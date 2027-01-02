@@ -77,12 +77,12 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 #keyToggle{padding:5px 7px;background:transparent;border:0;color:var(--mint);font-size:12px;font-weight:600}
 #keyToggle:hover,#keyToggle[aria-expanded=true]{background:#203d41}
 .assetPreview:has(.castTwitch){width:min(408px,95vw)}.assetPreview .previewMedia.castTwitch,.castDetail.castTwitch{height:302px;aspect-ratio:auto}#liveCasts .providerList{display:flex;flex-direction:column}#liveCasts .gridMatch>a{padding:7px;color:var(--mint)}#liveCasts .gridMatch small{display:block;font-size:11px}#liveCasts .gridMatch button{background:none;border:none;text-align:left;color:inherit}.castDetail{aspect-ratio:16/9;width:100%;background:#060c10}.castFrame{display:block;width:100%;height:100%;min-width:0;min-height:0;border:0}/* Weather Models */
-.fmSettings,.fmComparison{display:grid;gap:7px;padding:7px 0;font:12px/1.35 system-ui;min-width:0;grid-template-columns:minmax(0,1fr);text-align:left}
-.fmSettings .fmRow,.fmBadge .fmRow,.fmComparison .fmRow{display:flex;gap:7px;align-items:center;justify-content:space-between;min-width:0}
+.fmSettings{display:grid;gap:7px;padding:7px 0;font:12px/1.35 system-ui;min-width:0;grid-template-columns:minmax(0,1fr);text-align:left}
+.fmSettings .fmRow,.fmBadge .fmRow{display:flex;gap:7px;align-items:center;justify-content:space-between;min-width:0}
 .fmSettings .fmRow>.fmRow{flex:1}
-#rail .fmSettings select,.fmSettings select,.fmComparison select{min-width:0;padding:6px 4px;flex:auto;font-size:12px;width:auto;max-width:100%}
+#rail .fmSettings select,.fmSettings select{min-width:0;padding:6px 4px;flex:auto;font-size:12px;width:auto;max-width:100%}
 .fmSettings input[type=range],.fmBadge input[type=range]{min-width:0;flex:1;width:50px;accent-color:#61ddc4}
-.fmSettings small,.fmComparison small{font-size:11px;color:var(--dim);white-space:normal}
+.fmSettings small{font-size:11px;color:var(--dim);white-space:normal}
 .fmSettings strong,.fmBadge strong{color:#ffd788;font-size:11px;letter-spacing:.025em}
 .fmSettings button,.fmBadge button{color:#8bf5e1;background:#203946;border-radius:5px;padding:4px 8px}
 .fmBadge:not([hidden]){position:absolute;z-index:4;bottom:36px;left:50%;transform:translateX(-50%);background:#0b1828ef;border:1px solid #516474;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:min(345px,94%);padding:7px 10px;color:#e3edff;border-radius:10px;text-align:center;font:12px/1.2 system-ui;box-shadow:0 4px 14px #0004}
@@ -90,13 +90,18 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 .fmScale:before{content:'';display:block;height:3px;margin-bottom:3px;background:linear-gradient(90deg,#5894ff,#46e4de,#9ee366,#ffca52,#fa557d)}
 .fmLabel{background:#0a1526ec;color:white;border:1px solid;padding:3px 6px;border-radius:6px;font:bold 12px system-ui;pointer-events:none}
 .fmOn~.radarStamp{display:none}
-.fmComparison{padding:10px;width:100%;height:100%;overflow:auto;align-content:start;gap:8px;background:var(--bg);color:var(--text)}
-.fmComparison .fmRow strong{width:56px}.fmComparison b{min-width:64px;text-align:right}
-.fmComparison i{flex:1;background:linear-gradient(90deg,#54dbc3 var(--portion),#56708044 var(--portion));height:6px;border-radius:6px}
-.fmComparison>div:not(.fmRow)>.fmRow{padding:5px 0;border-bottom:1px solid var(--line)}
-@container (max-height:310px){.radarHost .fmBadge:not([hidden]){bottom:20px;gap:1px;padding:3px 5px}.radarHost .fmBadge small{display:none}.fmComparison{gap:3px}}
+@container (max-height:310px){.radarHost .fmBadge:not([hidden]){bottom:20px;gap:1px;padding:3px 5px}.radarHost .fmBadge small{display:none}}
 .fmSettings .fmRow input[type=checkbox]{flex:none}.fmBadge small[hidden]{display:none}.fmBadge .fmRow button{flex:none}.fmBadge .fmRow input{margin:0}
 
+#detail:has(.videoWeather):not(.feedWide,:fullscreen){width:min(max(33.333vw,438px),calc(100% - 28px))}
+#detail:is(.feedWide,:fullscreen) .videoWeather{display:none}
+.videoWeather{display:grid;gap:12px;font-size:14px;margin-top:12px}
+.videoWeather>div{border-top:1px solid var(--line);padding-top:10px}
+.videoWeather small{color:var(--dim);margin-left:8px}
+.videoWeather dl{grid-template-columns:repeat(auto-fit,minmax(min(128px,100%),1fr));margin:8px 0}
+.videoWeather details{background:#d74a301f;border-left:3px solid #ff7555;margin-top:6px;padding:8px}
+.videoWeather summary{cursor:pointer;font-weight:700}
+.videoWeather details p{white-space:pre-wrap;overflow-wrap:anywhere}
 #snForm{display:grid;gap:7px;border-bottom:1px solid var(--line);padding:10px 0;font-size:13px}#snForm p{margin:0;color:var(--dim)}#snForm input,#snForm button,#stormChase button{background:var(--bg);color:var(--mint);border:1px solid var(--line);padding:6px;border-radius:6px}#snForm input{color:inherit;width:100%}#snForm output{color:var(--mint)}.chaseTools{display:flex;align-items:center;justify-content:space-between;margin:8px 0;font-size:13px}#stormChase input[type=file]{max-width:100%;font-size:12px;margin:5px 0}#stormChase select{width:100%}#keyPanel{position:absolute;bottom:100%;left:0;right:0;max-height:min(75dvh,500px);overflow:auto;padding:12px 15px 4px;background:#111d28;border-top:1px solid #415567;box-shadow:0 -12px 26px #0006;color:#edf6ff;font:14px system-ui;white-space:normal}
 #keyPanel:not([hidden]){animation:keysUp .18s ease-out}
 @keyframes keysUp{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
@@ -1129,7 +1134,7 @@ function show(x,center=true){
  }else{
   const stage=node('div'),frame=node('iframe'),select=node('select');stage.id='stage';select.id='bearing';select.setAttribute('aria-label','Camera direction');
   frame.allow='autoplay; fullscreen; picture-in-picture';frame.allowFullscreen=true;frame.scrolling='no';frame.title=x.name;
-  stage.append(frame);box.append(stage,select);attachView(frame,select,x.id)
+  stage.append(frame);box.append(stage,select);attachView(frame,select,x.id);videoWeather(x)
   if(tvStations[x.kind]){
    const a=node('a','More broadcasts on YouTube ↗');a.href=layers[x.kind][3];a.target='_blank';a.rel='noopener';box.append(a)
   }
@@ -1138,7 +1143,7 @@ function show(x,center=true){
   const a=choices.find(a=>a.x===x);
   if(a){box.prepend(feedTools(a,el('detail')));syncFeedTools()}
  }
- if(center&&map)map.easeTo({center:ll(x.point),zoom:Math.max(map.getZoom(),12),offset:mobile.matches?[0,-innerHeight*.21]:[-Math.min(220,el('map').clientWidth*.21),0]});
+ if(center&&map)map.easeTo({center:ll(x.point),zoom:Math.max(map.getZoom(),12),offset:mobile.matches?[0,-innerHeight*.21]:[-Math.min(el('detail').offsetWidth/2,el('map').clientWidth*.32),0]});
  draw()
 }
 el('refresh').onclick=()=>active&&show(active,false);
@@ -1381,7 +1386,6 @@ function directoryList(){
  const score=(t===q?0:t.startsWith(q)?1:has(t)?2:3)+weight;
  matches.push({title,subtitle,action,color,score,dist,asset,views})
  }
- push('Model Comparison','Five models at reference point','forecast weather hrrr rrfs gfs ecmwf nbm',()=>{finishSearch();openWall();if(!gridItems.includes(fmCompare))toggleTile(fmCompare)},fmCompare.x.color,0,0,fmCompare,'g');
  for(const a of chaseChannels){const x=a.x;push(x.name,x.provider+' · '+x.state,normalize('live storm chasers '+x.provider+' '+x.state),()=>showCast(a),x.color,0,0,a,x.point?'mgl':'g')}
  for(const x of entries){
  const [label,color]=layers[x.kind];
@@ -1430,7 +1434,7 @@ function directoryList(){
  push(windyAsset.x.name,'Surface wind · '+origin[2],'windy ecmwf wind surface weather radar',openWindy,'#ff9670',0,0,null,'g');
  matches.sort((a,b)=>a.score-b.score||a.dist-b.dist||a.title.localeCompare(b.title));
  const frag=document.createDocumentFragment();let restore;
- const results=el('wall').hidden?matches:matches.flatMap(r=>(r.asset?.x?.comparison||r.asset?.x?.chaser||r.asset?.x?.publicRadio||r.asset?.x?.retro||r.asset?.x?.radar||r.asset?.x?.radio||r.asset?.x?.air||r.asset?.x?.media)?{...r,choice:r.asset}:r.title===aircraftAsset.x.name?{...r,choice:aircraftAsset}:r.title===exchangeAsset.x.name?{...r,choice:exchangeAsset}:r.title===windyAsset.x.name?{...r,choice:windyAsset}:r.title===layers.RADAR[0]&&!r.asset?{...r,choice:radarAsset,subtitle:'NWS · '+el('place').textContent,action:()=>{exitWall();finishSearch();activate('RADAR')}}:r.asset?choices.filter(a=>a.x===r.asset).map(a=>({...r,choice:a})):r);
+ const results=el('wall').hidden?matches:matches.flatMap(r=>(r.asset?.x?.chaser||r.asset?.x?.publicRadio||r.asset?.x?.retro||r.asset?.x?.radar||r.asset?.x?.radio||r.asset?.x?.air||r.asset?.x?.media)?{...r,choice:r.asset}:r.title===aircraftAsset.x.name?{...r,choice:aircraftAsset}:r.title===exchangeAsset.x.name?{...r,choice:exchangeAsset}:r.title===windyAsset.x.name?{...r,choice:windyAsset}:r.title===layers.RADAR[0]&&!r.asset?{...r,choice:radarAsset,subtitle:'NWS · '+el('place').textContent,action:()=>{exitWall();finishSearch();activate('RADAR')}}:r.asset?choices.filter(a=>a.x===r.asset).map(a=>({...r,choice:a})):r);
  for(const r of results.slice(0,pageSize)){
  const b=node('button'),dot=node('span'),desc=node('span',r.title);
  dot.className='layerdot';dot.style.setProperty('--c',r.color);desc.append(capabilityIcons(r.views),node('small',r.subtitle));b.append(dot,desc);b.onclick=r.action;
@@ -1565,7 +1569,7 @@ for(const id of ['none','all','allMap'])el(id).addEventListener('click',()=>clea
 
 function locate(p,zip,focus=false){
  if(!focus)clearPointFocus();
- origin=p;if(fmMain){fmMain.render();document.querySelectorAll('.fmComparison').forEach(h=>h.draw())}if(extras.watchSites)chaseRefresh();el('zip').value=zip;el('place').textContent=p[2];el('msg').textContent='';
+ origin=p;if(fmMain)fmMain.render();if(extras.watchSites)chaseRefresh();el('zip').value=zip;el('place').textContent=p[2];el('msg').textContent='';
  for(const x of entries)x.distance=miles(origin,x.point);
  if(map){pin?.remove();const h=node('div');h.className='home';h.title=p[2];pin=new maplibregl.Marker({element:h}).setLngLat(ll(p)).addTo(map)}
  document.querySelectorAll('iframe.retroWX').forEach(placeRetro);
@@ -2303,7 +2307,6 @@ const fmBase=()=>Math.floor(Date.now()/fmHour)*fmHour;
 const fmTime=t=>new Date(t).toISOString().replace(/[-:T]/g,'').slice(0,12);
 const fmRunName=t=>new Date(t).toISOString().slice(5,13).replace('T',' ')+'Z';
 const fmSimulated=c=>Object.hasOwn(fmSim,c.field);
-const fmCompare={key:'weather:comparison',x:{kind:'RADAR',name:'Model Comparison',provider:'Open-Meteo',comparison:true,color:'#85dbff'}};
 function fmConfig(raw={}){
  const c=raw||{},model=Object.hasOwn(fmModels,c.model)?c.model:'HRRR';
  const field=Object.hasOwn(fmFields,c.field)||model==='HRRR'&&fmSimulated(c)?c.field:model==='HRRR'?'REFD':'temperature_2m';
@@ -2386,30 +2389,6 @@ function fmBtn(txt,label,action){
  const b=node('button',txt);b.type='button';b.title=label;b.setAttribute('aria-label',label);b.onclick=action;return b
 }
 function fmBar(...items){const r=node('div');r.className='fmRow';r.append(...items);return r}
-function fmComparison(box){
- const host=node('div'),measure=fmSelect('Comparison measure',fmFields,pref.fmMeasure||'temperature_2m'),lead=fmSelect('Comparison forecast hour',Object.fromEntries(Array.from({length:49},(_,i)=>[i,'+'+i+' h'])),pref.fmLead||0);
- host.className='fmComparison';
- const rows=node('div'),caption=node('small'),note=node('small'),credit=node('a','Open-Meteo ↗');
- credit.href='https://open-meteo.com/';credit.target='_blank';credit.rel='noopener';
- host.append(fmBar(measure,lead),caption,rows,note,credit);box.replaceChildren(host);
- let seq=0;
- async function draw(){
-  const id=++seq,k=measure.value,t=fmBase()+Number(lead.value)*fmHour,unit=fmFields[k][1],site=origin.slice();
-  caption.textContent=site[2]+' · '+fmClock(t);rows.replaceChildren();note.textContent='Loading forecasts…';
-  try{
-   const [row]=await fmData(null,site);if(id!==seq||!host.isConnected)return;
-   const i=row.hourly.time.indexOf(t/1000),values=Object.entries(fmModels).map(([name,m])=>[name,fmValue(row,k+'_'+m,i)]);
-   const valid=values.map(v=>v[1]).filter(Number.isFinite),lo=Math.min(...valid),hi=Math.max(...valid);
-   for(const [name,v] of values){
-    const bar=node('i'),line=fmBar(node('strong',name),bar,node('b',fmFormat(v,k)+(v==null?'':' '+unit)));
-    bar.style.setProperty('--portion',v==null?'0%':(hi===lo?100:10+90*(v-lo)/(hi-lo))+'%');rows.append(line)
-   }
-   note.textContent=valid.length>1?'Model spread '+fmFormat(hi-lo,k)+' '+unit+' · '+valid.length+'/5 available':'Insufficient forecasts to compare';
-  }catch(e){if(id===seq)note.textContent=e.message}
- }
- host.draw=draw;measure.onchange=lead.onchange=()=>{pref.fmMeasure=measure.value;pref.fmLead=+lead.value;save();draw()};draw()
-}
-
 const fmRamp=['#5894ff','#46e4de','#9ee366','#ffca52','#fa557d'];
 function fmPaint(view,c,rows,t,markers,grid){
  const {cols,points,coordinates}=grid;
@@ -2637,17 +2616,62 @@ function setupModels(){
  const d=group('Weather Models');
  if(map){fmMain=fmMount(map,pref,true);fmMain.controls(d);radar.change()}
  else note(d,'Map unavailable');
- const dot=node('span');dot.className='layerdot';dot.style.setProperty('--c',fmCompare.x.color);
- const row=cameraRow({choice:fmCompare,title:'Model Comparison',subtitle:'All five models · Reference point',views:'g',action:()=>{openWall();if(!gridItems.includes(fmCompare))toggleTile(fmCompare)}},dot);
- row.dataset.views='g';d.append(row)
 }
 function fmRefresh(){
  if(document.hidden)return;
  for(const f of fmViews)if(f.c.on)f.render();
- document.querySelectorAll('.fmComparison').forEach(h=>h.draw())
 }
 setInterval(fmRefresh,300000);
 
+function videoWeather(x){
+ const panel=node('section'),alerts=node('div','Checking NWS warnings…'),obs=node('div','Loading nearby observations…');
+ panel.className='videoWeather';panel.append(alerts,obs);el('view').append(panel);
+ let last='',checked=0,observed=0,seq=0;
+ panel.refresh=()=>{
+  if(document.hidden||!panel.isConnected)return;
+  const [lat,lon]=x.point||[];
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)){
+   seq++;last='';alerts.textContent='Weather unavailable · No video location';obs.replaceChildren();return
+  }
+  const point=lat.toFixed(4)+','+lon.toFixed(4),now=Date.now();
+  if(last!==point){
+   last=point;seq++;checked=observed=0;
+   alerts.textContent='Checking NWS warnings…';obs.textContent='Loading nearby observations…'
+  }
+  const current=seq,live=()=>current===seq&&panel.isConnected;
+  if(now-checked>=60000){
+   checked=now;
+   const link=node('a','NWS warnings ↗');link.href='https://forecast.weather.gov/MapClick.php?lat='+lat+'&lon='+lon;link.target='_blank';link.rel='noopener noreferrer';
+   wxJson('https://api.weather.gov/alerts/active?point='+point).then(data=>{
+    if(!live())return;
+    if(!Array.isArray(data.features)||data.pagination?.next)throw Error();
+    const warnings=data.features.map(f=>f.properties).filter(a=>a.status==='Actual'&&/warning/i.test(a.event)&&a.messageType!=='Cancel'&&(!a.expires||Date.parse(a.expires)>Date.now()));
+    alerts.replaceChildren(link,node('small',(warnings.length?'':'None active · ')+date(now)));
+    for(const a of warnings){
+     const item=node('details'),summary=node('summary',a.event+(a.ends||a.expires?' · Until '+date(a.ends||a.expires):''));
+     item.append(summary,node('p',[a.headline,a.description,a.instruction].filter(Boolean).join('\n\n')));alerts.append(item)
+    }
+   }).catch(()=>{if(live())alerts.replaceChildren(link,node('small','Status unavailable'))})
+  }
+  if(now-observed>=300000){
+   observed=now;
+   const station=entries.filter(s=>s.code).map(s=>({s,mi:miles([lat,lon],s.point)})).sort((a,b)=>a.mi-b.mi)[0];
+   if(!station||station.mi>60){obs.textContent='No Mesonet station within 60 mi';return}
+   const {s,mi}=station;
+   const title=node('strong','Mesonet · '+s.name+' · '+mi.toFixed(1)+' mi away');
+   readMeso(s.code).then(o=>{
+    if(!live())return;
+    const dl=node('dl');
+    for(const [key,value] of stationFields(o).slice(0,6)){
+     const cell=node('div');cell.append(node('dt',key),node('dd',value));dl.append(cell)
+    }
+    obs.replaceChildren(title,dl,node('small','Observed '+date(o.time)))
+   }).catch(()=>{if(live())obs.replaceChildren(title,node('p','Observations unavailable'))})
+  }
+ };
+ panel.refresh()
+}
+setInterval(()=>el('view').querySelector('.videoWeather')?.refresh(),15000);
 function setupChase(){
  const d=group('Storm Chasing'),sn=node('div'),tools=node('div');
  d.id='stormChase';setupCasts(d);d.append(sn,tools);sn.className=tools.className='chaseTools';
@@ -3707,7 +3731,7 @@ function castDetail(props){
  const box=node('div');box.className='castDetail';
  const open=node('button',myGrid().includes(a)?'Open Grid View':'+ Add to grid');
  open.onclick=()=>{openWall();if(!gridItems.includes(a))toggleTile(a)};
- el('view').replaceChildren(box,open);castPlayer(a,box)
+ el('view').replaceChildren(box,open);castPlayer(a,box);if(a.x.stream)videoWeather(a.x)
 }
 function castFeatures(){
  return chaseChannels.filter(a=>a.x.stream&&a.x.point).map(({x,key})=>{
@@ -3819,7 +3843,7 @@ async function pollCasts(){
  }finally{castBusy=false}
 }
 
-const byKey=new Map([fmCompare,...chaseChannels,...choices,...mapAssets,retroAsset,windyAsset,aircraftAsset,exchangeAsset].map(a=>[a.key,a]));
+const byKey=new Map([...chaseChannels,...choices,...mapAssets,retroAsset,windyAsset,aircraftAsset,exchangeAsset].map(a=>[a.key,a]));
 for(const k of [...(Array.isArray(pref.wallKeys)?pref.wallKeys:[]),new URLSearchParams(location.search).get('player')])if(/^aviation:~?[0-9a-f]{6}$/.test(k))flightKey(k.slice(9));
 let gridItems=[],site=null,previousFocus,ownsScreen=false;
 const nearProviders=[...new Set(choices.filter(({x})=>!x.code&&!x.image&&!tvStations[x.kind]).map(a=>a.x.kind))];
@@ -4878,7 +4902,7 @@ function makeTile(a){
  if(dir||x.image){const tag=node('span',dir||'Static');tag.className='dir';head.append(tag)}
  const refresh=()=>{
  
- if(x.comparison)return fmComparison(box);if(x.chaser)return castPlayer(a,box);if(x.media)return mediaTile(x,box);if(x.air)return flightTile(x,box);if(x.radio)return radioTile(x,box);if(x.publicRadio)return psTile(x,box);if(x.retro)return showRetro(box);if(x.windy)return showWindy(box);if(x.radar)return gridRadar(box,layersButton,x);if(x.image)return stillFrame(x,box);
+ if(x.chaser)return castPlayer(a,box);if(x.media)return mediaTile(x,box);if(x.air)return flightTile(x,box);if(x.radio)return radioTile(x,box);if(x.publicRadio)return psTile(x,box);if(x.retro)return showRetro(box);if(x.windy)return showWindy(box);if(x.radar)return gridRadar(box,layersButton,x);if(x.image)return stillFrame(x,box);
  if(x.code)return stationTile(a,box);
  if(tvStations[x.kind]&&!x.video)return tvWaiting(x,box);
  let stage=node('div'),frame=node('iframe'),sel=node('select');
@@ -4892,7 +4916,7 @@ function makeTile(a){
  });
  if(myGrid().includes(a)){pin.textContent='✓';pin.disabled=true;pin.title='In Grid View'}head.append(pin)
  }
- if(!x.comparison&&!x.publicRadio&&!x.media&&!x.air&&!x.radio&&!x.code&&!x.image&&!x.radar&&!x.windy)head.append(feedTools(a,card));
+ if(!x.publicRadio&&!x.media&&!x.air&&!x.radio&&!x.code&&!x.image&&!x.radar&&!x.windy)head.append(feedTools(a,card));
  if(x.chaser){const link=node('a','↗');link.className='castLink';link.title='Open '+x.provider;link.target='_blank';link.rel='noopener noreferrer';link.href=castURL(x);head.append(link)}
  if(x.video||tvStations[x.kind]){const src=node('a','↗');src.href=x.video?x.url:layers[x.kind][3];src.target='_blank';src.rel='noopener';src.title='Open '+x.name+(x.kind==='MCWX'?' on MCWX':' on YouTube');src.setAttribute('aria-label',src.title);head.append(src)} head.append(gridButton('Refresh '+x.name+' '+(dir||''),'↻',refresh));if(!standaloneFeed)head.append(gridButton('Remove '+x.name+' '+(dir||''),'×',()=>{slotOrder.splice(gridItems.indexOf(a),1);gridItems=gridItems.filter(i=>i!==a);saveGrid();renderGrid()}));
  box.className=x.code?'obs stationGrid':'screen';card.append(head,box);cells.append(card);card.refresh=refresh;card.asset=a;refresh();syncFeedTools()
@@ -4911,7 +4935,7 @@ function previewAsset(b,a){if(previewChoice===a)return;
   const title=node('strong',x.name+(dir?' · '+dir:''));
   panel.append(title,box);(wall.hidden?document.body:wall).append(panel);previewPanel=panel;
   box.className=x.code?'obs':'previewMedia';
-  if(x.comparison)fmComparison(box);else if(x.chaser)castPlayer(a,box,true);else if(x.media)mediaTile(x,box);else if(x.air){box.className='radioPlayer';box.append(node('strong',x.hex?x.name:origin[2]),node('small',x.air==='exchange'?'Interactive ADS-B Exchange map':airCaption()))}else if(x.radio)radioTile(x,box,true);else if(x.publicRadio)psTile(x,box);else if(x.retro)showRetro(box);else if(x.windy)showWindy(box);else if(x.radar)gridRadar(box,null,x);else if(x.image)stillFrame(x,box);else if(x.code)stationTile(a,box);
+  if(x.chaser)castPlayer(a,box,true);else if(x.media)mediaTile(x,box);else if(x.air){box.className='radioPlayer';box.append(node('strong',x.hex?x.name:origin[2]),node('small',x.air==='exchange'?'Interactive ADS-B Exchange map':airCaption()))}else if(x.radio)radioTile(x,box,true);else if(x.publicRadio)psTile(x,box);else if(x.retro)showRetro(box);else if(x.windy)showWindy(box);else if(x.radar)gridRadar(box,null,x);else if(x.image)stillFrame(x,box);else if(x.code)stationTile(a,box);
   else if(tvStations[x.kind]&&!x.video)tvWaiting(x,box);
   else{
    const frame=node('iframe');frame.title='Preview '+x.name;frame.tabIndex=-1;
@@ -5161,7 +5185,7 @@ function cleanDashboard(d){
   }
   return c
  });
- return {include:d.include===true,seconds:Number.isInteger(d.seconds)&&d.seconds>=5&&d.seconds<=86400?d.seconds:30,name:d.name.trim(),tiles,preset:d.preset,nearest,star,maps,fmMeasure:Object.hasOwn(fmFields,d.fmMeasure)?d.fmMeasure:'temperature_2m',fmLead:Number.isInteger(d.fmLead)&&d.fmLead>=0&&d.fmLead<=48?d.fmLead:0}
+ return {include:d.include===true,seconds:Number.isInteger(d.seconds)&&d.seconds>=5&&d.seconds<=86400?d.seconds:30,name:d.name.trim(),tiles,preset:d.preset,nearest,star,maps}
 }
 function captureDashboard(name){
  syncSlots();
@@ -5170,7 +5194,7 @@ function captureDashboard(name){
   ...c,metric:c.metric||weatherCode,alpha:c.alpha||pref.radarAlpha||70,
   layers:Object.fromEntries(dashLayers().map(k=>[k,layerEnabled(c,k)]))
  }:null);
- return cleanDashboard({name,tiles,fmMeasure:pref.fmMeasure,fmLead:pref.fmLead,preset:site?'auto':pref.gridPreset||'auto',nearest:nearSettings(),star:pref.weatherStar||wsDefaults,maps})
+ return cleanDashboard({name,tiles,preset:site?'auto':pref.gridPreset||'auto',nearest:nearSettings(),star:pref.weatherStar||wsDefaults,maps})
 }
 function restoreDashboard(d,cycling=false){
  const usable=d.tiles.filter(({key})=>{
@@ -5189,7 +5213,6 @@ function restoreDashboard(d,cycling=false){
   if(m.view)c.view={...m.view,origin:origin.slice(0,2).join(',')}
  });
  pref.nearestOptions=d.nearest;
- if(usable.some(t=>t.key===fmCompare.key)){pref.fmMeasure=d.fmMeasure;pref.fmLead=d.fmLead}
  if(usable.some(t=>t.key===retroAsset.key))pref.weatherStar=d.star;
  pref.gridPreset=d.preset;gridPreset.value=d.preset;
  pref.wallKeys=usable.map(t=>t.key);pref.gridSlots=usable.map(t=>t.slot);
