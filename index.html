@@ -1419,10 +1419,10 @@ function directoryList(){
  const score=(t===q?0:t.startsWith(q)?1:has(t)?2:3)+weight;
  matches.push({title,subtitle,action,color,score,dist,asset,views})
  }
- for(const a of chaseChannels){const x=a.x;push(x.name,x.provider+' · '+x.state,normalize('live storm chasers '+x.provider+' '+x.state),()=>showCast(a),x.color,0,0,a,x.point?'mgl':'g')}
+ for(const a of chaseChannels){const x=a.x;push(x.name,x.provider+' · '+x.state,normalize('live broadcasts storm chasers '+x.provider+' '+x.state),()=>showCast(a),x.color,0,0,a,x.point?'mgl':'g')}
  for(const x of entries){
  const [label,color]=layers[x.kind];
- push(x.name,(x.tvState?'YouTube · '+x.tvState:label)+' · '+x.distance.toFixed(1)+' mi',normalize(x.kind+' '+label+' '+aliases[x.kind]+' '+(x.tvState?'live broadcasts youtube '+x.tvState:x.kind==='MESO'?'weather stations':'cameras')),()=>{finishSearch();activate(x.kind);show(x)},color,x.kind==="BELLE"?-2:0,x.distance,x)
+ push(x.name,(x.tvState?'YouTube · '+x.tvState:label)+' · '+x.distance.toFixed(1)+' mi',normalize(x.kind+' '+label+' '+aliases[x.kind]+' '+(x.tvState?'streaming media youtube '+x.tvState:x.kind==='MESO'?'weather stations':'cameras')),()=>{finishSearch();activate(x.kind);show(x)},color,x.kind==="BELLE"?-2:0,x.distance,x)
  }
  for(const [id,[label,color]] of Object.entries(layers)){
  if(category(id)!==id)continue;
@@ -2144,7 +2144,7 @@ function applyCapabilities(){
 }
 function organizeSources(){
  const g=groups,cam=g.Cameras,wx=g.Weather,radio=g.Radio,env=g.Environment,geo=g['Geography & history'],tv=g['YouTube Live'],alerts=g['Alerts & outlooks'];
- for(const [d,title] of [[tv,'Live Broadcasts'],[alerts,'Alerts'],[geo,'Geography & Reference'],[radio,'Radio & Communications'],[g['Radio Stations'],'AM/FM Radio Stations']]){
+ for(const [d,title] of [[tv,'Streaming Media'],[alerts,'Alerts'],[geo,'Geography & Reference'],[radio,'Radio & Communications'],[g['Radio Stations'],'AM/FM Radio Stations']]){
  d.dataset.subject=title;d.firstChild.firstChild.textContent=title
  }
  for(const k of ['MCWX','KWTV','KFOR','ODOT']){
@@ -2170,7 +2170,7 @@ function organizeSources(){
  geo.firstChild.after(bounds,schools);
  nest(geo,'Historical Tornado Tracks',['tracks','public-paths']);
  geo.append(extras.sun.input.closest('label'),g.Other.querySelector('.hint'));g.Other.remove();delete g.Other;
- menus.append(cam,g['Closed Cameras'],wx,g['Weather Models'],g['Storm Chasing'],g.Aviation,radio,tv,g.Transportation,env,geo);
+ menus.append(cam,g['Closed Cameras'],wx,g['Weather Models'],g['Storm Chasing'],g.Aviation,radio,g['Live Broadcasts'],tv,g.Transportation,env,geo);
  for(const d of menus.querySelectorAll('details'))d.classList.add('subject');
  function tag(row,v,host){
  row.dataset.views=v;
@@ -2814,7 +2814,7 @@ function setupCoords(){
 }
 function setupChase(){
  const d=group('Storm Chasing'),sn=node('div');
- d.id='stormChase';setupCasts(d);d.append(sn);sn.className='chaseTools';
+ d.id='stormChase';setupCasts(group('Live Broadcasts'));d.append(sn);sn.className='chaseTools';
  const key=node('button','⚿ Sign in');
  key.id='snKey';key.title='Open API Keys for Spotter Network';
  sn.append(node('strong','Spotter Network'),key);
@@ -2864,7 +2864,7 @@ function setupChase(){
 function setupExtras(){
  
  const old=[...menus.children],cam=group('Cameras',true),tv=group('YouTube Live',true),closedCams=group('Closed Cameras',true),wx=group('Weather',true);
- const online=group('Online Streams',true),offline=group('Offline Streams',false);
+ const online=group('Live now',true),offline=group('Offline Streams',false);
  const stamp=node('p','Checking YouTube…');stamp.id='tvChecked';stamp.className='hint';
  tv.append(stamp,online,offline,group('Status unavailable',false));
  for(const d of [online,offline,groups['Status unavailable']])d.classList.add('streamGroup');
@@ -3852,7 +3852,7 @@ function castFeatures(){
  })
 }
 function setupCasts(d){
- const section=node('details'),title=node('summary','Live Storm Chasers'),total=node('small');
+ const section=node('details'),title=node('summary','Storm Chasers'),total=node('small');
  section.id='liveCasts';title.append(total);section.append(title);d.append(section);
  const gps=add(section,'liveChasers','Live chaser GPS','#73ead3','https://www.youtube.com/',castFeatures,1);
  gps.chase=true;gps.display=castDetail;
@@ -4717,7 +4717,7 @@ function layerMenu(box,button,config,name,update){
   radioMHzControl(publicLayers,config,()=>gridRadars.get(box)?.view);
   publicLayers.append(node('p','Independent per map · FCC areas are solid, estimated ranges dashed.'));
   for(const o of psLayers)if(!o.radioOverlay)option(publicLayers,[o.id],o.name);
-  section('Alert types',alerts);section('Camera providers',cameras);section('YouTube Live',cameraKinds.filter(k=>tvStations[k]));
+  section('Alert types',alerts);section('Camera providers',cameras);section('Streaming Media',cameraKinds.filter(k=>tvStations[k]));
   for(const [name,g] of Object.entries(groups)){
    const ids=Object.values(extras).filter(o=>!used.has(o.id)&&g.contains(o.input)).map(o=>o.id);
    section(g.dataset.subject||name,ids)
@@ -5509,7 +5509,7 @@ function tvWaiting(x,box){
 }
 function sortBroadcasts(){
  const rows=entries.filter(x=>x.tvRow);
- for(const [state,key] of [['Live','Online Streams'],['Offline','Offline Streams'],[null,'Status unavailable']]){
+ for(const [state,key] of [['Live','Live now'],['Offline','Offline Streams'],[null,'Status unavailable']]){
   const d=groups[key];if(!d)continue;
   const items=rows.filter(x=>state?x.tvGroup===state:!x.tvGroup);
   for(const x of items)if(x.tvRow.parentNode!==d){if(previewChoice?.x===x)clearPreview();d.append(x.tvRow)}
