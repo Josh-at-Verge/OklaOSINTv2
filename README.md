@@ -46,6 +46,17 @@ In a **Grid Map**, click a point, pick 1–35 nearby assets and choose **Load ne
 
 ODOT selection favors the available direction facing the reference point, including diagonal headings. The labels describe nominal camera directions. They do not guarantee a clear view of the point.
 
+## WeatherWise and NOAA radar products
+
+Choose **Weather → Weather Radar (WeatherWise)** or drag it into Grid View. The [WeatherWise web app](https://web.weatherwise.app/) opens at the Reference Point at zoom 8 and follows changes to that point. Use the tile controls to enlarge it or open a separate window. WeatherWise handles onboarding, accounts and subscriptions. Its [terms](https://www.weatherwise.app/eula) apply. OklaOSINT does not extract its data or share its layer settings.
+
+Open **Weather → NOAA radar products** on the Main Map or **Layers → NOAA radar products** on each Grid Map. Each map saves its own switches. Turn off the NWS mosaic to isolate a product. Expand a product legend to see color thresholds and units. Check the timestamp before interpreting a scan.
+
+- **Single radar** uses the nearest configured site to the Reference Point. [NOAA NEXRAD Level III](https://www.roc.noaa.gov/level-three-data-types.php) via [Unidata](https://registry.opendata.aws/unidata-nexrad-level3/) supplies super-resolution reflectivity (N0B), base and storm-relative velocity, correlation coefficient and differential reflectivity.
+- **[NOAA MRMS](https://www.nssl.noaa.gov/projects/mrms/)** supplies estimated hail size (MESH), absolute 0–2 km azimuthal shear, one-hour radar rainfall and 18 dBZ echo tops.
+
+The browser checks enabled products about every two minutes, decodes files in a worker with browser decompression and [seek-bzip](https://github.com/cscott/seek-bzip), and resamples them for Oklahoma and surrounding areas (31–39.5° N, 104–93° W). Range varies by radar. Each extra product uses bandwidth and graphics memory. A blank area can indicate missing coverage or values below the display threshold. Consult official NWS warnings for safety decisions.
+
 ## Weather Models
 
 In **Data Sources → Weather Models**, choose a model and a layer. In each Grid Map use **Layers → Weather Models**. Each map remembers its own forecast choices. **Show forecast** temporarily replaces the observed NWS radar on that map. Turn it off or press × on the forecast timeline to restore the radar preference.
