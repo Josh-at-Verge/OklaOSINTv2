@@ -36,6 +36,18 @@ In a **Grid Map**, click a point, pick 1–35 nearby assets and choose **Load ne
 
 ODOT selection favors the available direction facing the reference point, including diagonal headings. The labels describe nominal camera directions. They do not guarantee a clear view of the point.
 
+## Weather Models
+
+In **Data Sources → Weather Models**, choose a model and a layer. In each Grid Map use **Layers → Weather Models**. Each map remembers its own forecast choices. **Show forecast** temporarily replaces the observed NWS radar on that map. Turn it off or press × on the forecast timeline to restore the radar preference.
+
+- **HRRR future radar** uses [Iowa Environmental Mesonet forecast tiles](https://mesonet.agron.iastate.edu/GIS/model.phtml). Choose simulated reflectivity or precipitation type. The 73 frames cover initialization through forecast hour 18 at 15-minute intervals. The initial selection advances to the next quarter hour when the last complete run is available. Earlier frames are predictions from that run, including when their valid time has passed.
+- **Hourly fields** use [Open-Meteo](https://open-meteo.com/) forecasts from HRRR, RRFS, ECMWF IFS, GFS and NBM. Choose temperature, dew point, humidity, wind, gusts, hourly precipitation, CAPE, cloud cover, hourly snowfall or visibility. Switch readings and shading separately. Shading interpolates 45 samples across the Oklahoma region. It cannot resolve all local details of the native models. The reference point reading comes from a separate point forecast.
+- **Playback** works on the map or in the menu. Drag the timeline, adjust opacity, change speed or turn looping off. The displayed time is Central time. Model initialization times marked Z are UTC. Hourly data may end before +48 h. Missing data is never treated as zero.
+- **Comparison** — drag **Model Comparison** into Grid View to compare the five forecasts at the reference point. Spread is the difference between the highest and lowest available values, not a probability. Enable **Link forecast times** or **Link map views** on two or more Grid Maps to coordinate them. Hourly layers round to the nearest hour within range.
+- **Data use** — active forecast layers request shared, cached data in the browser. Open-Meteo receives the coordinates used for forecasts. Its [free tier](https://open-meteo.com/en/pricing) has usage limits and is for noncommercial use. [Open-Meteo attribution and terms](https://open-meteo.com/en/terms) · [NOAA HRRR](https://rapidrefresh.noaa.gov/hrrr/) · [ECMWF](https://www.ecmwf.int/en/forecasts/datasets/open-data).
+
+**Forecast imagery is simulated.** Check [official NWS warnings](https://www.weather.gov/oun/) and observed radar for current hazards.
+
 ## Storm Chasing
 
 Open **Data Sources → Storm Chasing** or use **Layers → Storm Chasing** in a Grid Map. Each map has separate layer switches. The time window, monitoring radius, saved locations and gust threshold are shared.
