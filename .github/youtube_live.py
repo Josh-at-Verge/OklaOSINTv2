@@ -87,6 +87,8 @@ def fixed_status(video):
 
 
 NATIONAL = {
+    "newsAgendaFreeTV": ("AgendaFreeTV", None, None),
+    "newsRyanHallYall": ("RyanHallYall", None, None),
     "newsABCNews": ("ABCNews", "UCBi2mrWuNuyYy4gbM6fU18Q", r"ABC News Live"),
     "newsNBCNews": ("NBCNews", "UCeY0bbntWzzVIaj2z3QigXg", r"NBC News NOW"),
     "newsCNN": ("CNN", "UCupvZG-5ko_eiXAupbDfxWw", r"CNN Headlines"),
@@ -139,9 +141,12 @@ def main():
             print(key, "Check failed:", type(err).__name__)
     for key, (handle, channel, pattern) in NATIONAL.items():
         try:
-            try:
-                results[key] = national_status(f"channel/{channel}", pattern)
-            except Exception:
+            if channel:
+                try:
+                    results[key] = national_status(f"channel/{channel}", pattern)
+                except Exception:
+                    results[key] = national_status(f"@{handle}", pattern)
+            else:
                 results[key] = national_status(f"@{handle}", pattern)
             print(key, results[key] or "Offline")
         except Exception as err:

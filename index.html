@@ -4221,7 +4221,7 @@ const chaseChannels=[
  const url=twitch?'https://www.twitch.tv/'+channel:'https://www.youtube.com/channel/'+channel+'/streams';
  return {key,x:{chaser:true,name,channel,twitch,url,kind:'liveChasers',provider:twitch?'Twitch':'YouTube',color:twitch?'#bd95ff':'#ff8989',state:'Checking',stream:null}}
 });
-const nationalMedia=[["ABCNews","ABC News Live","KQhNZQ_Uag8"],["NBCNews","NBC News NOW","5c2jgEqDPAc"],["CNN","CNN Headlines","GotlA1KKWoo"],["LiveNOWFOX","LiveNOW from FOX","C96oohpWBGw"],["FOXWeather","FOX Weather","wt6SIE7BXS8"],["business","Bloomberg Originals","OlUMDZchivQ"]].map(([handle,name,fallback])=>({
+const nationalMedia=[["ABCNews","ABC News Live","KQhNZQ_Uag8"],["NBCNews","NBC News NOW","5c2jgEqDPAc"],["CNN","CNN Headlines","GotlA1KKWoo"],["LiveNOWFOX","LiveNOW from FOX","C96oohpWBGw"],["FOXWeather","FOX Weather","wt6SIE7BXS8"],["business","Bloomberg Originals","OlUMDZchivQ"],["AgendaFreeTV","Agenda-Free TV",null],["RyanHallYall","Ryan Hall, Y'all",null]].map(([handle,name,fallback])=>({
  key:'news'+handle,x:{national:true,name,fallback,url:'https://www.youtube.com/@'+handle+'/streams',provider:'YouTube',color:'#7cd5ff',state:'Unverified',stream:fallback}
 }));
 const broadcastAssets=[...chaseChannels,...nationalMedia];
@@ -4323,7 +4323,8 @@ function setCast(a,state,stream=null){
 function castSnapshot(s){
  for(const a of nationalMedia){
   const v=s?.stations?.[a.key],age=Date.now()/1000-Number(s?.checked);
-  if(age>=0&&age<1200&&v===null)setCast(a,'Offline');
+  if(!a.x.fallback&&!(age>=-300&&age<(v?1200:7200)))setCast(a,'Unverified');
+  else if(age>=0&&age<(a.x.fallback?1200:7200)&&v===null)setCast(a,'Offline');
   else if(typeof v==='string'&&/^[a-zA-Z0-9_-]{11}$/.test(v))setCast(a,age>=0&&age<1200?'Live':'Unverified',v);
   else setCast(a,'Unverified',a.x.stream||a.x.fallback)
  }
