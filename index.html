@@ -102,6 +102,15 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 .videoWeather details{background:#d74a301f;border-left:3px solid #ff7555;margin-top:6px;padding:8px}
 .videoWeather summary{cursor:pointer;font-weight:700}
 .videoWeather details p{white-space:pre-wrap;overflow-wrap:anywhere}
+#countyAlert>button{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;padding:5px 0 0;font-size:13px}
+#countyAlert>button span{display:flex;align-items:center;gap:6px;color:var(--dim)}
+#countyAlert>button span:after{content:"";width:32px;height:18px;border-radius:12px;background:radial-gradient(circle at 9px 9px,white 6px,transparent 7px) #526573}
+#countyAlert>button[aria-checked=true] span{color:var(--mint)}
+#countyAlert>button[aria-checked=true] span:after{background:radial-gradient(circle at 23px 9px,#10202c 6px,transparent 7px) var(--mint)}
+#countyAlert small:not(:empty){display:block;color:var(--dim);font-size:12px;margin-top:4px}
+#countyAlert>div{max-height:13vh;overflow:auto;font-size:12px}
+#countyAlert>div>div{border-left:3px solid #ffa951;padding:4px 6px;margin-top:5px;background:#ffa95112}
+#countyAlert>div button{float:right;padding:2px 6px;margin-left:5px;color:var(--mint)}
 #snForm{display:grid;gap:7px;border-bottom:1px solid var(--line);padding:10px 0;font-size:13px}#snForm p{margin:0;color:var(--dim)}#snForm input,#snForm button,#stormChase button{background:var(--bg);color:var(--mint);border:1px solid var(--line);padding:6px;border-radius:6px}#snForm input{color:inherit;width:100%}#snForm output{color:var(--mint)}.chaseTools{display:flex;align-items:center;justify-content:space-between;margin:8px 0;font-size:13px}#stormChase input[type=file]{max-width:100%;font-size:12px;margin:5px 0}#stormChase select{width:100%}#keyPanel{position:absolute;bottom:100%;left:0;right:0;max-height:min(75dvh,500px);overflow:auto;padding:12px 15px 4px;background:#111d28;border-top:1px solid #415567;box-shadow:0 -12px 26px #0006;color:#edf6ff;font:14px system-ui;white-space:normal}
 #keyPanel:not([hidden]){animation:keysUp .18s ease-out}
 @keyframes keysUp{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
@@ -1569,7 +1578,7 @@ for(const id of ['none','all','allMap'])el(id).addEventListener('click',()=>clea
 
 function locate(p,zip,focus=false){
  if(!focus)clearPointFocus();
- origin=p;if(fmMain)fmMain.render();if(extras.watchSites)chaseRefresh();el('zip').value=zip;el('place').textContent=p[2];el('msg').textContent='';
+ origin=p;el('countyAlert')?.restart?.();if(fmMain)fmMain.render();if(extras.watchSites)chaseRefresh();el('zip').value=zip;el('place').textContent=p[2];el('msg').textContent='';
  for(const x of entries)x.distance=miles(origin,x.point);
  if(map){pin?.remove();const h=node('div');h.className='home';h.title=p[2];pin=new maplibregl.Marker({element:h}).setLngLat(ll(p)).addTo(map)}
  document.querySelectorAll('iframe.retroWX').forEach(placeRetro);
@@ -2672,6 +2681,79 @@ function videoWeather(x){
  panel.refresh()
 }
 setInterval(()=>el('view').querySelector('.videoWeather')?.refresh(),15000);
+function setupCountyAlert(){
+ const row=node('div'),button=node('button'),status=node('small'),list=node('div'),audio=node('small');
+ row.id='countyAlert';button.type='button';button.setAttribute('role','switch');button.setAttribute('aria-label','Weather Alert');
+ status.setAttribute('role','status');list.setAttribute('aria-live','polite');
+ row.append(button,status,list,audio);el('reference').append(row);
+ const tts=window.speechSynthesis;
+ let generation=0,interval,controller,busy=false,county='',name='',speaking=false;
+ const seen=new Set();
+ function speak(text){
+  if(!tts||!window.SpeechSynthesisUtterance){audio.textContent='Speech unavailable in this browser';return}
+  const id=generation;
+  try{
+   const line=new SpeechSynthesisUtterance(text);line.lang='en-US';
+   line.onerror=()=>{if(id===generation)audio.textContent='Speech blocked or unavailable. Select Read to retry.'};
+   line.onstart=()=>{if(id===generation)audio.textContent=''};
+   line.onend=()=>{if(id===generation&&!tts.pending)speaking=false};
+   speaking=true;tts.speak(line)
+  }catch{audio.textContent='Speech unavailable in this browser'}
+ }
+ async function poll(){
+  if(busy||!pref.countyAlert)return;
+  const id=generation;
+  busy=true;controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),24000);
+  async function get(path){
+   const res=await fetch('https://api.weather.gov/'+path,{signal:controller.signal,cache:'no-store'});
+   if(!res.ok)throw Error();
+   const data=await res.json();
+   if(id!==generation)throw Error();
+   return data
+  }
+  try{
+   if(!county){
+    const point=await get('points/'+origin[0].toFixed(4)+','+origin[1].toFixed(4));
+    const code=point.properties.county?.split('/').pop();
+    if(!/^[A-Z]{2}C\d{3}$/.test(code))throw Error();
+    const zone=await get('zones/county/'+code);
+    name=zone.properties.name;if(!name)throw Error();
+    if(!/County$/i.test(name))name+=' County';
+    county=code
+   }
+   clearInterval(interval);interval=setInterval(poll,30000);
+   const result=await get('alerts/active?zone='+county);
+   if(!Array.isArray(result.features)||result.pagination?.next)throw Error();
+   const items=result.features.map(f=>f.properties).filter(a=>a.status==='Actual'&&a.messageType!=='Cancel'&&(!a.expires||Date.parse(a.expires)>Date.now())&&(!a.ends||Date.parse(a.ends)>Date.now()));
+   items.sort((a,b)=>Number(/warning/i.test(b.event))-Number(/warning/i.test(a.event)));
+   status.textContent=name+' · '+(items.length?items.length+' active':'No active alerts')+' · '+new Date().toLocaleTimeString();
+   const output=document.createDocumentFragment();
+   for(const a of items){
+    const text=a.headline||a.event+' for '+name+(a.ends||a.expires?' until '+date(a.ends||a.expires):'');
+    const key=a.id||[a.event,a.sent,text].join('|');
+    const entry=node('div'),read=node('button','Read');
+    read.type='button';read.onclick=()=>speak(text);read.setAttribute('aria-label','Read '+a.event+' aloud');
+    entry.append(read,node('span',text));output.append(entry);
+    if(/warning/i.test(a.event)&&!seen.has(key)){seen.add(key);speak(text)}
+   }
+   list.replaceChildren(output)
+  }catch{
+   if(id===generation)status.textContent=(name||'County lookup')+' · NWS unavailable. Retrying in 30s.'+(list.children.length?' Previous alerts shown.':'')
+  }finally{clearTimeout(timeout);if(id===generation)busy=false}
+ }
+ row.restart=()=>{
+  generation++;clearInterval(interval);controller?.abort();busy=false;
+  if(speaking)tts?.cancel();speaking=false;
+  county=name='';seen.clear();list.replaceChildren();audio.textContent='';
+  const on=!!pref.countyAlert;
+  button.setAttribute('aria-checked',String(on));button.replaceChildren(node('strong','Weather Alert'),node('span',on?'On':'Off'));
+  status.textContent=on?'Checking NWS county alerts…':'';
+  if(on){poll();interval=setInterval(poll,30000)}
+ };
+ button.onclick=()=>{pref.countyAlert=!pref.countyAlert;save();row.restart()};
+ row.restart()
+}
 function setupChase(){
  const d=group('Storm Chasing'),sn=node('div'),tools=node('div');
  d.id='stormChase';setupCasts(d);d.append(sn,tools);sn.className=tools.className='chaseTools';
@@ -2978,7 +3060,7 @@ function setupExtras(){
  map.on('mousemove',e=>{if(extrasReady)map.getCanvas().style.cursor=hit(e).length?'pointer':''});
  map.on('moveend',()=>{if(readingsOn())refresh(extras.weather)})
  }
- fileGroups();setupModels();setupChase();organizeSources();
+ fileGroups();setupCountyAlert();setupModels();setupChase();organizeSources();
  function poll(){if(!document.hidden)for(let o of Object.values(extras))if(o.id!=='aircraft'&&activeSource(o)&&o.next<=Date.now())refresh(o)}
  counts();poll();setInterval(poll,30000);document.addEventListener('visibilitychange',poll)
 }
