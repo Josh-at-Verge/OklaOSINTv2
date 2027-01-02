@@ -3677,6 +3677,11 @@ function guideSettings(){
  };
  (document.fullscreenElement||document.body).append(dlg);dlg.showModal()
 }
+function guideSlotAsset(key){
+ if(typeof key!=='string'||key===guideAsset.key)return null;
+ if(/^aviation:~?[0-9a-f]{6}$/.test(key))flightKey(key.slice(9));
+ return /^ps:ps(?:Dept[A-Z]|Site[012]):/.test(key)?psKey(key):byKey.get(key)
+}
 function showGuide(box,preview=false){
  box.stopGuide?.();
  const root=node('div');root.className='og';root.setAttribute('aria-label','TV Guide listings');
@@ -3690,20 +3695,29 @@ function showGuide(box,preview=false){
   panel.append(label,screen);pair.append(panel);
   return {n,label,screen,manual:null,key:'',current:null}
  });
+ function rememberPlayers(){
+  if(preview||standaloneFeed)return;
+  pref.guideSlots=players.map(p=>p.manual===false?false:p.manual?.a?.key||p.manual||null);
+  save()
+ }
+ box.guideSnapshot=()=>players.map((p,i)=>p.asset?.key??pref.guideSlots?.[i]??false);
  if(!preview&&!standaloneFeed)for(const p of players){
+  const saved=pref.guideSlots?.[p.n-1],asset=guideSlotAsset(saved);
+  p.manual=asset?{a:asset,nested:true}:saved===false?false:null;
+  p.replace=a=>{for(const other of players)if(other!==p)other.manual??=other.current??false;p.manual=a?{a,nested:true}:false;rememberPlayers();tick()};
   const panel=p.label.parentElement;
   p.label.classList.add('guideGrip');
   p.label.title='Drag to a grid tile or the other TV Guide player';
-  p.removeTile=()=>{p.manual=false;tick()};
+  p.removeTile=()=>p.replace(null);
   bindAssetDrag(p.label,()=>p.asset);
   panel.guidePlayer=p;
   panel.tune=a=>tune(p,a,true)
  }
  function tune(player,a,nested=false){
   const other=players.find(p=>p!==player);
-  if(other.current===a.key)other.manual=player.manual??player.current;
+  if(other.current===a.key)other.manual=player.manual??player.current??false;
   else if((pref.guide?.rotation||'Live channel')==='Live channel')other.manual??=other.current;
-  player.manual=nested?{a,nested:true}:a.key;
+  player.manual=nested?{a,nested:true}:a.key;rememberPlayers();
   tick()
  }
  const chooser=node('dialog');chooser.className='ogChooser';root.append(chooser);
@@ -3807,7 +3821,7 @@ function showGuide(box,preview=false){
   const lineup=guideChannels().filter(c=>!opts.hidden?.includes(c.a.key));
   const rotation=opts.rotation||'Live channel';
   if(root.dataset.rotation!==rotation){
-   if(root.dataset.rotation)players.forEach(p=>p.manual=null);
+   if(root.dataset.rotation){players.forEach(p=>p.manual=null);rememberPlayers()}
    root.dataset.rotation=rotation;next=0;index=0
   }
   const live=lineup.filter(c=>c.live).sort((a,b)=>Number(b.a.key==='newsFOXWeather')-Number(a.a.key==='newsFOXWeather'));
@@ -5356,10 +5370,28 @@ function stopTileDrag(commit=false){
  tileDrag=null;cancelAnimationFrame(d.raf);
  d.ghost?.remove();(d.card||d.head).classList.remove('moving');wall.classList.remove('fromPicker');d.over?.classList.remove('dropHere');cells.classList.remove('movingTiles');
  if(d.head.hasPointerCapture(d.id))d.head.releasePointerCapture(d.id);
- if(d.over?.guidePlayer){
-  if(commit&&d.ghost)d.over.tune(d.pick||d.card.asset);
-  return
+ const source=d.head.closest('.ogMonitor')?.guidePlayer,dest=d.over?.guidePlayer;
+ if(commit&&d.ghost&&d.over&&(source||dest)){
+  if(source&&source.asset!==d.pick)return;
+  if(source&&dest){dest===source||d.over.tune(d.pick);return}
+  if(dest&&!d.card){d.over.tune(d.pick);return}
+  // Exchange the contents without moving the TV Guide container.
+  const player=source||dest,card=source?d.over:d.card;
+  const outgoing=player.asset,incoming=card.asset;
+  if(incoming===guideAsset||outgoing===incoming)return;
+  const at=gridItems.indexOf(incoming);
+  if(outgoing&&gridItems.includes(outgoing)){
+   gridMessage('That guide asset is already on the grid. Remove its duplicate before swapping.');return
+  }
+  if(at<0){
+   if(!outgoing||gridItems.length>=GRID_LIMIT)return;
+   player.replace(null);dropAsset(outgoing,card);return
+  }
+  if(outgoing)gridItems[at]=outgoing;
+  else{gridItems.splice(at,1);slotOrder.splice(at,1)}
+  player.replace(incoming);saveGrid();renderGrid();return
  }
+
  if(d.pick){if(commit&&d.ghost&&d.over)dropAsset(d.pick,d.over);return}
  if(commit&&d.over)moveTile(d.card.asset,gridItems.indexOf(d.over.asset))
 }
@@ -5392,7 +5424,8 @@ function locateTile(){
  if(target!==d.over){d.over?.classList.remove('dropHere');d.over=target;target?.classList.add('dropHere')}
  d.ghost.style.left=Math.max(4,Math.min(innerWidth-d.ghost.offsetWidth-5,d.x+12))+'px';
  d.ghost.style.top=Math.max(4,Math.min(innerHeight-44,d.y+14))+'px';
- if(target?.guidePlayer)d.ghost.textContent='Play in TV Guide '+target.guidePlayer.n;
+ if(target&&(d.head.closest('.ogMonitor')||target.guidePlayer&&d.card))d.ghost.textContent=(target.guidePlayer?.asset||target.asset?'Swap with ':'Move to ')+(target.guidePlayer?'TV Guide '+target.guidePlayer.n:target.asset?.x.name||'empty slot');
+ else if(target?.guidePlayer)d.ghost.textContent='Play in TV Guide '+target.guidePlayer.n;
  else if(d.pick){
   const verb=target?.asset?(gridItems.includes(d.pick)?'Swap with ':'Replace '):'Add ';
   d.ghost.textContent=target?verb+(target.asset?.x.name||d.pick.x.name):d.pick.x.name
@@ -6255,6 +6288,12 @@ function cleanDashboard(d){
  for(const [k,values] of Object.entries({mode:['auto','standard','wide','wide-enhanced','portrait-enhanced'],units:['us','si'],speed:['0.5','0.75','1','1.25','1.5'],refreshTime:['300000','600000','900000','1800000'],lines:['off','auto','thin','medium','thick'],volume:['0.25','0.5','0.75','1'],music:[true,false],kiosk:[true,false]}))
   star[k]=values.includes(w[k])?w[k]:wsDefaults[k];
  if(star.disabled.length===Object.keys(wsScreens).length)star.disabled=[];
+ const guideSlots=keys.has(guideAsset.key)?d.guideSlots??[null,null]:[null,null];
+ check(Array.isArray(guideSlots)&&guideSlots.length===2);
+ for(const key of guideSlots){
+  check(key===null||key===false||str(key,2048)&&key&&key!==guideAsset.key);
+  if(key)keys.add(key)
+ }
  const maps=d.maps.map((m,i)=>{
   if(!keys.has(mapAssets[i].key)||!m)return null;
   check(typeof m.layers==='object'&&m.layers);
@@ -6272,16 +6311,17 @@ function cleanDashboard(d){
   }
   return c
  });
- return {include:d.include===true,seconds:Number.isInteger(d.seconds)&&d.seconds>=5&&d.seconds<=86400?d.seconds:30,name:d.name.trim(),tiles,preset:d.preset,nearest,star,maps}
+ return {include:d.include===true,seconds:Number.isInteger(d.seconds)&&d.seconds>=5&&d.seconds<=86400?d.seconds:30,name:d.name.trim(),tiles,preset:d.preset,nearest,star,maps,guideSlots:guideSlots.slice()}
 }
 function captureDashboard(name){
  syncSlots();
  const tiles=gridItems.map((a,i)=>({key:a.key,slot:slotOrder[i]}));
- const maps=mapConfigs.map((c,i)=>tiles.some(t=>t.key===mapAssets[i].key)?{
+ const guideSlots=gridItems.includes(guideAsset)?cells.querySelector('[data-key="broadcast:guide"]>.screen')?.guideSnapshot?.()||pref.guideSlots||[null,null]:[null,null];
+ const maps=mapConfigs.map((c,i)=>tiles.some(t=>t.key===mapAssets[i].key)||guideSlots.includes(mapAssets[i].key)?{
   ...c,metric:c.metric||weatherCode,alpha:c.alpha||pref.radarAlpha||70,
   layers:Object.fromEntries(dashLayers().map(k=>[k,layerEnabled(c,k)]))
  }:null);
- return cleanDashboard({name,tiles,preset:site?'auto':pref.gridPreset||'auto',nearest:nearSettings(),star:pref.weatherStar||wsDefaults,maps})
+ return cleanDashboard({name,tiles,guideSlots,preset:site?'auto':pref.gridPreset||'auto',nearest:nearSettings(),star:pref.weatherStar||wsDefaults,maps})
 }
 function restoreDashboard(d,cycling=false){
  const usable=d.tiles.filter(({key})=>{
@@ -6300,11 +6340,16 @@ function restoreDashboard(d,cycling=false){
   if(m.view)c.view={...m.view,origin:origin.slice(0,2).join(',')}
  });
  pref.nearestOptions=d.nearest;
- if(usable.some(t=>t.key===retroAsset.key))pref.weatherStar=d.star;
+ let missingGuide=0;
+ pref.guideSlots=(d.guideSlots||[null,null]).map(key=>{
+  if(!key||guideSlotAsset(key))return key;
+  missingGuide++;return false
+ });
+ if(usable.some(t=>t.key===retroAsset.key)||pref.guideSlots.includes(retroAsset.key))pref.weatherStar=d.star;
  pref.gridPreset=d.preset;gridPreset.value=d.preset;
  pref.wallKeys=usable.map(t=>t.key);pref.gridSlots=usable.map(t=>t.slot);
  save();openWall(null,cycling);
- const missing=d.tiles.length-usable.length;
+ const missing=d.tiles.length-usable.length+missingGuide;
  if(missing)gridMessage(missing+' unavailable assets skipped. Local files must be added separately.')
 }
 let rotation=null;
