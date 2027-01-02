@@ -2148,6 +2148,7 @@ function organizeSources(){
  if(stations){stations.previousElementSibling.querySelector('.badge')?.remove();wx.append(stations.previousElementSibling,stations)}
  wx.append(extras.weather.input.closest('label'),extras.wxheat.input.closest('label'),wx.querySelector('select[aria-label="Mesonet measurement"]'));
  const weatherAlerts=nest(wx,'Alerts',['tornado','severe','flood','other','spc','storm','sirensOK']);
+ wx.firstElementChild.after(weatherAlerts);
  const sirenNote=alerts.querySelector('.hint');if(sirenNote?.textContent.includes('siren'))weatherAlerts.append(sirenNote);
  nest(radio,'Radio & TV Towers',['radioTX','tvTX','asrOK']);
  nest(env,'Wildfires & Burn Bans',['fires','hot','ban']);
