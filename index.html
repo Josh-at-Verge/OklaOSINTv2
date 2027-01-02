@@ -5026,18 +5026,19 @@ function simulationControls(body){
   }
   if(rows.size)sync(true)
  }
- function dispose(box){
+ function dispose(box,refreshing=false){
   const r=rows.get(box);if(!r)return;
   rows.delete(box);clearInterval(r.api);r.player?.destroy();
-  if(!rows.size){bar.hidden=true;clearInterval(timer);timer=null;at=now();running=false;last=-1}
+  if(!rows.size&&!refreshing){bar.hidden=true;clearInterval(timer);timer=null;at=now();running=false;last=-1}
  }
  new MutationObserver(()=>{for(const box of rows.keys())if(!box.isConnected)dispose(box)}).observe(cells,{childList:true,subtree:true});
  function mount(box,a,id,base){
   if(!box.closest('#cells')){box.textContent=a.name+' · '+a.time+' ET · Drag into Grid View';return}
-  dispose(box);
+  dispose(box,true);
   const screen=node('div'),label=node('span'),link=node('a','YouTube ↗'),foot=node('div');
-  screen.className='simVideo';foot.className='simFoot';link.target='_blank';link.rel='noopener noreferrer';foot.append(label,link);box.classList.add('simScreen');box.replaceChildren(screen,foot);
-  const r={a,id,base,screen,label,link};rows.set(box,r);bar.hidden=false;
+  screen.className='simVideo';foot.className='simFoot';link.target='_blank';link.rel='noopener noreferrer';const retry=node('button','Retry');retry.hidden=true;retry.onclick=()=>mount(box,a,id,base);
+  foot.append(label,retry,link);box.classList.add('simScreen');box.replaceChildren(screen,foot);
+  const r={a,id,base,screen,label,link,retry,corrected:-Infinity,waiting:performance.now()};rows.set(box,r);bar.hidden=false;
   if(!timer)timer=setInterval(()=>sync(),200);
   last=-1;sync();
   let attempts=0;
@@ -5048,10 +5049,13 @@ function simulationControls(body){
    }
    clearInterval(r.api);
    const holder=node('div');screen.append(holder);
-   r.player=new YT.Player(holder,{width:'100%',height:'100%',videoId:id,playerVars:{origin:location.origin,playsinline:1,rel:0,start:Math.max(0,Math.floor(now()-base))},events:{
+   r.player=new YT.Player(holder,{width:'100%',height:'100%',videoId:id,playerVars:{origin:location.origin,playsinline:1,rel:0,mute:1,autoplay:running&&now()>=base?1:0,start:Math.max(0,Math.floor(now()-base))},events:{
     onReady:()=>{if(rows.get(box)!==r)return;r.player.mute();r.ready=true;r.active=false;last=-1;sync()},
-    onError:()=>{r.error='Unavailable · use ↗';last=-1},
-    onAutoplayBlocked:()=>{r.label.textContent='Press Play in video'}
+    onError:e=>{
+     const reason={2:'Invalid video ID',5:'Playback failed',100:'Video unavailable',101:'Embedding disabled',150:'Embedding disabled',153:'Missing player identification'};
+     r.error=(reason[e.data]||'YouTube error')+' ('+e.data+')';last=-1
+    },
+    onAutoplayBlocked:()=>{r.blocked=true;last=-1}
    }})
   },100);
   if(!window.YT?.Player&&!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')){
@@ -5083,37 +5087,44 @@ function simulationControls(body){
    if(!force&&last===whole)return;
    last=whole;
    if(t>=86399){running=false;at=86399}
-   clock.textContent=stamp(whole)+' ET';slider.value=whole;play.textContent=running?'Ⅱ Pause':'▶ Play simulation';
+   clock.textContent=stamp(whole)+' ET';if(!slider.matches(':active'))slider.value=whole;play.textContent=running?'Ⅱ Pause':'▶ Play simulation';
    for(const r of rows.values()){
     const pos=t-r.base,player=r.player;
     r.link.href=r.a.url+'&t='+Math.max(0,Math.floor(pos))+'s';
     r.label.textContent=pos<0?'Starts '+stamp(r.base):stamp(pos);
     if(pos<0){
-     if(r.active&&player)player.pauseVideo();
+     if(r.active&&r.ready)player.pauseVideo();
      r.active=false;r.screen.hidden=true;continue
     }
     r.screen.hidden=false;
-    if(r.error){r.label.textContent=r.error;continue}
-    if(!r.ready){r.label.textContent='Loading · '+stamp(pos);continue}
+    r.retry.hidden=true;
+    if(r.error){r.label.textContent=r.error;r.retry.hidden=false;continue}
+    if(!r.ready){r.retry.hidden=performance.now()-r.waiting<12000;r.label.textContent=r.retry.hidden?'Loading · '+stamp(pos):'Player timed out';continue}
     const length=player.getDuration();
     if(length>0&&pos>=length){r.label.textContent='Ended';if(r.active)player.pauseVideo();r.active=false;continue}
     const state=player.getPlayerState();
-    if(running&&state===1&&(force||!r.active||Math.abs(player.getCurrentTime()-pos)>2))player.seekTo(pos,true);
-    if(running&&state!==1){
-     r.label.textContent=r.tries>=2&&state!==3?'Use network link ↗':state===3?'Buffering…':state===2&&!force&&r.active?'Paused · press Play':'Starting · '+stamp(pos);
-     if(!force&&(state===-1||state===5)&&whole-r.retry>=5&&r.tries<2){
-      r.retry=whole;r.tries++;player.seekTo(pos,true);player.playVideo()
-     }
+    // Each iframe already has the recording. Seek in place, never reload on Play.
+    const drift=Math.abs(player.getCurrentTime()-pos);
+    if(force||!r.active){
+     if(!running&&(state===1||state===3))player.pauseVideo();
+     r.waiting=performance.now();r.corrected=-Infinity;r.blocked=false;
+     if(drift>0.8&&(state===1||state===2))player.seekTo(pos,true);
+     if(running&&state!==1)player.playVideo()
+    }else if(running&&state===1&&drift>3&&whole-r.corrected>=8){
+     player.seekTo(pos,true);r.corrected=whole
     }
-    if(force||!r.active){r.retry=whole;r.tries=0;if(running){if(state!==1){player.loadVideoById(r.id,pos);player.playVideo()}}else if(state===1||state===3||state===2){player.pauseVideo();player.seekTo(pos,true)}else if(force)player.cueVideoById?.(r.id,pos)}
-    
+    if(running&&state!==1&&!force)r.label.textContent=state===3?'Buffering…':state===2?'Press play in video':'Starting · '+stamp(pos);
+    if(state===1){r.waiting=performance.now();r.blocked=false}
+    else if(running&&(r.blocked||performance.now()-r.waiting>10000)){
+     r.label.textContent=r.blocked?'Press play in video':'Playback stalled';r.retry.hidden=false
+    }
     r.active=true
    }
   }
   function seek(t,go=running){at=t;mark=performance.now();running=go;sync(true)}
   play.onclick=()=>seek(now(),!running);
   restart.onclick=()=>seek(start,false);
-  slider.oninput=()=>seek(+slider.value);
+  slider.onchange=()=>seek(+slider.value);
 }
 function mediaControls(local){
  const body=node('div');body.className='mediaLibrary';

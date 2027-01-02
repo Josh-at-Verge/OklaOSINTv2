@@ -133,7 +133,7 @@ In **Grid View**, open **Upload Local Assets → Simulations**. Drag any histori
 | [CBS](https://www.youtube.com/watch?v=VsVyODADkWk) | 08:50:00 | 00:00:20 |
 | [NBC](https://youtu.be/OtZKEjr-Sfg) | 08:51:00 | 00:00:05 |
 
-Use **Add broadcast** to enter a network, YouTube link, Eastern time and corresponding video offset (HH:MM:SS). The replay supports up to 12 recordings. Export the current simulation before importing another or resetting it. JSON contains links and timing data only. The shared clock uses the supplied anchors, so edits in the recordings, ads or buffering can affect alignment. Each tile’s YouTube link opens YouTube at the corresponding time.
+Use **Add broadcast** to enter a network, YouTube link, Eastern time and corresponding video offset (HH:MM:SS). The replay supports up to 12 recordings. Export the current simulation before importing another or resetting it. JSON contains links and timing data only. The shared clock uses the supplied anchors, so edits in the recordings, ads or buffering can affect alignment. If a player stalls or reports an error, use **Retry** to reload that tile at the current simulation time. Each tile’s YouTube link opens YouTube at the corresponding time.
 
 ## Build a Grid View
 
