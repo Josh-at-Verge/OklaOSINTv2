@@ -3969,7 +3969,25 @@ function ounSettings(){
  const dlg=node('dialog'),form=node('form'),source=node('a','NWS Norman ↗'),list=node('div','Loading graphics…');
  dlg.className='wsDialog';dlg.setAttribute('aria-label','NWS Slideshow settings');
  source.href=ounPage;source.target='_blank';source.rel='noopener';
- form.method='dialog';form.append(node('h2','NWS Slideshow'),source,list,node('button','Done'));
+ function duration(title){
+  const input=node('input');
+  input.type='number';input.min='1';input.max='600';input.step='1';
+  input.style.cssText='width:66px;padding:5px;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:5px';
+  input.setAttribute('aria-label',title?title+' seconds':'Default seconds');
+  input.value=title?(pref.ounTimes?.[title]??''):(pref.ounSeconds||10);
+  input.placeholder='Auto';
+  input.onchange=()=>{
+   const seconds=Math.max(1,Math.min(600,Math.round(input.valueAsNumber)||10));
+   if(title){
+    const times=pref.ounTimes??={};
+    if(input.value==='')delete times[title];else times[title]=input.value=seconds
+   }else pref.ounSeconds=input.value=seconds;
+   save();document.querySelectorAll('.ounScreen').forEach(e=>e.schedule())
+  };
+  return input
+ }
+ const timing=node('label','Default seconds per slide');timing.append(duration());
+ form.method='dialog';form.append(node('h2','NWS Slideshow'),source,timing,node('p','Set 1–600 seconds per slide. Leave a time blank to use the default.'),list,node('button','Done'));
  dlg.append(form);document.body.append(dlg);dlg.onclose=()=>dlg.remove();dlg.showModal();
  loadOun().then(()=>{
   list.replaceChildren();
@@ -3985,7 +4003,8 @@ function ounSettings(){
     pref.ounHidden=[...hidden];save();
     document.querySelectorAll('.ounScreen').forEach(e=>e.refreshSlides())
    };
-   label.append(check);list.append(label)
+   const row=node('div');row.style.cssText='display:flex;gap:10px;align-items:center';
+   label.style.flex='1';label.append(check);row.append(label,duration(title));list.append(row)
   }
  })
 }
@@ -3997,26 +4016,32 @@ function showOun(box){
  status.style.cssText='position:absolute;bottom:4px;left:4px;padding:5px;background:#07131def;color:white;font-size:12px';
  screen.append(image,status);box.replaceChildren(screen);
  let current,timer;
+ screen.schedule=()=>{
+  clearTimeout(timer);
+  if(box.dataset.paused==='yes')return;
+  const seconds=current?(pref.ounTimes?.[current]||pref.ounSeconds||10):60;
+  timer=setTimeout(()=>{if(screen.isConnected)draw(1)},seconds*1000)
+ };
  async function draw(advance){
   clearTimeout(timer);
   await loadOun();
   if(!screen.isConnected)return;
   const enabled=ounSlides.filter(s=>!pref.ounHidden?.includes(s.title));
   const index=enabled.findIndex(s=>s.title===current);
-  const slide=enabled[index<0?0:(index+Number(advance))%enabled.length];
+  const slide=enabled[index<0?0:(index+Number(advance)+enabled.length)%enabled.length];
   current=slide?.title;
   status.hidden=false;image.hidden=true;
   if(!slide)status.textContent=ounSlides.length?'All slides off · Use ⚙ to enable':'No graphics available · NWS Norman ↗';
   else{
    status.textContent='Loading '+current+'…';
    image.alt=current;
-   image.onload=()=>{image.hidden=false;status.hidden=!ounError;status.textContent='Update unavailable · Last loaded graphics ↗'};
+   image.onload=()=>{screen.schedule();image.hidden=false;status.hidden=!ounError;status.textContent='Update unavailable · Last loaded graphics ↗'};
    image.onerror=()=>{status.hidden=false;status.textContent=current+' unavailable · NWS Norman ↗'};
    image.src=slide.url
   }
-  clearTimeout(timer);timer=setTimeout(()=>{if(screen.isConnected)draw(true)},10000)
+  screen.schedule()
  }
- screen.refreshSlides=()=>draw(false);draw(false)
+ screen.step=draw;screen.refreshSlides=()=>draw(false);draw(false)
 }
 const retroAsset={key:'weather:retro',x:{kind:'RADAR',name:'WeatherStar',provider:'WeatherStar 4000+',color:'#ffbb68',retro:true}};
 const wsScreens={'hazards':'Hazards','active-warnings':'Active warnings','current-weather':'Current conditions','latest-observations':'Latest observations',hourly:'Hourly forecast','hourly-graph':'Hourly graph',travel:'Travel forecast','regional-forecast':'Regional forecast','local-forecast':'Local forecast','extended-forecast':'Extended forecast',almanac:'Almanac','spc-outlook':'SPC outlook',climate:'Climate information',radar:'Local radar','future-radar':'Future radar'};
@@ -6458,7 +6483,18 @@ function makeTile(a,player=null){
   const pauseGuide=gridButton('Pause listings','Ⅱ',()=>{});pauseGuide.className='ogPauseHead';
   audio.className='guideMusic';head.append(pauseGuide,audio,gridButton('TV Guide settings','⚙',guideSettings))
  }
- if(x.oun)head.append(gridButton('NWS Slideshow settings','⚙',ounSettings));
+ if(x.oun){
+  const step=n=>box.querySelector('.ounScreen')?.step(n);
+  const play=gridButton('Pause slideshow','Ⅱ',()=>{
+   const paused=box.dataset.paused!=='yes';
+   box.dataset.paused=paused?'yes':'no';
+   play.textContent=paused?'▶':'Ⅱ';
+   play.title=paused?'Play slideshow':'Pause slideshow';
+   play.setAttribute('aria-label',play.title);
+   box.querySelector('.ounScreen')?.schedule()
+  });
+  head.append(gridButton('Previous slide','‹',()=>step(-1)),play,gridButton('Next slide','›',()=>step(1)),gridButton('NWS Slideshow settings','⚙',ounSettings))
+ }
  if(x.retro){
  const music=gridButton('WeatherStar music','',()=>setStarSettings({...pref.weatherStar,music:!pref.weatherStar?.music}));
  music.className='starMusic';syncStarMusic(music);

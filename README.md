@@ -52,7 +52,7 @@ ODOT selection favors the available direction facing the reference point, includ
 
 ## NWS Slideshow
 
-Under **Weather**, drag **NWS Slideshow** into Grid View. The tile cycles through [NWS Norman graphics](https://www.weather.gov/oun/) every 10 seconds and checks the published list every five minutes. Use the gear to hide or show individual slides. This browser remembers hidden titles. New titles are enabled automatically, even when Norman reuses a filename.
+Under **Weather**, drag **NWS Slideshow** into Grid View. The tile cycles through [NWS Norman graphics](https://www.weather.gov/oun/) every 10 seconds and checks the published list every five minutes. Use ‹ and › to step through slides, even while paused. Use the gear to enable slides and set a default duration or individual times (1–600 seconds). Clear an individual time to restore the default. This browser remembers hidden titles. New titles are enabled automatically, even when Norman reuses a filename.
 
 ## WeatherWise and NOAA radar products
 
