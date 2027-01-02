@@ -22,7 +22,11 @@ Expand the lower-left coordinates to see distance and bearing from the reference
 
 Find **Mesonet Stations** and **Alerts** under **Weather**. Find FEMA declarations under **Environment**.
 
-**Weather Alert** beside Reference Point checks [NWS alerts](https://www.weather.gov/documentation/services-web-alerts) for the selected county every 30 seconds while the page is open. It starts off and remembers your choice. For actual **Tornado Warning** and **Severe Thunderstorm Warning** alerts, the browser plays the [NOAA Weather Radio warning tone](https://www.weather.gov/media/directives/010_pdfs/pd01017012curr.pdf#page=7) at 1,050 Hz for eight seconds. Each county alert ID sounds once per monitoring session. Simultaneous warnings share a tone. Select **Stop tone** to silence it. Other alerts remain visible and silent. Select **Enable sound** if prompted after a reload. Browsers can delay background checks or block audio. Keep official emergency notifications enabled.
+**Weather Alert** beside Reference Point checks [NWS alerts](https://www.weather.gov/documentation/services-web-alerts) for the selected county every 30 seconds while the page is open. It starts off and remembers your choice. Actual **Tornado Warning** and **Severe Thunderstorm Warning** alerts appear as a red banner on WeatherStar grid tiles. Audio starts with three non-encoded buzzes, followed by the eight-second [NOAA Weather Radio warning tone](https://www.weather.gov/media/directives/010_pdfs/pd01017012curr.pdf#page=7), the spoken NWS headline and three closing buzzes. These sounds carry no SAME data. Each new county alert ID triggers playback. Other alerts remain visible and silent.
+
+Select **Test** next to **Weather Alert** for a clearly labeled tornado warning exercise at your Reference Point, even with monitoring off. Add WeatherStar to Grid View to see the banner. A real monitored warning takes priority. **Stop audio** silences the sequence without clearing active warnings. The test leaves your saved dashboard and monitoring setting unchanged.
+
+Select **Enable sound** if prompted after a reload. Browser speech support varies and background checks can be delayed. Keep official emergency notifications enabled.
 
 Select a live camera to see nearby conditions below the video. The panel checks NWS warnings at the mapped location every minute and shows readings from the nearest Oklahoma Mesonet station within 60 miles. Check the station distance and observation time. Camera locations can be approximate. Follow the **NWS warnings** link for official updates.
 

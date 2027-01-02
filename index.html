@@ -110,6 +110,12 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 #reference #weatherAlertSwitch span:after{content:"";width:32px;height:18px;border-radius:12px;background:radial-gradient(circle at 9px 9px,white 6px,transparent 7px) #526573}
 #reference #weatherAlertSwitch[aria-checked=true] span{color:var(--mint)}
 #reference #weatherAlertSwitch[aria-checked=true] span:after{background:radial-gradient(circle at 23px 9px,#10202c 6px,transparent 7px) var(--mint)}
+#reference #testCounty{padding:3px 6px;margin-left:4px;font-size:12px;color:var(--mint)}
+#reference>.row:first-child{flex-wrap:wrap;gap:3px}#reference #weatherAlertSwitch{font-size:12px}
+#alertPlayback:not([hidden]){position:fixed;z-index:100000;top:6px;left:50%;transform:translateX(-50%);max-width:96vw;background:#851b26;color:white;padding:6px 10px;display:flex;gap:12px;align-items:center;border:1px solid #ffbc90;border-radius:8px;font:bold 14px system-ui}
+#alertPlayback button{white-space:nowrap;color:white;background:#301118;border:1px solid #ffcdc3;padding:6px;border-radius:5px}
+#wall :has(>.retroWX){position:relative}
+.wsAlertStrip{position:absolute;bottom:0;left:0;right:0;z-index:5;border-top:3px solid #ffdb79;background:#961124;color:white;font:bold clamp(12px,1.1vw,20px)/1.25 system-ui;padding:6px 10px;max-height:48%;overflow:auto;text-align:left;overflow-wrap:anywhere}
 #countyAlert small:not(:empty){display:block;color:var(--dim);font-size:12px;margin-top:4px}
 #countyAlert>div{max-height:13vh;overflow:auto;font-size:12px}
 #countyAlert>div>div{border-left:3px solid #ffa951;padding:4px 6px;margin-top:5px;background:#ffa95112}
@@ -2666,44 +2672,117 @@ function setupCountyAlert(){
  row.id='countyAlert';button.type='button';button.setAttribute('role','switch');button.setAttribute('aria-label','Weather Alert');
  status.setAttribute('role','status');list.setAttribute('aria-live','polite');
  button.id='weatherAlertSwitch';el('reference').firstElementChild.append(button);row.append(status,list,audio);el('reference').append(row);
- let generation=0,interval,controller,busy=false,county='',name='',ctx,tone;
+ let generation=0,interval,controller,busy=false,county='',name='',ctx;
  const seen=new Set(),sound=node('button','Enable sound');
  sound.type='button';sound.hidden=true;audio.append(sound);
  const supported=window.AudioContext||window.webkitAudioContext;
- function soundState(){
-  sound.hidden=!pref.countyAlert||(!tone&&ctx?.state==='running');
-  sound.disabled=!supported;
-  sound.textContent=!supported?'Sound unavailable':tone?'Stop tone':'Enable sound';
-  sound.title=tone?'Silence this warning':'Allow an 8-second weather radio tone for tornado and severe thunderstorm warnings'
+ const test=node('button','Test'),notice=node('div'),phaseLabel=node('span'),stop=node('button','Stop audio');
+ test.id='testCounty';test.type=stop.type='button';test.title='Test weather warning audio and WeatherStar for this location';
+ button.after(test);notice.id='alertPlayback';notice.hidden=true;phaseLabel.setAttribute('role','status');notice.append(phaseLabel,stop);document.body.append(notice);
+ let current=[],expiry,playing=null;
+ const activeWarnings=()=>current.filter(w=>w.until>Date.now());
+ function render(){
+  const actual=activeWarnings(),drill=playing?.test&&!actual.length;
+  const label=drill?'TEST • Tornado Warning · '+origin[2]+' · Exercise only':actual.map(w=>w.text).join(' • ');
+  for(const box of document.querySelectorAll('#wall .retroWX')){
+   const parent=box.parentElement;let bar=parent.querySelector('.wsAlertStrip');
+   if(!label){bar?.remove();continue}
+   if(!bar){bar=node('div');bar.className='wsAlertStrip';parent.append(bar)}
+   bar.textContent=label;bar.title=label
+  }
+  test.disabled=!!playing||!!actual.length;
+  test.title=actual.length?'Test unavailable during an active warning':'Test weather warning audio and WeatherStar for this location';
+  notice.hidden=!playing;
+  sound.hidden=!pref.countyAlert||!!playing||ctx?.state==='running';
+  sound.disabled=!supported;sound.textContent=supported?'Enable sound':'Sound unavailable'
  }
+ row.drawWarnings=render;
+ function positionNotice(){
+  const parent=document.fullscreenElement||document.body;
+  if(notice.parentElement!==parent)parent.append(notice)
+ }
+ document.addEventListener('fullscreenchange',positionNotice);
  function stopTone(){
-  if(tone){tone.onended=null;tone.stop();tone.disconnect();tone=null}
-  soundState()
+  const old=playing;playing=null;
+  if(old){
+   old.timers.forEach(clearTimeout);
+   old.nodes.forEach(n=>{n.stop();n.disconnect()});
+   if(old.voice){old.voice.onend=old.voice.onerror=null;window.speechSynthesis?.cancel()}
+  }
+  render()
  }
- function arm(){
-  if(!supported)return soundState();
+ stop.onclick=stopTone;
+ function arm(drill=false){
+  const id=generation;
+  function failed(){if(id===generation){render();audio.textContent='Audio unavailable. ';audio.append(sound)}}
   try{
    if(!ctx||ctx.state==='closed'){
-    ctx=new supported();ctx.onstatechange=()=>{if(ctx?.state!=='running')stopTone();else soundState()}
+    ctx=new supported();ctx.onstatechange=()=>{if(ctx?.state!=='running')stopTone();else render()}
    }
-   ctx.resume().then(()=>{soundState();notify()},soundState)
-  }catch{soundState()}
+   ctx.resume().then(()=>{
+    if(id!==generation)return;
+    render();notify();
+    if(drill&&!playing&&!activeWarnings().length)play([],true)
+   },failed)
+  }catch{failed()}
  }
- let current=[];
- function notify(){
-  if(!pref.countyAlert||ctx?.state!=='running')return;
-  const fresh=current.filter(a=>!seen.has(a.key)&&a.until>Date.now());
-  if(!fresh.length)return;
+ test.onclick=()=>arm(true);sound.onclick=()=>arm();
+ function play(warnings,drill){
   stopTone();
-  const t=ctx.currentTime,level=ctx.createGain(),osc=ctx.createOscillator();
-  osc.type='sine';osc.frequency.value=1050;
-  level.gain.setValueAtTime(0,t);level.gain.linearRampToValueAtTime(.08,t+.03);
-  level.gain.setValueAtTime(.08,t+7.95);level.gain.linearRampToValueAtTime(0,t+8);
-  osc.connect(level);level.connect(ctx.destination);
-  osc.onended=()=>{osc.disconnect();level.disconnect();if(tone===osc){tone=null;soundState()}};
-  osc.start(t);osc.stop(t+8);tone=osc;fresh.forEach(a=>seen.add(a.key));soundState()
+  const session=playing={test:drill,nodes:[],timers:[],keys:warnings.map(w=>w.key)};
+  const nodes=session.nodes;
+  const label=drill?'TEST · '+origin[2]:warnings.map(w=>w.event).join(' • ')+' · '+name;
+  const phase=s=>phaseLabel.textContent=label+' — '+s;
+  function later(fn,seconds){session.timers.push(setTimeout(()=>{if(session===playing)fn()},seconds*1000))}
+  function soundAt(delay,duration,buzz){
+   const n=ctx.createBufferSource(),rate=ctx.sampleRate,buf=ctx.createBuffer(1,Math.ceil(rate*duration),rate),s=buf.getChannelData(0);
+   // Local sound effect only. No encoded data or protocol framing.
+   let phase=0,seed=85319,next=0,pitch=1670;
+   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   for(let i=0;i<s.length;i++){
+    const t=i/rate;
+    if(buzz&&t>=next){
+     pitch=t<.23?(pitch===1670?2160:1670):(random()<.5?1670:2160);
+     next=t+(t<.23?.0027:.0021+random()*.0026)
+    }
+    phase+=2*Math.PI*(buzz?pitch:1050)/rate;
+    const fade=rate*(buzz?.003:.012),env=Math.min(1,i/fade,(s.length-1-i)/fade);
+    s[i]=env*(buzz?.053*Math.sin(phase)+.003*Math.sin(phase*2)+.002*(random()-.5):.068*Math.sin(phase))
+   }
+   n.buffer=buf;n.connect(ctx.destination);nodes.push(n);n.start(ctx.currentTime+delay)
+  }
+  positionNotice();phase('Opening buzzes');render();
+  for(let i=0;i<3;i++)soundAt(i*2.35,1.45,true);
+  soundAt(7.05,8,false);later(()=>phase('Warning tone'),7.05);
+  function close(error){
+   if(session!==playing||session.closing)return;
+   session.closing=true;
+   if(session.voice){session.voice.onend=session.voice.onerror=null;session.voice=null;if(error)window.speechSynthesis?.cancel()}
+   phase(error?'Speech unavailable · Closing buzzes':'Closing buzzes');
+   for(let i=0;i<3;i++)soundAt(.45+i*1.16,.29,true);
+   later(stopTone,3.25)
+  }
+  later(()=>{
+   phase(drill?'Spoken exercise':'Warning headline');
+   try{
+    const message=drill?'This is a test. This is only a test. In this exercise a tornado warning has been simulated for '+origin[2]+'. This concludes the test.':warnings.filter(w=>w.until>Date.now()).map(w=>w.text).join('. ');
+    if(!message)return stopTone();
+    const line=session.voice=new SpeechSynthesisUtterance(message);
+    line.lang='en-US';line.rate=.97;line.onend=()=>close(false);line.onerror=()=>close(true);
+    speechSynthesis.speak(line);later(()=>close(true),Math.max(45,message.length/7))
+   }catch{close(true)}
+  },15.35)
  }
- sound.onclick=()=>tone?stopTone():arm();
+ function notify(){
+  const live=activeWarnings();
+  if(playing&&(playing.test?live.length:!playing.keys.some(k=>live.some(a=>a.key===k))))stopTone();
+  render();clearTimeout(expiry);
+  if(live.length)expiry=setTimeout(notify,Math.min(30000,Math.min(...live.map(w=>w.until))-Date.now()+1));
+  if(!pref.countyAlert||ctx?.state!=='running')return;
+  if(!live.some(a=>!seen.has(a.key)))return;
+  const fresh=live.filter(a=>!seen.has(a.key)||playing?.keys.includes(a.key));
+  play(fresh,false);fresh.forEach(a=>seen.add(a.key))
+ }
  async function poll(){
   if(busy||!pref.countyAlert)return;
   const id=generation;
@@ -2738,10 +2817,10 @@ function setupCountyAlert(){
     const key=a.id||[a.event,a.sent,text].join('|');
     const entry=node('div',text);output.append(entry);
     if(['Tornado Warning','Severe Thunderstorm Warning'].includes(a.event)&&['Alert','Update'].includes(a.messageType)){
-     warnings.push({key:county+'|'+key,until:Math.min(...[a.ends,a.expires].filter(Boolean).map(Date.parse))})
+     warnings.push({event:a.event,text,key:county+'|'+key,until:Math.min(...[a.ends,a.expires].filter(Boolean).map(Date.parse))})
     }
    }
-   current=warnings;if(!current.length)stopTone();
+   current=warnings;
    list.replaceChildren(output);notify()
   }catch{
    if(id===generation)status.textContent=(name||'County lookup')+' · NWS unavailable. Retrying in 30s.'+(list.children.length?' Previous alerts shown.':'')
@@ -2749,8 +2828,8 @@ function setupCountyAlert(){
  }
  row.restart=()=>{
   generation++;clearInterval(interval);controller?.abort();busy=false;
-  current=[];stopTone();
-  county=name='';if(!pref.countyAlert)seen.clear();list.replaceChildren();soundState();
+  current=[];clearTimeout(expiry);stopTone();
+  county=name='';if(!pref.countyAlert)seen.clear();list.replaceChildren();render();
   const on=!!pref.countyAlert;
   button.setAttribute('aria-checked',String(on));button.replaceChildren(node('strong','Weather Alert'),node('span',on?'On':'Off'));
   status.textContent=on?'Checking NWS county alerts…':'';
@@ -3380,7 +3459,7 @@ function showRetro(box){
   if(!frame.isConnected){observer.disconnect();return}
   timer=setTimeout(()=>placeRetro(frame),300)
  });
- observer.observe(frame);placeRetro(frame)
+ observer.observe(frame);placeRetro(frame);el('countyAlert')?.drawWarnings?.()
 }
 function weatherStarSettings(){
  const dlg=node('dialog'),form=node('form'),s={...wsDefaults,...pref.weatherStar};
