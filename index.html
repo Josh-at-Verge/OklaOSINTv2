@@ -174,7 +174,7 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 .dashMenu div>label input[type=checkbox]{appearance:auto;width:17px;height:17px;margin:0;padding:0;accent-color:var(--mint)}
 .dashMenu div>label input[type=number]{width:90px;padding:6px;margin:0}
 #pointFocus:not([hidden]){position:absolute;left:50%;transform:translateX(-50%);bottom:42px;z-index:5;display:flex;align-items:center;gap:10px;padding:6px 9px;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 20px #0005;width:max-content;max-width:90%;font-size:13px}
-#pointLimit{width:4.6em;padding:4px;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px;font:inherit}#pointFocus label{white-space:nowrap;font-weight:bold}#pointFocus:not([hidden]){flex-wrap:wrap;justify-content:center}#pointFocus button,.pointMenu button{color:var(--mint)}
+#pointLimit{width:5.6em;padding:4px;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px;font:inherit}#pointFocus label{white-space:nowrap;font-weight:bold}#pointFocus:not([hidden]){flex-wrap:wrap;justify-content:center}#pointFocus button,.pointMenu button{color:var(--mint)}
 #map.pointOnly .mediaPin{display:none}
 .pointMenu{padding:7px;border-bottom:1px solid var(--line);font:13px/1.4 system-ui}
 .pointMenu>div{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}
@@ -740,7 +740,7 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 </div><footer id="railFooter"><span>Oklahoma</span><button id="keyToggle" aria-expanded="false" aria-controls="keyPanel">API Keys</button><time id="clock"></time>
 <div id="keyPanel" role="region" aria-label="API Keys" hidden><div class="row"><strong>API Keys</strong><button class="push" id="keyClose" aria-label="Close API Keys">×</button></div></div></footer>
 </aside>
-<main><div id="pointFocus" hidden><label>Nearest <input id="pointLimit" type="number" min="1" max="100" aria-label="Nearest assets (1 to 100)"></label><strong id="pointCount" role="status"></strong><button id="restorePoint">Restore map</button></div><div id="map" aria-label="Oklahoma source map"></div>
+<main><div id="pointFocus" hidden><label>Nearest <input id="pointLimit" type="number" min="1" max="1000" aria-label="Nearest assets (1 to 1000)"></label><strong id="pointCount" role="status"></strong><button id="restorePoint">Restore map</button></div><div id="map" aria-label="Oklahoma source map"></div>
 <div class="tools"><button id="open" aria-controls="rail" title="Open left pane" hidden>→ Open</button><div class="row">
 <button id="gridOpen" title="Grid View" aria-label="Grid View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Grid View</span></button><button id="near">Local</button><button id="state">Statewide</button><select id="style" aria-label="Map style"><option value="dark">Dark</option><option value="bright">Bright</option><option value="liberty">3D</option><option value="topo">Topographic</option></select><button id="full" aria-label="Full screen" title="Full screen">⛶</button></div></div>
 <div id="error" hidden></div><div id="readout"></div>
@@ -1440,12 +1440,13 @@ function clearPointFocus(restore=false){
  if(restore){closeView();locate(prior.origin,prior.zip);map.easeTo(prior.camera)}
  else filter()
 }
+const nearestMax=Number(el('pointLimit').max);
 const limitBox=el('pointLimit');
-limitBox.value=Number.isInteger(pref.pointLimit)&&pref.pointLimit>=1&&pref.pointLimit<=100?pref.pointLimit:100;
+limitBox.value=Number.isInteger(pref.pointLimit)&&pref.pointLimit>=1&&pref.pointLimit<=nearestMax?pref.pointLimit:100;
 function renderNearest(state,fitView){
  if(state!==nearbyFocus)return;
  state.best.sort((a,b)=>a.distance-b.distance);
- state.best.length=Math.min(100,state.best.length);
+ state.best.length=Math.min(nearestMax,state.best.length);
  state.rows=state.best.slice(0,+limitBox.value||100);
  filter();
  el('pointCount').textContent=state.rows.length+' shown'+(state.loading?' …':'');
@@ -1457,7 +1458,7 @@ function renderNearest(state,fitView){
  }
 }
 limitBox.onchange=()=>{
- pref.pointLimit=Math.min(100,Math.max(1,Math.round(+limitBox.value||pref.pointLimit||100)));
+ pref.pointLimit=Math.min(nearestMax,Math.max(1,Math.round(+limitBox.value||pref.pointLimit||100)));
  limitBox.value=pref.pointLimit;save();
  if(nearbyFocus)renderNearest(nearbyFocus,true)
 };
@@ -1505,12 +1506,12 @@ async function focusNearestAssets(ref){
    const point=closestLocation(f.geometry,ref);
    if(!valid(point))continue;
    const distance=miles(ref,point);
-   if(state.best.length>=100&&distance>=state.best[99].distance)continue;
+   if(state.best.length>=nearestMax&&distance>=state.best[nearestMax-1].distance)continue;
    const props=f.properties||{};
    state.best.push({point,distance,name:props.title||o.name,label:o.name,color:o.color,kind:o.id,inspect:()=>info(o,props,point)});
-   if(state.best.length>=300){state.best.sort((a,b)=>a.distance-b.distance);state.best.length=100}
+   if(state.best.length>=nearestMax*3){state.best.sort((a,b)=>a.distance-b.distance);state.best.length=nearestMax}
   }
-  state.best.sort((a,b)=>a.distance-b.distance);state.best.length=Math.min(state.best.length,100)
+  state.best.sort((a,b)=>a.distance-b.distance);state.best.length=Math.min(state.best.length,nearestMax)
  }
  state.best.sort((a,b)=>a.distance-b.distance);
  const rowsFor=o=>o.stationSearch||cached(o)?.rows||o.data;
