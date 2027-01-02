@@ -1,5 +1,5 @@
 {
-  "checked": 1798879337,
+  "checked": 1798884505,
   "stations": {
     "chaseFreddy": null,
     "chaseReed": null,
@@ -17,11 +17,29 @@
     "YT9": "44nvRDCFob0",
     "YT6": "fRqYSbxV5YQ",
     "YT2": "h2VDPvmtgXI",
+    "newsAgendaFreeTV": null,
+    "newsRyanHallYall": null,
     "newsABCNews": "KQhNZQ_Uag8",
     "newsNBCNews": "5c2jgEqDPAc",
     "newsCNN": "GotlA1KKWoo",
     "newsLiveNOWFOX": "C96oohpWBGw",
     "newsFOXWeather": "wt6SIE7BXS8",
     "newsbusiness": "OlUMDZchivQ"
+  },
+  "titles": {
+    "pXPVFYzxe3s": "Elk City, Oklahoma - Downtown - Live Cam",
+    "uYSHeOIj9zM": "Elk City, Oklahoma - Southeast - Live Cam",
+    "bBhZoLZBmNs": "Downtown Woodward, Oklahoma | Live Camera",
+    "n7uM73bpS3E": "Lawton, OK",
+    "gvJUnZHGNzs": "Central OK Bird feeder camera live stream #birds",
+    "44nvRDCFob0": "News 9 | 24/7 Streaming",
+    "fRqYSbxV5YQ": "News On 6 | 24/7 Streaming",
+    "h2VDPvmtgXI": "LIVE: KJRH 2 News Oklahoma 24/7 Local News, Weather & Breaking News",
+    "KQhNZQ_Uag8": "LIVE: ABC News Live - 24/7 news, context and analysis",
+    "5c2jgEqDPAc": "LIVE: NBC News NOW",
+    "GotlA1KKWoo": "CNN Headlines: 24/7 Live News",
+    "C96oohpWBGw": "LIVE NEWS: LiveNOW FOX 24/7 LIVE STREAM",
+    "wt6SIE7BXS8": "Watch FOX Weather Channel Live Stream: Tracking Breaking Weather News, Local and National Forecasts",
+    "OlUMDZchivQ": "Bloomberg Originals LIVE | News, Documentaries & More"
   }
 }
