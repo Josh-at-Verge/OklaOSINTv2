@@ -753,6 +753,9 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 .airDetails{background:#132231;color:#e4f3ff;padding:12px;line-height:1.55;font-size:13px;border-radius:8px;min-width:160px}
 .airDetails strong{color:#79d9ff;font-size:16px}.airDetails div{white-space:pre-line}.airDetails button{display:block;margin-top:8px}
 #layers .airToggle{display:flex;justify-content:space-between;color:var(--dim);font-size:12px}
+.exchangeFrame + .flightStamp{opacity:0;pointer-events:none}
+.feed:hover .exchangeFrame + .flightStamp,.exchangeFrame + .flightStamp:focus{opacity:1;pointer-events:auto}
+@media(hover:none){.exchangeFrame + .flightStamp{opacity:1;pointer-events:auto}}
 #airStatus{font-size:11px}.feed .screen:has(.flightStamp){position:relative}
 #rail .fileRow:has(#air-nearby) small{font-size:10px;color:var(--dim)}
 
@@ -2242,6 +2245,20 @@ async function snFetch(path,body){
  if(!r.ok)throw Error('Spotter Network unavailable');
  return r.json()
 }
+const positionMs=300000;
+let positionTimer;
+function refreshPositions(){
+ const entry=snJobs.get('positions');
+ if(document.hidden||!entry||entry.until>Date.now())return;
+ snJobs.delete('positions');
+ for(const id of ['snChasers','snAgeRing']){
+  const o=extras[id];
+  if(!o)continue;
+  searchCache.delete(id);
+  if(o.input.checked)refresh(o);else syncWeather(id)
+ }
+}
+document.addEventListener('visibilitychange',refreshPositions);
 function snRows(path){
  const prev=snJobs.get(path);
  if(prev&&prev.until>Date.now())return prev.job;
@@ -2259,7 +2276,13 @@ function snRows(path){
    return [{marker,heading,when,flags,gps:+r.gps===1,web:String(r.web||""),f:point(...pos,title,body,undefined,snBase)}]
   })
  });
- snJobs.set(path,{job,until:Date.now()+55000});return job
+ const positions=path==='positions';
+ snJobs.set(path,{job,until:Date.now()+(positions?positionMs:55000)});
+ if(positions){
+  clearTimeout(positionTimer);
+  positionTimer=setTimeout(refreshPositions,positionMs)
+ }
+ return job
 }
 function chaseRefresh(){
  for(const o of Object.values(extras))if(o.chase){
@@ -3168,7 +3191,7 @@ function setupChase(){
  };
  off.onclick=()=>{snUntil=0;try{sessionStorage.removeItem('snVerifiedUntil')}catch{}reflect();if(extras.snChasers.input.checked)extras.snChasers.input.click()};
  setInterval(()=>{if(!signedSpotter()&&!off.hidden)off.click()},30000);
- function layer(id,name,color,get,url=''){const o=add(d,id,name,color,url,get,1);o.chase=true;return o}
+ function layer(id,name,color,get,url=''){const o=add(d,id,name,color,url,get,['snChasers','snAgeRing'].includes(id)?positionMs/60000:1);o.chase=true;return o}
  const age=node('select');age.setAttribute('aria-label','Spotter activity window');
  for(const m of [15,30,60,180])age.add(new Option('Last '+m+' min',m));
  age.value=pref.snAge||180;age.onchange=()=>{pref.snAge=+age.value;save();chaseRefresh()};d.append(age);
@@ -3644,6 +3667,7 @@ function flightKey(hex){
  if(!byKey.has(k))byKey.set(k,airAsset(hex,'Aircraft '+hex.toUpperCase(),'ADS-B.lol',hex));
  return byKey.get(k)
 }
+function compactExchangeURL(){return exchangeURL()+'&hideSidebar&hideButtons&iconScale=0.8'}
 function exchangeURL(){
  return 'https://globe.adsbexchange.com/?'+new URLSearchParams({lat:origin[0].toFixed(3),lon:origin[1].toFixed(3),zoom:8})
 }
@@ -3758,14 +3782,14 @@ function airStatus(){
 }
 function centerAir(){
  for(const v of airViews.values())v.center();
- for(const f of document.querySelectorAll('.exchangeFrame:not(.wiseFrame)')){f.src=exchangeURL();f.nextElementSibling.href=f.src}
+ for(const f of document.querySelectorAll('.exchangeFrame:not(.wiseFrame)')){f.nextElementSibling.href=exchangeURL();f.src=compactExchangeURL()}
 }
 function flightTile(x,box){
  airViews.get(box)?.dispose();
  if(x.air==='exchange'){
   const f=node('iframe'),link=node('a','Open ADS-B Exchange ↗');
-  f.title='ADS-B Exchange map';f.className='windyMap exchangeFrame';f.referrerPolicy='no-referrer';f.allowFullscreen=true;f.src=exchangeURL();
-  link.href=f.src;link.target='_blank';link.rel='noopener noreferrer';link.className='flightStamp';
+  f.title='ADS-B Exchange map';f.className='windyMap exchangeFrame';f.referrerPolicy='no-referrer';f.allowFullscreen=true;f.src=compactExchangeURL();
+  link.href=exchangeURL();link.target='_blank';link.rel='noopener noreferrer';link.className='flightStamp';
   box.replaceChildren(f,link);return
  }
  const host=node('div'),stamp=node('small','Loading aircraft…');host.className='radarHost';stamp.className='flightStamp';box.replaceChildren(host,stamp);
