@@ -120,7 +120,7 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 #themes .skinCard img{position:absolute;left:11px;width:41px;height:41px;top:50%;transform:translateY(-50%)}
 #rail #themes .skinCard::before{mask-image:linear-gradient(90deg,transparent 52%,black 88%)}
 
-.psCredit,.psStamp{font-size:11px;color:var(--dim);margin:4px 0 9px}
+
 .psFilters{display:grid;gap:5px;grid-template-columns:1fr 1fr}
 .psFilters select{font-size:12px;min-width:0;padding:6px 3px;width:100%}
 .psCard,.psPanel{font-size:13px;line-height:1.5;overflow-wrap:anywhere;text-align:left}
@@ -130,7 +130,10 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 .psCard p,.psPanel p{margin:6px 0}
 .psCard small,.psPanel small{display:block;color:var(--dim);padding:5px 0}
 #wall .feed .psPanel button,.psCard button,#wall .feed .psCard button{font:12px system-ui;border:1px solid var(--line);color:var(--mint);padding:5px;margin:2px}
-#rail #layers .psCredit a{display:inline;padding:0;font-size:11px}
+#psDirectory .psPanel{height:auto;padding:5px 2px}
+#psDirectory .psPanel>div{max-height:min(42vh,390px);overflow:auto;overscroll-behavior:contain}
+#psDirectory .psPanel button{display:block;white-space:normal;text-align:left;margin:4px 0;width:100%;font-size:12px}
+#psDirectory .psPanel summary{white-space:normal;overflow-wrap:anywhere;line-height:1.4}
 #style{max-width:106px}
 @media(max-width:550px){#style{max-width:74px}}
 .wsDialog{width:min(420px,90vw);max-height:88dvh;overflow:auto;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:14px;padding:18px}
@@ -1370,7 +1373,7 @@ function directoryList(){
  for(const a of mediaLibrary.values())push(a.x.name,'Local asset','local media image audio video notes',()=>showMedia(a),a.x.color,0,miles(origin,a.x.point),a);
  for(const a of mapAssets)push(a.x.name,'Independent layers and view','grid map radar layers',()=>{finishSearch();flightGrid(a)},'#9bde82',0,0,a,'g');
  push(exchangeAsset.x.name,'Aviation · Interactive map','adsb exchange aviation flight tracker',()=>{finishSearch();flightGrid(exchangeAsset)},airColor,0,0,null,'g');
- push(psDirectory.x.name,'Braden · FCC ULS','public safety radio frequencies megahertzok callsigns',()=>{finishSearch();flightGrid(psDirectory)},psDirectory.x.color,0,0,psDirectory,'g');
+ push('Radio License Directory','FCC ULS','public safety radio frequencies callsigns',()=>{finishSearch();reveal(el('psDirectory').firstElementChild)},'#e8b877',0,0,null,'m');
  push('WeatherStar','WeatherStar 4000+ · '+origin[2],'retro wx ws4kp weather forecast local weatherstar 4000',()=>{finishSearch();flightGrid(retroAsset)},retroAsset.x.color,0,0,retroAsset,'g');
  push(windyAsset.x.name,'Surface wind · '+origin[2],'windy ecmwf wind surface weather radar',openWindy,'#ff9670',0,0,null,'g');
  matches.sort((a,b)=>a.score-b.score||a.dist-b.dist||a.title.localeCompare(b.title));
@@ -1987,7 +1990,7 @@ function organizeSources(){
  for(const row of menus.querySelectorAll('.providerLine,.fileRow,#otherRow,label')){
  if(row.matches('label')&&row.closest('.fileRow,.providerLine'))continue;
  const input=row.querySelector('input'),id=input?.value;
- const v=row.querySelector('#psDirectory,#gridMapPick,#retroChoice,#windyChoice,#air-exchange')?'g':
+ const v=row.querySelector('#gridMapPick,#retroChoice,#windyChoice,#air-exchange')?'g':
  row.matches('.providerLine,#otherRow')||tv.contains(row)||id==='aircraft'||extras[id]?.ps?'mgl':'ml';
  const host=row.querySelector('label,.streamChoice,#otherToggle')||(row.matches('label:not(.airToggle)')?row:null);
  tag(row,v,host);
@@ -2580,19 +2583,18 @@ function flightTile(x,box){
 
 
 
-// Inspired by Braden (megahertzok). See .github/refresh_public_radio.py.
-const psHome='https://github.com/megahertzok/oklahoma-radio-map';
+const psHome='https://www.fcc.gov/wireless/universal-licensing-system';
 const psTypes={M:'City police',C:'Sheriff & county',H:'State agency sites',F:'Fire',E:'EMS',T:'Tribal',U:'Campus',O:'Schools, hospitals & public works'};
 const psModes={A:'Analog FM',P:'P25',D:'DMR',N:'NXDN',X:'Unknown / data'};
 const psUses=['Base stations','Repeaters','Trunked systems'];
-const psDirectory={key:'public-radio',x:{name:'Radio license directory',kind:'RADAR',provider:'Braden · megahertzok',publicRadio:true,color:'#e8b877'}};
-const psRecords=new Map(),psLayers=[],psCredit='Braden · megahertzok · FCC ULS / USGS / Census';
+const psRecordDefaults={kind:'RADAR',provider:'FCC ULS · USGS · Census',publicRadio:true,color:'#e8b877'};
+const psRecords=new Map(),psLayers=[];
 let psData,psPending,psNext=0;
 const psLink=l=>'https://wireless2.fcc.gov/UlsApp/UlsSearch/license.jsp?licKey='+Number(l[1]);
 const psNames=s=>[...new Set(s||'X')].map(k=>psModes[k]||'Unknown').join(', ');
 function psKey(key,name){
  if(byKey.has(key))return byKey.get(key);
- const a={key,x:{...psDirectory.x,name:name||'Radio record',record:key}};
+ const a={key,x:{...psRecordDefaults,name:name||'Radio record',record:key}};
  byKey.set(key,a);return a
 }
 function psIndex(d){
@@ -2633,7 +2635,7 @@ function psIndex(d){
  psRecords.clear();
  for(const [k,r] of records)psRecords.set(k,r);
  psData={d,sets};
- for(const el of document.querySelectorAll('.psStamp'))el.textContent=d.v+' · '+d.L.length.toLocaleString()+' FCC licenses';
+
  return psData
 }
 async function psLoad(){
@@ -2742,21 +2744,21 @@ function psCard(box,rec,view){
   }
   root.append(related)
  }
- root.append(psAnchor('Braden · megahertzok',psHome))
+
 }
 async function psTile(x,box){
  const panel=node('div','Loading public radio data…');panel.className='psPanel';box.replaceChildren(panel);
  try{
   const {d}=await psLoad();if(!panel.isConnected)return;
   panel.replaceChildren();
-  if(x.record){
+  if(x?.record){
    const rec=psRecords.get(x.record),title=box.closest('.feed')?.querySelector('strong');
    if(title&&rec)title.textContent=rec.title;
    psCard(panel,rec);return
   }
   const input=node('input'),list=node('div'),count=node('small');
   input.type='search';input.placeholder='Callsign, agency, town or MHz';input.setAttribute('aria-label','Search radio licenses');
-  panel.append(input,count,list,psAnchor('Braden · megahertzok',psHome));
+  panel.append(input,count,list);
   const rows=d.L.map(l=>[l,normalize(l[0]+' '+psNames(l[3])),new Set()]);
   for(const rec of psRecords.values())for(const id of new Set(rec.chans?rec.chans.map(c=>c[4]):rec.r[7].flatMap(a=>d.A[a][2]))){
    if(rec.chans&&rec.id.startsWith('psDept'))continue;
@@ -2770,7 +2772,7 @@ async function psTile(x,box){
    let shown=0;
    function more(){
     for(const [l,,records] of hits.slice(shown,shown+30)){
-     const line=node('details');line.append(node('summary',l[0]+' · '+psNames(l[3])+' · '+([...records][0]?.title||'FCC')));
+     const line=node('details');line.className='streamGroup';line.append(node('summary',l[0]+' · '+psNames(l[3])+' · '+([...records][0]?.title||'FCC')));
      line.ontoggle=()=>{if(!line.open||line.children.length>1)return;
       line.append(psAnchor('FCC record',psLink(l)),node('p','Expires '+(l[2]||'unknown')));
       for(const rec of records){const b=node('button',rec.title+' · '+rec.desc);b.onclick=()=>openFeature(extras[rec.id],rec.f);line.append(b)}
@@ -2786,11 +2788,11 @@ async function psTile(x,box){
 function setupPublicRadio(radio){
  const dept=group('Public Safety Radio'),sites=group('Licensed Radio Sites'),filters=group('Signal Types');
  radio.append(dept,sites,filters);
- const row=node('div'),b=node('button'),grip=node('span','⠿');
- row.className='fileRow';b.className='streamChoice';b.id='psDirectory';grip.className='assetGrip';
- b.append(grip,'Radio license directory');row.append(b);radio.insertBefore(row,dept);
- bindPicker(b,psDirectory);b.onclick=()=>wall.hidden?flightGrid(psDirectory):toggleTile(psDirectory);
- const credit=node('p');credit.className='psCredit';credit.append(psAnchor('Inspired by Braden · megahertzok',psHome),node('br'),node('span','FCC ULS · USGS · Census'));credit.lastChild.className='psStamp';radio.insertBefore(credit,dept);
+ const directory=group('Radio License Directory'),body=node('div');
+ directory.id='psDirectory';body.dataset.views='m';directory.append(body);radio.insertBefore(directory,dept);
+ directory.addEventListener('toggle',()=>{
+  if(directory.open&&(!body.children.length||!body.querySelector('input')||Date.now()>=psNext))psTile(null,body)
+ });
  function layer(parent,id,title,color){
   const o=add(parent,id,title,color,psHome,async()=>((await psLoad()).sets[id]||[]),1440);
   o.ps=true;psLayers.push(o);o.display=p=>{el('view').replaceChildren();psCard(el('view'),psRecords.get(p.psKey),map)}
@@ -2806,7 +2808,7 @@ function topoStyle(){
  return {version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',sources:{usgsTopo:{type:'raster',tiles:['https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:16,attribution:'USGS The National Map'}},layers:[{id:'usgsTopo',source:'usgsTopo',type:'raster'}]}
 }
 
-const byKey=new Map([psDirectory,...choices,...mapAssets,retroAsset,windyAsset,aircraftAsset,exchangeAsset].map(a=>[a.key,a]));
+const byKey=new Map([...choices,...mapAssets,retroAsset,windyAsset,aircraftAsset,exchangeAsset].map(a=>[a.key,a]));
 for(const k of [...(Array.isArray(pref.wallKeys)?pref.wallKeys:[]),new URLSearchParams(location.search).get('player')])if(/^aviation:~?[0-9a-f]{6}$/.test(k))flightKey(k.slice(9));
 let gridItems=[],site=null,previousFocus,ownsScreen=false;
 const nearProviders=[...new Set(choices.filter(({x})=>!x.code&&!x.image&&!tvStations[x.kind]).map(a=>a.x.kind))];
@@ -3139,6 +3141,10 @@ const panorama={
  mosaic:[12,4,[0,0,2],[0,10,2],[2,0,2],[2,10,2]],
  thirtysix:[9,4]
 };
+if(Array.isArray(pref.wallKeys)&&pref.wallKeys.includes('public-radio')){
+ pref.gridSlots=pref.gridSlots?.filter((_,i)=>pref.wallKeys[i]!=='public-radio')||[];
+ pref.wallKeys=pref.wallKeys.filter(k=>k!=='public-radio');save()
+}
 if(Array.isArray(pref.wallKeys)&&pref.wallKeys.length>GRID_LIMIT){
  pref.previousLargeGrid={keys:pref.wallKeys,slots:pref.gridSlots,preset:pref.gridPreset};
  pref.wallKeys=pref.wallKeys.slice(0,GRID_LIMIT);pref.gridSlots=[];pref.gridPreset='auto';save()
@@ -3925,7 +3931,7 @@ function toggleTile(a){
 }
 function updateProviders(){
  for(const a of [aircraftAsset,exchangeAsset])el('air-'+a.x.air)?.setAttribute('aria-pressed',String(gridItems.includes(a)));
- el('psDirectory')?.setAttribute('aria-pressed',String(gridItems.includes(psDirectory)));
+
  el('retroChoice')?.setAttribute('aria-pressed',String(gridItems.includes(retroAsset)));
  el('windyChoice')?.setAttribute('aria-pressed',String(gridItems.includes(windyAsset)));
  for(const a of mapAssets)el(a===radarAsset?'gridMapPick':'gridMapPick'+a.x.radar)?.setAttribute('aria-pressed',String(gridItems.includes(a)));
