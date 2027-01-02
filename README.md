@@ -126,19 +126,6 @@ Open **Broadcasts Live → Storm Chasers**. Select a channel to watch in Map Vie
 - **Twitch** — [StormChaserIRL](https://www.twitch.tv/stormchaserirl). The browser checks [DecAPI](https://docs.decapi.me/twitch) for broadcast status while the dashboard is visible. Use a tile at least [400 × 300 pixels](https://dev.twitch.tv/docs/embed/video-and-clips/) on the hosted page for playback.
 - **Live chaser GPS** — Enable this layer independently on the main map or each Grid Map. Pins require an active stream and a shared position. The dashboard checks for a unique public [Spotter Network](https://www.spotternetwork.org/pages/api) website matching the channel URL, or an explicit public marker reference such as `Spotter Network #12345` in the broadcast title. Only Oklahoma-region GPS fixes under 15 minutes old qualify. Titles can also specify `GPS: 35.50, -97.50` directly. Titles come from [noembed](https://noembed.com/) or DecAPI and may be cached. Title coordinates are self-reported and may be out of date. Names and hometowns are never used as locations. The broadcast checker saves no GPS coordinates.
 
-## Historical simulations
-
-In **Grid View**, open **Upload Local Assets → Simulations**. Drag any historical broadcasts onto regular tiles alongside your other assets. Select **Play simulation** above the grid to start the shared clock. The September 11, 2001 preset starts paused at 08:48:00 Eastern time. Recordings may contain distressing footage. Play, pause, restart or jump to a time in the replay without replacing your regular grid.
-
-| Broadcast | Eastern time | Video offset |
-| --- | --- | --- |
-| [CNN](https://www.youtube.com/watch?v=aATjeEmG6GU) | 08:48:00 | 00:00:39 |
-| [ABC](https://www.youtube.com/watch?v=1EXx33LhlI8) | 08:51:00 | 01:51:25 |
-| [CBS](https://www.youtube.com/watch?v=VsVyODADkWk) | 08:50:00 | 00:00:20 |
-| [NBC](https://youtu.be/OtZKEjr-Sfg) | 08:51:00 | 00:00:05 |
-
-Use **Add broadcast** to enter a network, YouTube link, Eastern time and corresponding video offset (HH:MM:SS). The replay supports up to 12 recordings. Export the current simulation before importing another or resetting it. JSON contains links and timing data only. The shared clock uses the supplied anchors, so edits in the recordings, ads or buffering can affect alignment. Use **Use local video** on a tile to play a matching recording from your device with the same time offset. Recordings stay in this tab until reload. After choosing a local file for every broadcast, click **Export package** to save the timing and recordings together in an .oklasim file. Use **Import** to load it on another device, then drag its broadcasts into Grid View. Use only recordings you have permission to share. **Export JSON** saves timing and links without recordings. The signed value next to playback time is the measured difference from the simulation clock in seconds. If a player stalls or reports an error, use **Retry** to reload that tile at the current simulation time. Each tile’s YouTube link opens YouTube at the corresponding time.
-
 ## Build a Grid View
 
 **Add a YouTube video.** In **Upload Local Assets**, paste a video, Shorts, live or youtu.be link, optionally name it, then choose **Add YouTube video**. Drag the new asset to a grid tile or TV Guide player. You can also drag a YouTube link onto a tile header. Check **Save on this device** before adding to keep the link across sessions. The video stays on YouTube. Playback requests muted autoplay. Use ↗ if the provider restricts embedding.
