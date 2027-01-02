@@ -2852,7 +2852,7 @@ function setupChase(){
     const age=(Date.now()-when)/60000;
     const tint=id==='snAgeRing'?(age<15?'#43efae':age<30?'#ffc04b':'#8997aa'):id==='snChasers'&&age>=30?'#9daebf':color;
     const pin=point(...f.geometry.coordinates,p.title,p.body+'\n'+chaseRange(origin,ll(f.geometry.coordinates)),tint,snBase);
-    if(id==='snChasers'&&heading!=null)pin.properties.heading=heading;
+    if(id==='snChasers'&&heading>0)pin.properties.heading=heading;
     return pin
    })
   },snBase)
