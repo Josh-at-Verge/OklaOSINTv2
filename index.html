@@ -161,6 +161,26 @@
 .layoutDiagram .featured,#layoutPanel [aria-checked=true] i{background:#57d6bb}
 #layoutPanel [aria-checked=true] i.featured{background:#b1ffeb}
 @media(max-width:365px){#wall #bar #layoutTrigger{width:92px}}
+.simSetup{display:grid;gap:8px;margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:9px}
+.simSetup>div,.simReplay header{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.simSetup>div button{flex:1}
+.simSetup form{display:grid;gap:7px;margin-top:8px}
+.simSetup form input{min-width:0;width:100%;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:inherit}
+.simSetup label input{max-width:60%}
+.simSetup summary{cursor:pointer}
+.simSetup p,.simSetup small{margin:0;overflow-wrap:anywhere}
+.simReplay{background:#080e16;color:#edf4ff;width:96vw;max-width:none;height:94dvh;max-height:none;border:1px solid #385066;border-radius:12px;padding:14px}
+.simReplay[open]{display:grid;grid-template-rows:auto auto 1fr auto;gap:12px}
+.simReplay::backdrop{background:#020509de}
+.simReplay strong,.simReplay a,.simSetup strong{color:var(--mint,#52e6bf)}
+.simReplay time{margin-right:auto;font:bold 20px monospace}
+.simReplay input[type=range]{width:100%;accent-color:var(--mint)}
+.simGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));grid-auto-rows:minmax(260px,1fr);gap:8px;overflow:auto}
+.simGrid article{background:#030609;display:grid;grid-template-rows:auto 1fr;min-width:0;border-radius:8px;overflow:hidden}
+.simGrid header{background:#172431;padding:9px;justify-content:space-between;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.simGrid article>div{min-height:0}
+.simGrid iframe{display:block;width:100%;height:100%;border:0}
+.simReplay small{color:#b6c7d8}
 .mediaYoutube{display:grid;gap:6px;margin:9px 0;padding:9px 0;border-block:1px solid var(--line)}
 .mediaYoutube input{box-sizing:border-box;width:100%;min-width:0;padding:8px;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:6px}
 .mediaYoutube button{justify-self:end}
@@ -4932,10 +4952,134 @@ function attachMedia(a){
   if(x.src)URL.revokeObjectURL(x.src);syncWeather('localMedia');directoryList()
  }
 }
+function simulationControls(body){
+ const preset={format:'OklaOSINT Simulation',version:1,name:'September 11, 2001',date:'2001-09-11',start:'08:48:00',assets:[
+  ['CNN','aATjeEmG6GU','08:48:00',17],['ABC','1EXx33LhlI8','08:51:00',6681],['CBS','VsVyODADkWk','08:50:00',20]
+ ].map(([name,id,time,offset])=>({name,url:'https://www.youtube.com/watch?v='+id,time,offset}))};
+ const stamp=n=>[Math.floor(n/3600),Math.floor(n/60)%60,Math.floor(n)%60].map(v=>String(v).padStart(2,'0')).join(':');
+ function seconds(s){
+  if(typeof s!=='string'||!/^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(s))throw Error('Use HH:MM:SS for Eastern time.');
+  return s.split(':').reduce((a,b)=>a*60+Number(b),0)
+ }
+ function clean(d){
+  const valid=s=>typeof s==='string'&&s.trim()&&s.length<=100;
+  if(d?.format!==preset.format||d.version!==1||!valid(d.name)||!/^\d{4}-\d\d-\d\d$/.test(d.date)||!Number.isFinite(Date.parse(d.date))||!Array.isArray(d.assets)||!d.assets.length||d.assets.length>12)throw Error('Choose a simulation JSON with 1–12 broadcasts.');
+  seconds(d.start);
+  return {format:preset.format,version:1,name:d.name,date:d.date,start:d.start,assets:d.assets.map(a=>{
+   const id=typeof a?.url==='string'&&youtubeVideoId(a.url);
+   if(!id||!valid(a.name)||!Number.isInteger(a.offset)||a.offset<0||a.offset>=86400)throw Error('Check the broadcast name, YouTube URL and video offset.');
+   seconds(a.time);
+   return {name:a.name,url:'https://www.youtube.com/watch?v='+id,time:a.time,offset:a.offset}
+  })}
+ }
+ let data=preset;
+ const key=storage+'.simulation';
+ try{data=clean(JSON.parse(localStorage.getItem(key)))}catch{}
+ const area=node('section');area.className='simSetup';
+ area.innerHTML=`<strong>Simulations</strong><p class="hint"></p><button class="simLaunch">Open replay grid</button><div><button>Import</button><button>Export</button><button>Reset</button></div><input type="file" accept=".json,application/json" hidden><details><summary>Add broadcast</summary><form><input required maxlength="100" placeholder="Network name" aria-label="Network name"><input required placeholder="YouTube URL" aria-label="Simulation YouTube URL"><label>Time (ET)<input required type="time" step="1" value="08:48:00"></label><label>Video offset<input required placeholder="HH:MM:SS" value="00:00:00"></label><button>Add broadcast</button></form></details><small role="status"></small>`;
+ body.insertBefore(area,el('mediaList'));
+ const [launch,load,download,reset]=area.querySelectorAll('button'),file=area.querySelector('input'),form=area.querySelector('form'),status=area.querySelector('small');
+ function draw(){area.querySelector('p').textContent=data.name+' · '+data.start+' ET · '+data.assets.map(a=>a.name).join(', ')}
+ function set(d){
+  data=clean(d);draw();status.textContent='Simulation saved on this device.';
+  try{localStorage.setItem(key,JSON.stringify(data))}catch{status.textContent='Tab only. Export to keep a copy.'}
+ }
+ draw();
+ load.onclick=()=>file.click();
+ file.onchange=async()=>{
+  const f=file.files[0];file.value='';if(!f)return;
+  try{if(f.size>65536)throw Error('Choose a file under 64 KB.');set(JSON.parse(await f.text()))}catch(e){status.textContent='Import failed. '+e.message}
+ };
+ download.onclick=()=>{
+  const a=node('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download='OklaOSINT-'+data.date+'-simulation.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ };
+ reset.onclick=()=>{if(confirm('Restore the original three broadcasts? Export first to keep changes.'))set(preset)};
+ form.onsubmit=e=>{
+  e.preventDefault();const [name,url,time,offset]=[...form.querySelectorAll('input')].map(i=>i.value.trim());
+  try{set({...data,assets:[...data.assets,{name,url,time:time.length===5?time+':00':time,offset:seconds(offset)}]});form.reset()}catch(err){status.textContent=err.message}
+ };
+ launch.onclick=()=>{
+  const dlg=node('dialog');dlg.className='simReplay';dlg.setAttribute('aria-label','Historical simulation');
+  dlg.innerHTML=`<header><strong></strong><time></time><button>Play</button><button>Restart</button><input type="time" aria-label="Jump to Eastern time" step="1"><button>Jump</button><button>Close</button></header><input type="range" step="1" aria-label="Simulation time"><div class="simGrid"></div><small>Historical replay · Eastern time · Recordings start muted. Use a player’s volume control for sound. Coverage may include distressing footage.</small>`;
+  document.body.append(dlg);dlg.showModal();
+  dlg.querySelector('strong').textContent='SIMULATION · '+data.name;
+  const [play,restart,jump,close]=dlg.querySelectorAll('button'),target=dlg.querySelector('input[type=time]'),slider=dlg.querySelector('input[type=range]'),grid=dlg.querySelector('.simGrid'),clock=dlg.querySelector('time'),start=seconds(data.start);
+  const rows=data.assets.map(a=>{
+   const tile=node('article'),head=node('header'),link=node('a',a.name+' ↗'),label=node('span'),screen=node('div');
+   link.target='_blank';link.rel='noopener noreferrer';head.append(link,label);tile.append(head,screen);grid.append(tile);
+   return {a,base:seconds(a.time)-a.offset,screen,label,link,id:youtubeVideoId(a.url)}
+  });
+  slider.min=Math.max(0,Math.min(start,...rows.map(r=>r.base)));slider.max=86399;target.value=data.start;
+  jump.onclick=()=>{if(target.value)seek(Math.max(+slider.min,seconds(target.value.length===5?target.value+':00':target.value)))};
+  let running=false,at=start,mark=performance.now(),last=-1,closed=false;
+  const now=()=>Math.min(86399,at+(running?(performance.now()-mark)/1000:0));
+  function sync(force=false){
+   if(closed)return;
+   const t=now(),whole=Math.floor(t);
+   if(!force&&last===whole)return;
+   last=whole;
+   if(t>=86399){running=false;at=86399}
+   clock.textContent=stamp(whole)+' ET';slider.value=whole;play.textContent=running?'Pause':'Play';
+   for(const r of rows){
+    const pos=t-r.base,player=r.player;
+    r.link.href=r.a.url+'&t='+Math.max(0,Math.floor(pos))+'s';
+    r.label.textContent=pos<0?'Starts '+stamp(r.base):stamp(pos);
+    if(pos<0){
+     if(r.active&&player)player.pauseVideo();
+     r.active=false;r.screen.hidden=true;continue
+    }
+    r.screen.hidden=false;
+    if(r.error){r.label.textContent=r.error;continue}
+    if(!r.ready){r.label.textContent='Loading · '+stamp(pos);continue}
+    const length=player.getDuration();
+    if(length>0&&pos>=length){r.label.textContent='Ended';if(r.active)player.pauseVideo();r.active=false;continue}
+    const state=player.getPlayerState();
+    if(running&&state===1&&(force||!r.active||Math.abs(player.getCurrentTime()-pos)>2))player.seekTo(pos,true);
+    if(running&&state!==1){
+     r.label.textContent=r.tries>=2&&state!==3?'Use network link ↗':state===3?'Buffering…':state===2?'Paused · press Play':'Starting · '+stamp(pos);
+     if(!force&&(state===-1||state===5)&&whole-r.retry>=5&&r.tries<2){
+      r.retry=whole;r.tries++;player.seekTo(pos,true);player.playVideo()
+     }
+    }
+    if(force||!r.active){r.retry=whole;r.tries=0;if(running){if(state!==1){player.loadVideoById(r.id,pos);player.playVideo()}}else if(state===1||state===3||state===2){player.pauseVideo();player.seekTo(pos,true)}else if(force)player.cueVideoById?.(r.id,pos)}
+    
+    r.active=true
+   }
+  }
+  function seek(t,go=running){at=t;mark=performance.now();running=go;sync(true)}
+  play.onclick=()=>seek(now(),!running);
+  restart.onclick=()=>seek(start,false);
+  slider.oninput=()=>seek(+slider.value);
+  close.onclick=()=>dlg.close();
+  const timer=setInterval(()=>sync(),200);
+  let attempts=0;
+  const api=setInterval(()=>{
+   if(!window.YT?.Player){
+    if(++attempts>=100){clearInterval(api);for(const r of rows)r.error='Player unavailable · use ↗';sync(true)}
+    return
+   }
+   clearInterval(api);
+   for(const r of rows){
+    const holder=node('div');r.screen.append(holder);
+    r.player=new YT.Player(holder,{width:'100%',height:'100%',videoId:r.id,playerVars:{origin:location.origin,playsinline:1,rel:0,start:Math.max(0,start-r.base)},events:{
+     onReady:()=>{if(closed)return;r.player.mute();r.ready=true;r.active=false;last=-1;sync()},
+     onError:()=>{r.error='Unavailable · use ↗';last=-1},
+     onAutoplayBlocked:()=>{r.label.textContent='Press Play in video'}
+    }})
+   }
+  },100);
+  if(!window.YT?.Player&&!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')){
+   const script=node('script');script.src='https://www.youtube.com/iframe_api';script.onerror=()=>script.remove();document.head.append(script)
+  }
+  dlg.onclose=()=>{closed=true;clearInterval(api);clearInterval(timer);for(const r of rows)r.player?.destroy();dlg.remove()};
+  sync()
+ }
+}
 function mediaControls(local){
  const body=node('div');body.className='mediaLibrary';
  body.innerHTML=`<p class="hint">Images, video, audio or TXT · Start at the Reference Point. Drag pins on Map View to reposition.</p><label>Save on this device<input id="keepMedia" type="checkbox"></label><button id="pickMedia">＋ Add local assets</button><input hidden multiple type="file" id="mediaFiles" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.mp4,.webm,.mov,.mp3,.wav,.ogg,.m4a,.txt"><form class="mediaYoutube"><label for="mediaUrl">YouTube URL</label><input id="mediaUrl" type="text" inputmode="url" placeholder="Paste a YouTube video link" required autocomplete="off"><input id="mediaTitle" placeholder="Video name (optional)" aria-label="Video name" maxlength="96"><button type="submit">＋ Add YouTube video</button></form><p role="status" class="hint" id="mediaStatus"></p><div id="mediaList"></div>`;
- local.append(body);
+ local.append(body);simulationControls(body);
  const files=el('mediaFiles'),keep=el('keepMedia'),status=el('mediaStatus');
  keep.disabled=!mediaDB;
  const url=el('mediaUrl'),title=el('mediaTitle');
