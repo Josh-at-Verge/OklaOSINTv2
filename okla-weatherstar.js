@@ -3,7 +3,7 @@
  const query=new URLSearchParams(location.search);
  if(query.get('oklaGrid')!=='1')return;
  document.addEventListener('DOMContentLoaded',()=>{
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 100"><rect x="2" y="2" width="126" height="96" rx="12" fill="#0765c4" stroke="white" stroke-width="3"/><g fill="white" font-family="Arial,sans-serif" font-size="23" font-weight="900"><text x="9" y="29">The</text><text x="9" y="59">Weather</text><text x="9" y="87">Channel</text></g></svg>';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 100"><rect x="2" y="2" width="126" height="96" rx="19" fill="#183bc9" stroke="white" stroke-width="4"/><g fill="white" font-family="Arial,sans-serif" font-size="26" font-weight="900" text-anchor="middle"><text x="65" y="31" textLength="47" lengthAdjust="spacingAndGlyphs">THE</text><text x="65" y="59" textLength="110" lengthAdjust="spacingAndGlyphs">WEATHER</text><text x="65" y="87" textLength="110" lengthAdjust="spacingAndGlyphs">CHANNEL</text></g></svg>';
   for(const img of document.querySelectorAll('img[src*="logo-corner.svg"]')){
    img.src='data:image/svg+xml,'+encodeURIComponent(svg);img.alt='The Weather Channel'
   }

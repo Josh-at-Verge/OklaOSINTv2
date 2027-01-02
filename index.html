@@ -477,7 +477,7 @@ h2,.micro{font-size:11px;letter-spacing:1.45px;text-transform:uppercase;color:va
 @media(max-width:850px){#wall #bar #gridPreset{max-width:145px;width:auto}}
 #tileNotice{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #wall:not(.singlePlayer) .feed:not(.feedWide,:fullscreen)>.row{cursor:grab;touch-action:none;user-select:none}
-#wall .feed button.grip{font-size:20px;padding:0 2px;cursor:grab;color:#94aaba;touch-action:none}
+#wall .feed button.starMusic[aria-pressed=true]{color:var(--mint)}#wall .feed button.grip{font-size:20px;padding:0 2px;cursor:grab;color:#94aaba;touch-action:none}
 #wall .feed:is(.feedWide,:fullscreen) .grip,#cells .feed:only-child .grip{display:none}
 #cells.movingTiles iframe{pointer-events:none}
 #cells .feed.moving{opacity:.5}
@@ -3458,7 +3458,7 @@ const mapAssets=[1,2,3,4].map(n=>({key:n===1?'weather:radar':'weather:radar:'+n,
 const radarAsset=mapAssets[0];
 const retroAsset={key:'weather:retro',x:{kind:'RADAR',name:'WeatherStar',provider:'WeatherStar 4000+',color:'#ffbb68',retro:true}};
 const wsScreens={'hazards':'Hazards','active-warnings':'Active warnings','current-weather':'Current conditions','latest-observations':'Latest observations',hourly:'Hourly forecast','hourly-graph':'Hourly graph',travel:'Travel forecast','regional-forecast':'Regional forecast','local-forecast':'Local forecast','extended-forecast':'Extended forecast',almanac:'Almanac','spc-outlook':'SPC outlook',climate:'Climate information',radar:'Local radar','future-radar':'Future radar'};
-const wsDefaults={music:false,volume:'0.25',mode:'auto',units:'us',speed:'1',refreshTime:'600000',lines:'off',kiosk:true,disabled:['hourly','travel']};
+const wsDefaults={music:false,volume:'0.25',mode:'auto',units:'us',speed:'1',refreshTime:'600000',lines:'auto',kiosk:true,disabled:Object.keys(wsScreens).filter(key=>!['hazards','active-warnings','current-weather','latest-observations','radar'].includes(key))};
 function retroURL(ratio=16/9,preview=false){
  const [lat,lon,city]=origin,s={...wsDefaults,...pref.weatherStar};
  const viewMode=s.mode==='auto'?(ratio<.87?'portrait-enhanced':ratio<1.54?'standard':'wide-enhanced'):s.mode;
@@ -3480,7 +3480,7 @@ function placeRetro(frame){
   target.searchParams.set('kiosk','true');target.searchParams.set('speed','1')
  }
  const url=target.href;
- const policy=(!preview&&pref.weatherStar?.music===true?'autoplay':"autoplay 'none'")+"; geolocation 'none'";
+ const policy=(!preview&&!cycle&&pref.weatherStar?.music===true?'autoplay':"autoplay 'none'")+"; geolocation 'none'";
  if(frame.allow!==policy)frame.allow=policy;
  if(frame.src!==url)frame.src=url;
  frame.title='WeatherStar · '+origin[2]+' · WeatherStar 4000+ by Matt Walsh'
@@ -3495,6 +3495,17 @@ function showRetro(box){
   timer=setTimeout(()=>placeRetro(frame),300)
  });
  observer.observe(frame);placeRetro(frame);el('countyAlert')?.drawWarnings?.()
+}
+function syncStarMusic(b){
+ const on=pref.weatherStar?.music===true;
+ b.setAttribute('aria-pressed',String(on));
+ b.title=on?'Turn WeatherStar music off':'Turn WeatherStar music on';
+ b.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="vertical-align:middle"><path d="M9 18V5l12-3v13M9 9l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/>'+(on?'':'<path d="M2 2l20 20" stroke-width="3"/>')+'</svg>'
+}
+function setStarSettings(next){
+ pref.weatherStar={...wsDefaults,...next};save();
+ document.querySelectorAll('.starMusic').forEach(syncStarMusic);
+ document.querySelectorAll('iframe.retroWX').forEach(placeRetro)
 }
 function weatherStarSettings(){
  const dlg=node('dialog'),form=node('form'),s={...wsDefaults,...pref.weatherStar};
@@ -3529,7 +3540,7 @@ function weatherStarSettings(){
  const error=node('small'),actions=node('footer'),cancel=node('button','Cancel'),reset=node('button','Defaults'),apply=node('button','Apply');
  error.role='alert';cancel.type=reset.type='button';cancel.onclick=()=>dlg.close();
  function update(next){
-  pref.weatherStar=next;save();dlg.close();document.querySelectorAll('iframe.retroWX').forEach(placeRetro)
+  dlg.close();setStarSettings(next)
  }
  reset.onclick=()=>update(wsDefaults);
  actions.append(reset,cancel,apply);form.append(screens,error,actions);
@@ -5372,7 +5383,11 @@ function stillFrame(x,box){
 function makeTile(a){
  const {x,dir,key}=a,card=node('article'),head=node('div'),title=node('strong',x.name),box=node('div');
  card.className='feed';card.dataset.key=key;if(!standaloneFeed)reorderable(card,head,a);head.className='row';title.title=x.name+' · '+(x.provider||layers[x.kind][0]);title.style.color=x.windy?'#ff9670':x.color||layers[x.kind][1];head.append(title);
- if(x.retro)head.append(gridButton('WeatherStar settings','⚙',weatherStarSettings));
+ if(x.retro){
+ const music=gridButton('WeatherStar music','',()=>setStarSettings({...pref.weatherStar,music:!pref.weatherStar?.music}));
+ music.className='starMusic';syncStarMusic(music);
+ head.append(music,gridButton('WeatherStar settings','⚙',weatherStarSettings))
+}
  let layersButton;
  if(x.radar){
   layersButton=gridButton('Grid Map layers','☷ Layers',()=>{});layersButton.className='gridLayerButton';head.append(layersButton);
