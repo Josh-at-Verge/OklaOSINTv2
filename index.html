@@ -734,7 +734,7 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 <form class="row" id="location"><input id="zip" aria-label="Oklahoma ZIP code" pattern="[0-9]{5}" inputmode="numeric" maxlength="5" required><button>Go</button><span id="place"></span></form><small id="msg" role="status"></small></section><div id="railBody">
 <section><div class="row"><h2><button class="paneToggle" id="searchToggle" aria-expanded="true" aria-controls="find list">Search Assets</button></h2><small class="push" id="count" aria-live="polite"></small></div><input type="search" id="find" placeholder="Search all assets and layers…" aria-label="Search Assets" aria-controls="list"></section>
 <div id="list" hidden></div>
-<section><div class="row"><h2><button class="paneToggle" id="sourcesToggle" aria-expanded="true" aria-controls="layers">Data Sources</button></h2><button id="all" title="Live cameras and NWS weather radar" class="link push">All</button><button id="none" class="link">None</button></div><div id="layers"></div></section>
+<section><div class="row"><h2><button class="paneToggle" id="sourcesToggle" aria-expanded="true" aria-controls="layers">Data Sources</button></h2><button id="allMap" title="Enable all map sources and layers" class="link push">All</button><button id="all" title="Live cameras and NWS weather radar" class="link">Core</button><button id="none" class="link">None</button></div><div id="layers"></div></section>
 <section id="assetSection"><h2><button class="paneToggle" id="assetToggle" aria-controls="assetUploads" aria-expanded="false">Upload Local Assets</button></h2><div id="assetUploads" hidden></div></section>
 <section id="mapSection"><h2><button class="paneToggle" id="mapToggle" aria-controls="mapUploads" aria-expanded="false">Upload Local Data</button></h2><div id="mapUploads" hidden></div></section>
 </div><footer id="railFooter"><span>Oklahoma</span><button id="keyToggle" aria-expanded="false" aria-controls="keyPanel">API Keys</button><time id="clock"></time>
@@ -1224,8 +1224,31 @@ function change(){
  syncOther();counts();
  filter()
 }
-el('none').onclick=()=>{resetExtras();enabled.clear();change()};
-el('all').onclick=()=>{enabled.delete('MESO');Object.keys(layers).filter(k=>k!=='OTHER'&&k!=='MESO'&&!tvStations[k]).forEach(k=>enabled.add(k));change()};
+function selectMapSources(mode){
+ closeView();
+ enabled.clear();
+ const all=mode==='all';
+ if(mode!=='none')for(const k of Object.keys(layers)){
+  if(k!=='OTHER'&&(all||(!tvStations[k]&&k!=='MESO')))enabled.add(k)
+ }
+ const trails=el('layers').querySelector('.airTrailSetting');
+ if(all&&trails&&!trails.checked){trails.checked=true;trails.onchange()}
+ const changed=new Set();
+ saved.clear();
+ for(const o of Object.values(extras)){
+  if(o.input.checked!==all){
+   o.input.checked=all;
+   changed.add(o.id==='wxheat'?extras.weather:o)
+  }
+  if(all&&!o.id.startsWith('file'))saved.add(o.id)
+ }
+ pref.extra=[...saved];pref.splitStationLayers=true;
+ change();
+ for(const o of changed)refresh(o)
+}
+el('allMap').onclick=()=>selectMapSources('all');
+el('all').onclick=()=>selectMapSources('core');
+el('none').onclick=()=>selectMapSources('none');
 const searchCache=new Map(),searchJobs=new Map(),indexed=new WeakMap();
 const aliases={...Object.fromEntries(Object.keys(tvStations).map(id=>[id,'YouTube Live TV local news television weather '+tvStations[id][3]])),MCWX:'Mike Collier Weather Hazcams',KSWO:'7 News tower camera snapshot',KJRH:'2 News Oklahoma camera snapshot',OSU:'Oklahoma State University campus Stillwater student union webcam',OMRA:'Oklahoma Model Railroad Association trains BNSF Nowers railcam OKC',BELLE:'Oklahoma Lake Eufaula dock fishing Checotah',OTHER:'Other cameras',alpr:'DeFlock ALPR automated license plate readers cameras',flock:'Flock Safety ALPR automated license plate reader cameras DeFlock',RADAR:'NWS weather radar reflectivity',ODOT:'ODOT traffic cameras',KFOR:'KFOR cameras',KWTV:'KWTV news 9 news on 6 cameras',MESO:'Oklahoma Mesonet stations',weather:'Mesonet weather metrics',ir:'satellite infrared',vis:'satellite visible',spc:'storm prediction center severe forecast',storm:'hail wind tornado storm reports',alternate:'ODOT roads',flow:'congestion',ev:'electric vehicle chargers',rail:'railroad crossings',hot:'NASA FIRMS thermal fire',fires:'wildfire WFIGS',aqi:'air quality index AirNow',lake:'USGS lake water',gauge:'USGS river water gauges',river:'USGS rivers water flow',quake:'USGS seismic',fema:'disasters',sun:'sunrise sunset terminator',county:'counties',town:'cities towns municipal boundaries',dry:'USDM',tracks:'historic tornadoes'};
 const normalize=v=>String(v??'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -1307,7 +1330,7 @@ function setPane(mode){
  el('searchToggle').setAttribute('aria-expanded',String(search));
  el('sourcesToggle').setAttribute('aria-expanded',String(sources));
  el('find').hidden=el('count').hidden=!search;el('list').hidden=!search||!query();
- el('layers').hidden=el('all').hidden=el('none').hidden=!sources;
+ el('layers').hidden=el('allMap').hidden=el('all').hidden=el('none').hidden=!sources;
  el('railBody').scrollTop=0
 }
 el('searchToggle').onclick=()=>{
@@ -1433,7 +1456,7 @@ function focusHundred(ref){
 el('restorePoint').onclick=()=>clearPointFocus(true);
 el('layers').addEventListener('change',()=>clearPointFocus(),true);
 el('find').addEventListener('input',()=>clearPointFocus(),true);
-for(const id of ['none','all'])el(id).addEventListener('click',()=>clearPointFocus(),true);
+for(const id of ['none','all','allMap'])el(id).addEventListener('click',()=>clearPointFocus(),true);
 
 function locate(p,zip,focus=false){
  if(!focus)clearPointFocus();
@@ -1529,7 +1552,7 @@ function add(d,id,name,color,url,get,minutes=15){
 }
 function readingsOn(){return !!(extras.weather?.input.checked||extras.wxheat?.input.checked)}
 function activeSource(o){return o.id==='weather'?readingsOn():o.id!=='wxheat'&&o.input.checked}
-function resetExtras(){closeView();for(const o of Object.values(extras))if(o.input.checked){o.input.checked=false;o.input.onchange()}setTimeout(counts)}
+
 function clearExtra(o){
  if(o.radioOverlay&&radioDetails.has(map))delete radioDetails.get(map)[o.id];
  if(o.id==='weather'){weatherMarkers.forEach(m=>m.remove());weatherMarkers=[];el('wxlegend').hidden=true}
@@ -2099,7 +2122,7 @@ function setupExtras(){
  bindPicker(windyButton,windyAsset);windyButton.onclick=()=>wall.hidden?openWindy():toggleTile(windyAsset);
  add(closedCams,'flock','Flock cameras','#fa92d7','https://haveibeenflocked.com/america-is-flocked',flockRecords,7*24*60);
  add(closedCams,'alpr','Other ALPR cameras','#67d6ff','https://deflock.me/',flockRecords,7*24*60);
- menus.addEventListener('change',counts);el('all').textContent='Core';el('all').addEventListener('click',counts);
+ menus.addEventListener('change',counts);
  const legend=node('div');legend.id='wxlegend';legend.hidden=true;el('map').after(legend);
  if(!pref.splitStationLayers&&saved.has('weather'))saved.add('wxheat');
  add(wx,'weather','Station readings','#86dbc7','https://www.mesonet.org/',observations,5);
