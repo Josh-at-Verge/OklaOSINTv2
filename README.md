@@ -200,7 +200,7 @@ Use longitude and latitude coordinates. Point, line, polygon, multipart and KML 
 
 ### Local Media
 
-**Live Broadcasts → Local Media** groups confirmed YouTube broadcasts under Live now with a red Live badge. Offline Streams is collapsed by default. Unverified channels stay below both groups until a check succeeds.
+**Live Broadcasts → Local Media** shows a single channel list with live feeds first and a live count. Use the map toggle or YouTube link beside each channel. In Grid View, hover to preview, drag to a tile or click to add or remove a channel.
 
 YouTube Live also features Visit Elk City’s [downtown](https://www.youtube.com/watch?v=pXPVFYzxe3s) and [southeast](https://www.youtube.com/watch?v=uYSHeOIj9zM) cameras, [Visit Woodward](https://www.youtube.com/watch?v=bBhZoLZBmNs), [KFDX/KJTL Lawton](https://www.youtube.com/watch?v=n7uM73bpS3E) and [Central OK Wildlife](https://www.youtube.com/watch?v=gvJUnZHGNzs). Pins are approximate, with only a regional marker for the bird feeder. Stream availability depends on each publisher.
 
