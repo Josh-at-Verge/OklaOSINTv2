@@ -16,6 +16,14 @@ For example, is rain affecting a stretch of I-40? Start with National Weather Se
 
 ## Explore the map
 
+Expand the lower-left coordinates to see distance and bearing from the reference point, approximate scale, Maidenhead locator, nearby city, county, elevation and point-specific warnings. Choose **Map center** or **Cursor**. Hold Shift to freeze the cursor position and click the coordinates to copy them. While expanded, the panel sends the selected coordinates to [NWS](https://www.weather.gov/documentation/services-web-api) and [Open-Meteo elevation](https://open-meteo.com/en/docs/elevation-api). These lookups do not change your reference point or county alert settings.
+
+Find **Mesonet Stations** and **Alerts** under **Weather**. Find FEMA declarations under **Environment**.
+
+**Weather Alert** under Reference Point checks [NWS alerts](https://www.weather.gov/documentation/services-web-alerts) for the selected county every 30 seconds while the page is open. It starts off and remembers your choice. Active warning headlines are spoken once per alert ID during each monitoring session. Select **Read** to hear any listed alert. Moving the reference point restarts monitoring. Browsers can delay background checks or block speech. Keep official emergency notifications enabled.
+
+Select a live camera to see nearby conditions below the video. The panel checks NWS warnings at the mapped location every minute and shows readings from the nearest Oklahoma Mesonet station within 60 miles. Check the station distance and observation time. Camera locations can be approximate. Follow the **NWS warnings** link for official updates.
+
 1. Set a **Reference Point** with a ZIP code or choose **Use location**. Switch between **Local** and **Statewide** to change the map extent.
 2. Open **Data Sources** or **Search Assets**. Filter by **Map** for the main map, **Grid** for standalone tiles or **Layers** for overlays inside a Grid Map. **All** shows every capability.
 3. Select a marker to inspect the source. Choose **Add to grid** to keep it in view while you explore. **Core** enables cameras and NWS radar. **None** clears the selected sources.
@@ -35,6 +43,18 @@ Zoom into clusters to inspect individual assets. **Restore map** brings back the
 In a **Grid Map**, click a point, pick 1–35 nearby assets and choose **Load nearest**. This sets the session reference point, keeps that map and replaces the other tiles. Save your current dashboard first if you want to return to it. The picker uses your Nearest providers, Mesonet and multiple-direction settings. The selected map takes the largest or most central slot, with nearby assets arranged by compass direction where possible. Choosing more tiles than the current layout holds switches to Auto.
 
 ODOT selection favors the available direction facing the reference point, including diagonal headings. The labels describe nominal camera directions. They do not guarantee a clear view of the point.
+
+## Weather Models
+
+In **Data Sources → Weather Models**, choose a model and a layer. In each Grid Map use **Layers → Weather Models**. Each map remembers its own forecast choices. **Show forecast** temporarily replaces the observed NWS radar on that map. Turn it off or press × on the forecast timeline to restore the radar preference.
+
+- **HRRR future radar** uses [Iowa Environmental Mesonet forecast tiles](https://mesonet.agron.iastate.edu/GIS/model.phtml). Choose simulated reflectivity or precipitation type. The 73 frames cover initialization through forecast hour 18 at 15-minute intervals. The initial selection advances to the next quarter hour when the last complete run is available. Earlier frames are predictions from that run, including when their valid time has passed.
+- **Hourly fields** use [Open-Meteo](https://open-meteo.com/) forecasts from HRRR, RRFS, ECMWF IFS, GFS and NBM. Choose temperature, dew point, humidity, wind, gusts, hourly precipitation, CAPE, cloud cover, hourly snowfall or visibility. Switch readings and shading separately. Each map samples its visible area after panning or zooming. Shading interpolates up to 45 points, so zoom in for more local detail. HRRR, RRFS and NBM use a continental U.S. sampling window (25–49°N, 125–66°W, excluding some offshore corners). Choose GFS or ECMWF for wider coverage. It cannot resolve all local details of the native models. The reference point reading comes from a separate point forecast.
+- **Playback** works on the map or in the menu. Drag the timeline, adjust opacity, change speed or turn looping off. The displayed time is Central time. Model initialization times marked Z are UTC. Hourly data may end before +48 h. Missing data is never treated as zero.
+- **Linked maps** — Enable **Link forecast times** or **Link map views** on two or more Grid Maps to coordinate them. Hourly layers round to the nearest hour within range.
+- **Data use** — active forecast layers request shared, cached data in the browser. Open-Meteo receives the coordinates used for forecasts. Its [free tier](https://open-meteo.com/en/pricing) has usage limits and is for noncommercial use. [Open-Meteo attribution and terms](https://open-meteo.com/en/terms) · [NOAA HRRR](https://rapidrefresh.noaa.gov/hrrr/) · [ECMWF](https://www.ecmwf.int/en/forecasts/datasets/open-data).
+
+**Forecast imagery is simulated.** Check [official NWS warnings](https://www.weather.gov/oun/) and observed radar for current hazards.
 
 ## Storm Chasing
 
