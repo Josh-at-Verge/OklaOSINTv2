@@ -4925,6 +4925,7 @@ function attachMedia(a){
   if(!confirm('Remove '+x.name+' from this dashboard and its local library?'))return;
   if(a.saved)try{await mediaStore(st=>st.delete(a.key))}catch{el('mediaStatus').textContent='Unable to remove the saved file.';return}
   a.marker?.remove();a.popup?.remove();clearPreview();line.remove();mediaLibrary.delete(a.key);byKey.delete(a.key);
+  if(pref.dashboardVideos){pref.dashboardVideos=pref.dashboardVideos.filter(v=>v.key!==a.key);save()}
   if(gridItems.includes(a))toggleTile(a);
   const index=pref.wallKeys?.indexOf(a.key);
   if(index>=0){pref.wallKeys.splice(index,1);pref.gridSlots?.splice(index,1);save()}
@@ -4995,6 +4996,35 @@ try{
  });
  for(const record of await mediaStore(st=>st.getAll())){const a=addMediaRecord(record);if(a)a.saved=true}
 }catch{mediaDB=null}
+
+// Dashboard links carry only a canonical video URL and display name, never file data.
+function dashboardVideos(keys){
+ const videos=[];
+ for(const key of new Set(keys)){
+  const x=mediaLibrary.get(key)?.x;
+  if(x?.youtubeId)videos.push({key,name:x.name,url:'https://www.youtube.com/watch?v='+x.youtubeId})
+ }
+ return videos
+}
+function restoreVideos(videos,attach){
+ const remap=new Map();
+ for(const {key,url,name} of videos){
+  const youtubeId=youtubeVideoId(url);
+  if(!youtubeId||!/^media:[a-f0-9-]{36}$/i.test(key)||typeof name!=='string')continue;
+  let id=key;
+  const same=a=>a?.x.youtubeId===youtubeId&&a.x.name===name;
+  if(byKey.has(key)&&!same(byKey.get(key))){
+   id=[...mediaLibrary.values()].find(a=>same(a)&&a.importKey===key)?.key||'media:'+crypto.randomUUID();
+   remap.set(key,id)
+  }
+  if(byKey.has(id))continue;
+  const a=addMediaRecord({key:id,media:'youtube',youtubeId,name,point:(origin||zips[pref.zip]||zips['73102']).slice(0,2)});
+  a.importKey=key;
+  if(attach)attachMedia(a)
+ }
+ return remap
+}
+if(Array.isArray(pref.dashboardVideos))restoreVideos(pref.dashboardVideos,false);
 
 const nearProviders=[...nearCameraProviders,'NATIONAL','LOCALTV','YTCAMS','CHASERS','KSWO','KJRH'];
 function nearDefaults(){return {providers:[...nearCameraProviders],directions:false,mesonet:false,gridMap:false}}
@@ -6361,6 +6391,15 @@ function cleanDashboard(d){
   check(key===null||key===false||str(key,2048)&&key&&key!==guideAsset.key);
   if(key)keys.add(key)
  }
+ const links=d.youtube??[];
+ check(Array.isArray(links)&&links.length<=GRID_LIMIT+2);
+ const seenVideos=new Set();
+ const youtube=links.map(v=>{
+  check(str(v?.key)&&/^media:[a-f0-9-]{36}$/i.test(v.key)&&keys.has(v.key)&&!seenVideos.has(v.key));
+  check(str(v.name,96)&&v.name.trim()&&str(v.url,2048));
+  const id=youtubeVideoId(v.url);check(id);seenVideos.add(v.key);
+  return {key:v.key,name:v.name.trim(),url:'https://www.youtube.com/watch?v='+id}
+ });
  const maps=d.maps.map((m,i)=>{
   if(!keys.has(mapAssets[i].key)||!m)return null;
   check(typeof m.layers==='object'&&m.layers);
@@ -6378,7 +6417,7 @@ function cleanDashboard(d){
   }
   return c
  });
- return {include:d.include===true,seconds:Number.isInteger(d.seconds)&&d.seconds>=5&&d.seconds<=86400?d.seconds:30,name:d.name.trim(),tiles,preset:d.preset,nearest,star,maps,guideSlots:guideSlots.slice()}
+ return {include:d.include===true,seconds:Number.isInteger(d.seconds)&&d.seconds>=5&&d.seconds<=86400?d.seconds:30,name:d.name.trim(),tiles,preset:d.preset,nearest,star,maps,youtube,guideSlots:guideSlots.slice()}
 }
 function captureDashboard(name){
  syncSlots();
@@ -6388,10 +6427,13 @@ function captureDashboard(name){
   ...c,metric:c.metric||weatherCode,alpha:c.alpha||pref.radarAlpha||70,
   layers:Object.fromEntries(dashLayers().map(k=>[k,layerEnabled(c,k)]))
  }:null);
- return cleanDashboard({name,tiles,guideSlots,preset:site?'auto':pref.gridPreset||'auto',nearest:nearSettings(),star:pref.weatherStar||wsDefaults,maps})
+ const youtube=dashboardVideos([...tiles.map(t=>t.key),...guideSlots]);
+ return cleanDashboard({name,tiles,guideSlots,youtube,preset:site?'auto':pref.gridPreset||'auto',nearest:nearSettings(),star:pref.weatherStar||wsDefaults,maps})
 }
 function restoreDashboard(d,cycling=false){
- const usable=d.tiles.filter(({key})=>{
+ const remap=restoreVideos(d.youtube||[],true);
+ const resolveKey=key=>remap.get(key)||key;
+ const usable=d.tiles.map(t=>({...t,key:resolveKey(t.key)})).filter(({key})=>{
   if(/^aviation:~?[0-9a-f]{6}$/.test(key))flightKey(key.slice(9));
   return byKey.has(key)||/^ps:ps(?:Dept[A-Z]|Site[012]):/.test(key)
  });
@@ -6408,13 +6450,14 @@ function restoreDashboard(d,cycling=false){
  });
  pref.nearestOptions=d.nearest;
  let missingGuide=0;
- pref.guideSlots=(d.guideSlots||[null,null]).map(key=>{
+ pref.guideSlots=(d.guideSlots||[null,null]).map(resolveKey).map(key=>{
   if(!key||guideSlotAsset(key))return key;
   missingGuide++;return false
  });
  if(usable.some(t=>t.key===retroAsset.key)||pref.guideSlots.includes(retroAsset.key))pref.weatherStar=d.star;
  pref.gridPreset=d.preset;gridPreset.value=d.preset;
  pref.wallKeys=usable.map(t=>t.key);pref.gridSlots=usable.map(t=>t.slot);
+ pref.dashboardVideos=dashboardVideos([...pref.wallKeys,...pref.guideSlots]);
  save();openWall(null,cycling);
  const missing=d.tiles.length-usable.length+missingGuide;
  if(missing)gridMessage(missing+' unavailable assets skipped. Local files must be added separately.')
@@ -6501,7 +6544,7 @@ function dashboardMenu(){
   const d=captureDashboard(name.value.trim()),i=saved.findIndex(v=>v.name===d.name);
   if(i>=0&&!confirm('Replace saved dashboard “'+d.name+'”?'))return;
   if(i>=0){d.include=saved[i].include;d.seconds=saved[i].seconds}
-  const next=saved.slice();next[i<0?next.length:i]=d;write(next);name.value='';msg.textContent='Saved '+d.name
+  const next=saved.slice();next[i<0?next.length:i]=d;write(next);pref.dashboardVideos=d.youtube;save();name.value='';msg.textContent='Saved '+d.name
  }),action('Export current',()=>{const d=captureDashboard(name.value.trim()||'Current grid');download([d],d.name)}),action('Import',()=>file.click()));
  file.onchange=async()=>{
   const f=file.files[0];file.value='';if(!f)return;
@@ -6557,7 +6600,7 @@ function dashboardMenu(){
   }
   list.append(action('Export all saved',()=>download(saved,'dashboards')))
  }
- dlg.append(heading,node('p','Save this grid in this browser. Export a JSON backup before clearing site data or switching devices.'),name,controls,file,msg,list,node('p','Includes tile positions, map centers and layers, Nearest and WeatherStar settings. Uses the destination reference point. API keys and uploaded files stay on this device.'));
+ dlg.append(heading,node('p','Save this grid in this browser. Export a JSON backup before clearing site data or switching devices.'),name,controls,file,msg,list,node('p','Includes YouTube links and names in Grid View and TV Guide, tile positions, map centers and layers, Nearest and WeatherStar settings. Uses the destination reference point. API keys and uploaded files stay on this device.'));
  (document.fullscreenElement||document.body).append(dlg);dlg.onclose=()=>dlg.remove();dlg.showModal();
  try{saved=JSON.parse(localStorage.getItem(dashStore)||'[]').map(cleanDashboard);draw()}catch(e){report(e);controls.querySelectorAll('button:not(:nth-child(2))').forEach(b=>b.disabled=true)}
 }

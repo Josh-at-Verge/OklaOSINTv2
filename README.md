@@ -139,7 +139,7 @@ Open the **Dashboards** folder beside **Map View**. Enter a name and select **Sa
 - **Import** a JSON backup on another device, then choose **Open**. Duplicate names receive a numbered suffix.
 - Named saves use browser site storage. They survive normal restarts and clearing cached files. **Clearing site data deletes local saves.** Keep an exported file outside the browser for recovery.
 
-Snapshots contain both TV Guide slots, tile references, preset and positions, Grid Map views and layers, Nearest options and WeatherStar preferences. They use the receiving device's reference point. Map centers can disclose locations, so review backups before sharing. API keys, uploaded media and local map files are excluded. Re-add local assets separately. Missing assets may be skipped and layouts that cannot fit use Auto.
+Snapshots include YouTube video links and display names used on the grid and in both TV Guide slots, even when **Save on this device** is off. Review links to unlisted videos before sharing. Older backups without links require the original local library. Snapshots also contain both TV Guide slots, tile references, preset and positions, Grid Map views and layers, Nearest options and WeatherStar preferences. They use the receiving device's reference point. Map centers can disclose locations, so review backups before sharing. API keys, uploaded media and local map files are excluded. Re-add local assets separately. Missing assets may be skipped and layouts that cannot fit use Auto.
 
 ### Rotate saved dashboards
 
