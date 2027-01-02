@@ -46,6 +46,17 @@ In a **Grid Map**, click a point, pick 1–35 nearby assets and choose **Load ne
 
 ODOT selection favors the available direction facing the reference point, including diagonal headings. The labels describe nominal camera directions. They do not guarantee a clear view of the point.
 
+## WeatherWise and NOAA radar products
+
+Choose **Weather → Weather Radar (WeatherWise)** or drag it into Grid View. The [WeatherWise web app](https://web.weatherwise.app/) opens at the Reference Point at zoom 8 and follows changes to that point. Use the tile controls to enlarge it or open a separate window. WeatherWise handles onboarding, accounts and subscriptions. Its [terms](https://www.weatherwise.app/eula) apply. OklaOSINT does not extract its data or share its layer settings.
+
+Open **Weather → NOAA radar products** on the Main Map or **Layers → NOAA radar products** on each Grid Map. Each map saves its own switches. Turn off the NWS mosaic to isolate a product. Expand a product legend to see color thresholds and units. Check the timestamp before interpreting a scan.
+
+- **Single radar** uses the nearest configured site to the Reference Point. [NOAA NEXRAD Level III](https://www.roc.noaa.gov/level-three-data-types.php) via [Unidata](https://registry.opendata.aws/unidata-nexrad-level3/) supplies super-resolution reflectivity (N0B), base and storm-relative velocity, correlation coefficient and differential reflectivity.
+- **[NOAA MRMS](https://www.nssl.noaa.gov/projects/mrms/)** supplies estimated hail size (MESH), absolute 0–2 km azimuthal shear, one-hour radar rainfall and 18 dBZ echo tops.
+
+The browser checks enabled products about every two minutes, decodes files in a worker with browser decompression and [seek-bzip](https://github.com/cscott/seek-bzip), and resamples them for Oklahoma and surrounding areas (31–39.5° N, 104–93° W). Range varies by radar. Each extra product uses bandwidth and graphics memory. A blank area can indicate missing coverage or values below the display threshold. Consult official NWS warnings for safety decisions.
+
 ## Weather Models
 
 In **Data Sources → Weather Models**, choose a model and a layer. In each Grid Map use **Layers → Weather Models**. Each map remembers its own forecast choices. **Show forecast** temporarily replaces the observed NWS radar on that map. Turn it off or press × on the forecast timeline to restore the radar preference.
@@ -59,6 +70,10 @@ In **Data Sources → Weather Models**, choose a model and a layer. In each Grid
 **Forecast imagery is simulated.** Check [official NWS warnings](https://www.weather.gov/oun/) and observed radar for current hazards.
 
 ## Storm Chasing
+
+**Storm Chasing → WeatherWise** opens the existing WeatherWise grid tile or a separate tab. Inside [WeatherWise](https://web.weatherwise.app/), select **Menu → Storm Chasers** and use the list icon to find active broadcasts. The shared map URL carries the location. The chaser switch is controlled inside WeatherWise.
+
+The [Freddy McKinney shortcut](https://www.youtube.com/watch?v=EHWtlVpVSm0) reuses his existing YouTube entry under Live Broadcasts. His chase was sponsored by WeatherWise. Status and shared GPS come from the usual OklaOSINT channel checks. This is not a synchronized WeatherWise roster.
 
 Open **Data Sources → Storm Chasing** or use **Layers → Storm Chasing** in a Grid Map. Each map has separate layer switches. The time window is shared. Chaser dots show a direction arrow when a heading is available. Optional freshness rings show positions under 15 minutes old in green, 15–29 minutes in amber and 30 minutes or older in gray.
 
@@ -150,6 +165,8 @@ Enable Cameras → Other Cameras for OSU Smile Cams (four Stillwater views), OMR
 Use the hosted site for YouTube playback. Local files may lack the HTTP referrer required by the player. The arrow on a grid tile opens the provider directly. Live broadcasts may stop or change addresses.
 
 ## Regional cameras
+
+**Cameras → Hazcams** adds [Claremore](https://hazcams.com/station/claremore-ok-us-001) and [Seminole](https://hazcams.com/station/seminole-ok-us-001) with the provider’s embedded players. Their map pins and nearest distances use approximate city locations. The same category also includes 16 [Mike Collier Weather Skycams](https://mikecollierwx.com/skycams/), for 18 cameras under one switch.
 
 [Mike Collier Weather](https://mikecollierwx.com/skycams/) provides 16 live views via Hazcams in the map, Search Assets and Grid View. Camera sources with fewer than 10 locations share the Other filter. Expand Other to switch individual map providers on or off. The switch beside Other controls the entire group. The browser remembers your choices and whether the list is expanded. This includes six [KSWO](https://www.kswo.com/weather/cams/) and eight [KJRH](https://www.kjrh.com/weather/weather-cams) stills at approximate locations. Use Refresh image to request the latest available image. The displayed load time is local to Oklahoma and does not establish when the station captured the image. Grid View labels stills as Static.
 
