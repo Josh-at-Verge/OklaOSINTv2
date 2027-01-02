@@ -76,7 +76,7 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 #railFooter #clock{justify-self:end}
 #keyToggle{padding:5px 7px;background:transparent;border:0;color:var(--mint);font-size:12px;font-weight:600}
 #keyToggle:hover,#keyToggle[aria-expanded=true]{background:#203d41}
-#snForm{display:grid;gap:7px;border-bottom:1px solid var(--line);padding:10px 0;font-size:13px}#snForm p{margin:0;color:var(--dim)}#snForm input,#snForm button,#stormChase button{background:var(--bg);color:var(--mint);border:1px solid var(--line);padding:6px;border-radius:6px}#snForm input{color:inherit;width:100%}#snForm output{color:var(--mint)}.chaseTools{display:flex;align-items:center;justify-content:space-between;margin:8px 0;font-size:13px}#stormChase input[type=file]{max-width:100%;font-size:12px;margin:5px 0}#stormChase select{width:100%}#keyPanel{position:absolute;bottom:100%;left:0;right:0;max-height:min(75dvh,500px);overflow:auto;padding:12px 15px 4px;background:#111d28;border-top:1px solid #415567;box-shadow:0 -12px 26px #0006;color:#edf6ff;font:14px system-ui;white-space:normal}
+.assetPreview:has(.castTwitch){width:min(408px,95vw)}.assetPreview .previewMedia.castTwitch,.castDetail.castTwitch{height:302px;aspect-ratio:auto}#liveCasts .providerList{display:flex;flex-direction:column}#liveCasts .gridMatch>a{padding:7px;color:var(--mint)}#liveCasts .gridMatch small{display:block;font-size:11px}#liveCasts .gridMatch button{background:none;border:none;text-align:left;color:inherit}.castDetail{aspect-ratio:16/9;width:100%;background:#060c10}.castFrame{display:block;width:100%;height:100%;min-width:0;min-height:0;border:0}#snForm{display:grid;gap:7px;border-bottom:1px solid var(--line);padding:10px 0;font-size:13px}#snForm p{margin:0;color:var(--dim)}#snForm input,#snForm button,#stormChase button{background:var(--bg);color:var(--mint);border:1px solid var(--line);padding:6px;border-radius:6px}#snForm input{color:inherit;width:100%}#snForm output{color:var(--mint)}.chaseTools{display:flex;align-items:center;justify-content:space-between;margin:8px 0;font-size:13px}#stormChase input[type=file]{max-width:100%;font-size:12px;margin:5px 0}#stormChase select{width:100%}#keyPanel{position:absolute;bottom:100%;left:0;right:0;max-height:min(75dvh,500px);overflow:auto;padding:12px 15px 4px;background:#111d28;border-top:1px solid #415567;box-shadow:0 -12px 26px #0006;color:#edf6ff;font:14px system-ui;white-space:normal}
 #keyPanel:not([hidden]){animation:keysUp .18s ease-out}
 @keyframes keysUp{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){#keyPanel:not([hidden]){animation:none}}
@@ -1237,7 +1237,7 @@ function selectMapSources(mode){
  const changed=new Set();
  saved.clear();
  for(const o of Object.values(extras)){
-  const want=all||(mode==='core'&&o.id==='snChasers'&&signedSpotter());
+  const want=all||(mode==='core'&&o.id==='liveChasers')||(mode==='core'&&o.id==='snChasers'&&signedSpotter());
   if(o.input.checked!==want){
    o.input.checked=want;
    changed.add(o.id==='wxheat'?extras.weather:o)
@@ -1360,6 +1360,7 @@ function directoryList(){
  const score=(t===q?0:t.startsWith(q)?1:has(t)?2:3)+weight;
  matches.push({title,subtitle,action,color,score,dist,asset,views})
  }
+ for(const a of chaseChannels){const x=a.x;push(x.name,x.provider+' · '+x.state,normalize('live storm chasers '+x.provider+' '+x.state),()=>showCast(a),x.color,0,0,a,x.point?'mgl':'g')}
  for(const x of entries){
  const [label,color]=layers[x.kind];
  push(x.name,(x.tvState?'YouTube · '+x.tvState:label)+' · '+x.distance.toFixed(1)+' mi',normalize(x.kind+' '+label+' '+aliases[x.kind]+' '+(x.tvState?'live broadcasts youtube '+x.tvState:x.kind==='MESO'?'weather stations':'cameras')),()=>{finishSearch();activate(x.kind);show(x)},color,x.kind==="BELLE"?-2:0,x.distance,x)
@@ -1407,7 +1408,7 @@ function directoryList(){
  push(windyAsset.x.name,'Surface wind · '+origin[2],'windy ecmwf wind surface weather radar',openWindy,'#ff9670',0,0,null,'g');
  matches.sort((a,b)=>a.score-b.score||a.dist-b.dist||a.title.localeCompare(b.title));
  const frag=document.createDocumentFragment();let restore;
- const results=el('wall').hidden?matches:matches.flatMap(r=>(r.asset?.x?.publicRadio||r.asset?.x?.retro||r.asset?.x?.radar||r.asset?.x?.radio||r.asset?.x?.air||r.asset?.x?.media)?{...r,choice:r.asset}:r.title===aircraftAsset.x.name?{...r,choice:aircraftAsset}:r.title===exchangeAsset.x.name?{...r,choice:exchangeAsset}:r.title===windyAsset.x.name?{...r,choice:windyAsset}:r.title===layers.RADAR[0]&&!r.asset?{...r,choice:radarAsset,subtitle:'NWS · '+el('place').textContent,action:()=>{exitWall();finishSearch();activate('RADAR')}}:r.asset?choices.filter(a=>a.x===r.asset).map(a=>({...r,choice:a})):r);
+ const results=el('wall').hidden?matches:matches.flatMap(r=>(r.asset?.x?.chaser||r.asset?.x?.publicRadio||r.asset?.x?.retro||r.asset?.x?.radar||r.asset?.x?.radio||r.asset?.x?.air||r.asset?.x?.media)?{...r,choice:r.asset}:r.title===aircraftAsset.x.name?{...r,choice:aircraftAsset}:r.title===exchangeAsset.x.name?{...r,choice:exchangeAsset}:r.title===windyAsset.x.name?{...r,choice:windyAsset}:r.title===layers.RADAR[0]&&!r.asset?{...r,choice:radarAsset,subtitle:'NWS · '+el('place').textContent,action:()=>{exitWall();finishSearch();activate('RADAR')}}:r.asset?choices.filter(a=>a.x===r.asset).map(a=>({...r,choice:a})):r);
  for(const r of results.slice(0,pageSize)){
  const b=node('button'),dot=node('span'),desc=node('span',r.title);
  dot.className='layerdot';dot.style.setProperty('--c',r.color);desc.append(capabilityIcons(r.views),node('small',r.subtitle));b.append(dot,desc);b.onclick=r.action;
@@ -2152,7 +2153,7 @@ function snRows(path){
    const flags=['tornado','funnelcloud','wallcloud','rotation','hail','wind','damage','flood','flashflood','other'].filter(k=>+r[k]===1);
    const title=path==='positions'?'Spotter #'+r.marker:flags.join(' · ')||'Spotter report';
    const body=[date(when),r.callsign,r.city1,r.narrative,+r.hailsize>0?r.hailsize+' in hail':'',+r.windspeed>0?r.windspeed+' mph':''].filter(Boolean).join('\n');
-   return [{when,flags,f:point(...pos,title,body,undefined,snBase)}]
+   return [{when,flags,gps:+r.gps===1,web:String(r.web||""),f:point(...pos,title,body,undefined,snBase)}]
   })
  });
  snJobs.set(path,{job,until:Date.now()+55000});return job
@@ -2251,7 +2252,7 @@ async function gustWatch(){
 }
 function setupChase(){
  const d=group('Storm Chasing'),sn=node('div'),tools=node('div');
- d.id='stormChase';d.append(sn,tools);sn.className=tools.className='chaseTools';
+ d.id='stormChase';setupCasts(d);d.append(sn,tools);sn.className=tools.className='chaseTools';
  const key=node('button','⚿ Sign in'),state=node('small');
  key.id='snKey';key.title='Open API Keys for Spotter Network';
  sn.append(node('strong','Spotter Network'),key);
@@ -3255,7 +3256,172 @@ function topoStyle(){
  return {version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',sources:{usgsTopo:{type:'raster',tiles:['https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:16,attribution:'USGS The National Map'}},layers:[{id:'usgsTopo',source:'usgsTopo',type:'raster'}]}
 }
 
-const byKey=new Map([...choices,...mapAssets,retroAsset,windyAsset,aircraftAsset,exchangeAsset].map(a=>[a.key,a]));
+
+const chaseChannels=[
+ ['chaseFreddy','Freddy McKinney','UCZSDkxJS7PRw9V0_Sm6U7jg'],
+ ['chaseReed','Reed Timmer','UCV6hWxB0-u_IX7e-h4fEBAw'],
+ ['chaseVince','Vince Waelti','UCqSk-ojoH2rgAuYadPLJgJA'],
+ ['chaseBrandon','Brandon Copic','UCPqLI_AohMn1jnFg8ocMyHA'],
+ ['chaseIRL','StormChaserIRL','stormchaserirl',true]
+].map(([key,name,channel,twitch=false])=>{
+ const url=twitch?'https://www.twitch.tv/'+channel:'https://www.youtube.com/channel/'+channel+'/streams';
+ return {key,x:{chaser:true,name,channel,twitch,url,kind:'liveChasers',provider:twitch?'Twitch':'YouTube',color:twitch?'#bd95ff':'#ff8989',state:'Checking',stream:null}}
+});
+function castURL(x){return x.stream&&!x.twitch?'https://www.youtube.com/watch?v='+x.stream:x.url}
+function castPlayer(a,box,preview=false){
+ const x=a.x;
+ box.castSize?.disconnect();box.dataset.cast=a.key;
+ box.classList.toggle('castTwitch',x.twitch&&!!x.stream);
+ const wait=node('div');wait.className='tvWaiting';
+ if(!x.stream){
+  wait.append(node('strong',x.state==='Offline'?'Waiting for a live broadcast':x.state==='Checking'?'Checking '+x.provider+'…':'Live status unavailable'),node('span','Checks resume automatically.'));
+  const link=node('a','Open '+x.provider+' ↗');link.href=x.url;link.target='_blank';link.rel='noopener noreferrer';wait.append(link);
+  box.replaceChildren(wait);return
+ }
+ const frame=node('iframe');frame.title=x.name+' · '+x.provider;
+ frame.allow='autoplay; fullscreen; picture-in-picture';frame.allowFullscreen=true;
+ frame.referrerPolicy='strict-origin-when-cross-origin';frame.className='castFrame';
+ if(x.twitch){
+  if(!location.hostname){wait.append(node('span','Open the hosted dashboard for Twitch playback.'));box.replaceChildren(wait);return}
+  const src='https://player.twitch.tv/?channel='+x.channel+'&parent='+encodeURIComponent(location.hostname)+'&muted=true&autoplay=true'
+  wait.append(node('span','Expand to play Twitch · 400 × 300'),Object.assign(node('a','Open Twitch ↗'),{href:x.url,target:'_blank',rel:'noopener noreferrer'}));
+  box.replaceChildren(wait);
+  if(preview)frame.tabIndex=-1;
+  box.castSize=new ResizeObserver(()=>{
+   if(box.clientWidth>=400&&box.clientHeight>=300){
+    if(frame.parentElement!==box){frame.src=src;box.replaceChildren(frame)}
+   }else if(wait.parentElement!==box)box.replaceChildren(wait)
+  });
+  box.castSize.observe(box);return
+ }else frame.src='https://www.youtube.com/embed/'+x.stream+'?autoplay=1&mute=1&playsinline=1';
+ if(preview)frame.tabIndex=-1;
+ box.replaceChildren(frame)
+}
+function showCast(a){
+ if(!wall.hidden)exitWall();
+ finishSearch();closeView();
+ const x=a.x;
+ if(x.point){activate('liveChasers');map.easeTo({center:ll(x.point),zoom:Math.max(9,map.getZoom())})}
+ info(extras.liveChasers,{title:x.name,body:x.provider,url:castURL(x),cast:a.key},x.point||origin)
+}
+function castDetail(props){
+ const a=byKey.get(props.cast);if(!a?.x.chaser)return;
+ const box=node('div');box.className='castDetail';
+ const open=node('button',myGrid().includes(a)?'Open Grid View':'+ Add to grid');
+ open.onclick=()=>{openWall();if(!gridItems.includes(a))toggleTile(a)};
+ el('view').replaceChildren(box,open);castPlayer(a,box)
+}
+function castFeatures(){
+ return chaseChannels.filter(a=>a.x.stream&&a.x.point).map(({x,key})=>{
+  const f=point(...ll(x.point),x.name,x.provider+' · Live · '+x.gpsLabel,x.color,castURL(x));
+  f.properties.cast=key;return f
+ })
+}
+function setupCasts(d){
+ const section=node('details'),title=node('summary','Live Storm Chasers'),total=node('small');
+ section.id='liveCasts';title.append(total);section.append(title);d.append(section);
+ const gps=add(section,'liveChasers','Live chaser GPS','#73ead3','https://www.youtube.com/',castFeatures,1);
+ gps.chase=true;gps.display=castDetail;
+ if(!pref.castGPSInitialized){pref.castGPSInitialized=true;if(pref.extra===undefined||enabled.size){gps.input.checked=true;saved.add(gps.id);pref.extra=[...saved]}save()}
+ const list=node('div');list.className='providerList';list.dataset.views='mg';section.append(list);
+ for(const a of chaseChannels){
+  const x=a.x,dot=node('span');dot.className='layerdot';dot.style.setProperty('--c',x.color);
+  const row=cameraRow({choice:a,title:x.name,subtitle:x.provider,views:'g',action:()=>showCast(a)},dot);
+  row.dataset.channel=a.key;
+  const link=node('a','↗');link.href=x.url;link.target='_blank';link.rel='noopener noreferrer';link.title='Open '+x.name+' on '+x.provider;
+  row.append(link);list.append(row);x.castRow=row
+ }
+ note(section,'Pin a channel to start it when live. GPS appears only with a shared location.');
+ paintCastRows()
+}
+function paintCastRows(){
+ const host=el('liveCasts');if(!host)return;
+ const total=host.querySelector('summary small');
+ total.textContent=chaseChannels.filter(a=>a.x.stream).length+' live';
+ for(const a of chaseChannels){
+  const x=a.x,badge=x.castRow.querySelector('small');
+  badge.textContent=x.provider+' · '+(x.stream?'● LIVE':x.state)+(x.point?' · GPS':'');
+  badge.classList.toggle('onAirText',!!x.stream);
+  x.castRow.style.order=x.stream?'0':'1';
+  x.castRow.querySelector('a').href=castURL(x)
+ }
+}
+function setCast(a,state,stream=null){
+ const x=a.x;if(x.state===state&&x.stream===stream)return;
+ x.state=state;x.stream=stream;x.point=null;x.gpsLabel='';
+ for(const box of document.querySelectorAll('[data-cast="'+a.key+'"]')){
+  castPlayer(a,box,box.classList.contains('previewMedia'));
+  const link=box.closest('.feed')?.querySelector('.castLink')||box.closest('#detail')?.querySelector('#link');
+  if(link)link.href=castURL(x)
+ }
+ paintCastRows();
+ if(!standaloneFeed&&query())directoryList()
+}
+function castSnapshot(s){
+ const age=Date.now()/1000-Number(s?.checked);
+ for(const a of chaseChannels){
+  if(a.x.twitch)continue;
+  const v=s?.stations?.[a.key],fresh=age>=-300&&age<(v?1200:7200);
+  if(fresh&&typeof v==='string'&&/^[\w-]{11}$/.test(v))setCast(a,'Live',v);
+  else setCast(a,fresh&&v===null?'Offline':'Unknown')
+ }
+}
+async function castGet(url){
+ const r=await fetch(url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(9000)});
+ if(!r.ok)throw Error('Stream status unavailable');return r
+}
+const channelHandles={UCZSDkxJS7PRw9V0_Sm6U7jg:'freddymckinney',UCV6hWxB0_u_IX7e_h4fEBAw:'reedtimmerwx',UCqSk_ojoH2rgAuYadPLJgJA:'stormchaservince',UCPqLI_AohMn1jnFg8ocMyHA:'brandoncopicwx'};
+function claimsCast(x,r){
+ if(!r.web)return false;
+ try{
+  const u=new URL(/^https?:\/\//i.test(r.web)?r.web:'https://'+r.web);
+  const host=u.hostname.replace(/^(www|m)\./,''),path=u.pathname.replace(/\/(live|streams|videos)?$/i,'');
+  if(x.twitch)return host==='twitch.tv'&&path.toLowerCase()==='/'+x.channel;
+  return host==='youtube.com'&&(path==='/channel/'+x.channel||path.toLowerCase()==='/@'+channelHandles[x.channel.replaceAll('-','_')])
+ }catch{return false}
+}
+async function castLocation(x){
+ const rows=await snRows('positions').catch(()=>[]);
+ const fresh=rows.filter(r=>r.gps&&Date.now()-r.when>=0&&Date.now()-r.when<900000);
+ const linked=fresh.filter(r=>claimsCast(x,r));
+ if(linked.length===1)return [ll(linked[0].f.geometry.coordinates),'Spotter Network · '+date(linked[0].when)];
+ const title=x.twitch?await (await castGet('https://decapi.me/twitch/title/'+x.channel)).text():
+  (await (await castGet('https://noembed.com/embed?url='+encodeURIComponent(castURL(x)))).json()).title;
+ const match=/\bGPS\s*[:=]\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\b/i.exec(title);
+ if(match&&Math.abs(+match[1])<=90&&Math.abs(+match[2])<=180)return [[+match[1],+match[2]],'Broadcast title'];
+ const marker=/\bSpotter\s*Network\s*(?:marker\s*)?[#:=]\s*(\d{1,9})\b/i.exec(title);
+ if(marker){
+  const row=fresh.find(r=>r.f.properties.title==='Spotter #'+marker[1]&&Date.now()-r.when<900000);
+  if(row)return [ll(row.f.geometry.coordinates),'Spotter Network · '+date(row.when)]
+ }
+ return [null,'']
+}
+let castBusy=false;
+async function pollCasts(){
+ if(castBusy||document.hidden||standaloneFeed&&!standaloneFeed.x.chaser)return;
+ castBusy=true;
+ try{
+  await Promise.all(chaseChannels.map(async a=>{
+   const x=a.x;if(standaloneFeed&&standaloneFeed!==a)return;
+   if(x.twitch){
+    try{
+     const t=(await (await castGet('https://decapi.me/twitch/uptime/'+x.channel)).text()).trim();
+     if(/^\d+\s+(?:seconds?|minutes?|hours?|days?|weeks?)\b/i.test(t))setCast(a,'Live',x.channel);
+     else setCast(a,t.toLowerCase()===x.channel+' is offline'?'Offline':'Unknown')
+    }catch{setCast(a,'Unknown')}
+   }
+   if(!x.stream||standaloneFeed)return;
+   const stream=x.stream;
+   const [p,label]=await castLocation(x).catch(()=>[null,'']);
+   if(x.stream===stream){x.point=p;x.gpsLabel=label}
+  }));
+  paintCastRows();
+  const o=extras.liveChasers;
+  if(o){searchCache.delete(o.id);if(o.input.checked)refresh(o);else syncWeather(o.id)}
+ }finally{castBusy=false}
+}
+
+const byKey=new Map([...chaseChannels,...choices,...mapAssets,retroAsset,windyAsset,aircraftAsset,exchangeAsset].map(a=>[a.key,a]));
 for(const k of [...(Array.isArray(pref.wallKeys)?pref.wallKeys:[]),new URLSearchParams(location.search).get('player')])if(/^aviation:~?[0-9a-f]{6}$/.test(k))flightKey(k.slice(9));
 let gridItems=[],site=null,previousFocus,ownsScreen=false;
 const nearProviders=[...new Set(choices.filter(({x})=>!x.code&&!x.image&&!tvStations[x.kind]).map(a=>a.x.kind))];
@@ -4059,6 +4225,7 @@ function radarAlerts(view,e){psClear(view);
   const o=extras[f.source],p=f.properties,key=JSON.stringify([f.source,p.title,p.body]);
   if(!o||seen.has(key))continue;
   seen.add(key);
+  if(p.cast&&byKey.get(p.cast)?.x.chaser){const a=byKey.get(p.cast),b=node('button',gridItems.includes(a)?'In grid':'+ Add to grid');b.disabled=gridItems.includes(a);b.onclick=()=>toggleTile(a);const link=node('a',p.title+' ↗');link.href=castURL(a.x);link.target='_blank';link.rel='noopener noreferrer';body.append(link,node('p',p.body),b);continue}
   if(o.radioOverlay){radioDetail(body,view,o.id,p);continue}
   if(o.ps){psCard(body,psRecords.get(p.psKey),view);continue}
   const heading=node('strong',p.title||o.name),link=node('a',o.name+' ↗');
@@ -4310,7 +4477,7 @@ function makeTile(a){
  if(dir||x.image){const tag=node('span',dir||'Static');tag.className='dir';head.append(tag)}
  const refresh=()=>{
  
- if(x.media)return mediaTile(x,box);if(x.air)return flightTile(x,box);if(x.radio)return radioTile(x,box);if(x.publicRadio)return psTile(x,box);if(x.retro)return showRetro(box);if(x.windy)return showWindy(box);if(x.radar)return gridRadar(box,layersButton,x);if(x.image)return stillFrame(x,box);
+ if(x.chaser)return castPlayer(a,box);if(x.media)return mediaTile(x,box);if(x.air)return flightTile(x,box);if(x.radio)return radioTile(x,box);if(x.publicRadio)return psTile(x,box);if(x.retro)return showRetro(box);if(x.windy)return showWindy(box);if(x.radar)return gridRadar(box,layersButton,x);if(x.image)return stillFrame(x,box);
  if(x.code)return stationTile(a,box);
  if(tvStations[x.kind]&&!x.video)return tvWaiting(x,box);
  let stage=node('div'),frame=node('iframe'),sel=node('select');
@@ -4325,6 +4492,7 @@ function makeTile(a){
  if(myGrid().includes(a)){pin.textContent='✓';pin.disabled=true;pin.title='In Grid View'}head.append(pin)
  }
  if(!x.publicRadio&&!x.media&&!x.air&&!x.radio&&!x.code&&!x.image&&!x.radar&&!x.windy)head.append(feedTools(a,card));
+ if(x.chaser){const link=node('a','↗');link.className='castLink';link.title='Open '+x.provider;link.target='_blank';link.rel='noopener noreferrer';link.href=castURL(x);head.append(link)}
  if(x.video||tvStations[x.kind]){const src=node('a','↗');src.href=x.video?x.url:layers[x.kind][3];src.target='_blank';src.rel='noopener';src.title='Open '+x.name+(x.kind==='MCWX'?' on MCWX':' on YouTube');src.setAttribute('aria-label',src.title);head.append(src)} head.append(gridButton('Refresh '+x.name+' '+(dir||''),'↻',refresh));if(!standaloneFeed)head.append(gridButton('Remove '+x.name+' '+(dir||''),'×',()=>{slotOrder.splice(gridItems.indexOf(a),1);gridItems=gridItems.filter(i=>i!==a);saveGrid();renderGrid()}));
  box.className=x.code?'obs stationGrid':'screen';card.append(head,box);cells.append(card);card.refresh=refresh;card.asset=a;refresh();syncFeedTools()
 }
@@ -4342,7 +4510,7 @@ function previewAsset(b,a){if(previewChoice===a)return;
   const title=node('strong',x.name+(dir?' · '+dir:''));
   panel.append(title,box);(wall.hidden?document.body:wall).append(panel);previewPanel=panel;
   box.className=x.code?'obs':'previewMedia';
-  if(x.media)mediaTile(x,box);else if(x.air){box.className='radioPlayer';box.append(node('strong',x.hex?x.name:origin[2]),node('small',x.air==='exchange'?'Interactive ADS-B Exchange map':airCaption()))}else if(x.radio)radioTile(x,box,true);else if(x.publicRadio)psTile(x,box);else if(x.retro)showRetro(box);else if(x.windy)showWindy(box);else if(x.radar)gridRadar(box,null,x);else if(x.image)stillFrame(x,box);else if(x.code)stationTile(a,box);
+  if(x.chaser)castPlayer(a,box,true);else if(x.media)mediaTile(x,box);else if(x.air){box.className='radioPlayer';box.append(node('strong',x.hex?x.name:origin[2]),node('small',x.air==='exchange'?'Interactive ADS-B Exchange map':airCaption()))}else if(x.radio)radioTile(x,box,true);else if(x.publicRadio)psTile(x,box);else if(x.retro)showRetro(box);else if(x.windy)showWindy(box);else if(x.radar)gridRadar(box,null,x);else if(x.image)stillFrame(x,box);else if(x.code)stationTile(a,box);
   else if(tvStations[x.kind]&&!x.video)tvWaiting(x,box);
   else{
    const frame=node('iframe');frame.title='Preview '+x.name;frame.tabIndex=-1;
@@ -4812,6 +4980,7 @@ function sortBroadcasts(){
  }
 }
 function updateBroadcasts(snapshot){
+ castSnapshot(snapshot);
  let changed=false;
  const age=Date.now()/1000-Number(snapshot?.checked);
  for(const x of entries.filter(x=>x.tvBadge)){
@@ -4836,13 +5005,13 @@ function updateBroadcasts(snapshot){
 let checkingTV=false,lastTV={checked:0,stations:{}};
 try{const cached=JSON.parse(localStorage.getItem('oklaTV'));if(cached?.stations&&Number.isFinite(cached.checked)&&cached.checked<=Date.now()/1000&&cached.checked>lastTV.checked)lastTV=cached}catch{}
 async function checkBroadcasts(){
- if(checkingTV||document.hidden||(standaloneFeed&&!standaloneFeed.x.tvBadge))return;
+ if(checkingTV||document.hidden||(standaloneFeed&&!standaloneFeed.x.tvBadge&&!standaloneFeed.x.chaser))return;
  checkingTV=true;
  try{
   const response=await fetch('https://raw.githubusercontent.com/Josh-at-Verge/OklaOSINTv2/main/youtube-live.json?minute='+Math.floor(Date.now()/60000),{cache:'no-store',signal:AbortSignal.timeout(12000)});
   if(response.ok){const next=await response.json();if(next.stations&&Number.isFinite(next.checked)&&next.checked<=Date.now()/1000+300&&next.checked>=(lastTV?.checked||0)){lastTV=next;localStorage.setItem("oklaTV",JSON.stringify(next))}}
  }catch{}finally{checkingTV=false}
- updateBroadcasts(lastTV)
+ updateBroadcasts(lastTV);pollCasts()
 }
 if(standaloneFeed&&!standaloneFeed.x.code){
  const a=standaloneFeed,x=a.x;

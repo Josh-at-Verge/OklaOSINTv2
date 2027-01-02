@@ -46,6 +46,14 @@ Open **Data Sources → Storm Chasing** or use **Layers → Storm Chasing** in a
 
 Feeds can be delayed, incomplete or unavailable. These projections and browser sounds are informational. Follow [official NWS warnings](https://www.weather.gov/oun/) and keep independent alert channels enabled.
 
+### Live Storm Chasers
+
+Open **Storm Chasing → Live Storm Chasers**. Select a channel to watch in Map View. In Grid View, hover to preview, click to add or remove, or drag a channel onto a tile to replace it. Offline channels can be saved in dashboards. They switch to muted playback when a live broadcast is detected. Use ↗ if embedding or autoplay is unavailable.
+
+- **YouTube** — [Freddy McKinney](https://www.youtube.com/@FreddyMcKinney/streams), [Reed Timmer](https://www.youtube.com/@ReedTimmerWx/streams), [Vince Waelti](https://www.youtube.com/@StormChaserVince/streams) and [Brandon Copic](https://www.youtube.com/@BrandonCopicWx/streams). The [broadcast checker](.github/youtube_live.py) runs on the existing five-minute schedule. GitHub Actions can run late.
+- **Twitch** — [StormChaserIRL](https://www.twitch.tv/stormchaserirl). The browser checks [DecAPI](https://docs.decapi.me/twitch) for broadcast status while the dashboard is visible. Use a tile at least [400 × 300 pixels](https://dev.twitch.tv/docs/embed/video-and-clips/) on the hosted page for playback.
+- **Live chaser GPS** — Enable this layer independently on the main map or each Grid Map. Pins require an active stream and a shared position. The dashboard checks for a unique public [Spotter Network](https://www.spotternetwork.org/pages/api) website matching the channel URL, or an explicit public marker reference such as `Spotter Network #12345` in the broadcast title. Only Oklahoma-region GPS fixes under 15 minutes old qualify. Titles can also specify `GPS: 35.50, -97.50` directly. Titles come from [noembed](https://noembed.com/) or DecAPI and may be cached. Title coordinates are self-reported and may be out of date. Names and hometowns are never used as locations. The broadcast checker saves no GPS coordinates.
+
 ## Build a Grid View
 
 - **Choose a layout.** Use Auto to fit the available space or select a preset. Grid View remembers up to 36 tiles in your browser.
