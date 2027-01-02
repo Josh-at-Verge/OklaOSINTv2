@@ -65,6 +65,11 @@
 .og.ogPlaying .ogTop{display:contents}
 .ogPair{flex:0 0 50%;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:#263954}
 .ogPair[hidden]{display:none}
+.ogPair .ogMonitor:has(>article)>:is(small,div){display:none}
+.ogPair .ogMonitor>article.feed{grid-row:1/-1;width:100%;height:100%;box-sizing:border-box;font:14px system-ui;text-shadow:none;text-align:left;color:var(--text,#ecf4ff);border-radius:3px}
+.ogPair .ogMonitor>article.feed>.row{cursor:grab;touch-action:none;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap;flex:none}
+.ogPair .ogMonitor>article.feed>.row strong{flex:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.ogPair .ogMonitor>.guideGrip{cursor:grab}
 .ogPair .guideGrip{cursor:grab;touch-action:none;user-select:none}
 .guideGrip::before{content:"⠿";margin-right:.45em;color:var(--mint)}
 .ogPair .ogMonitor.dropHere::after{content:"";position:absolute;inset:0;pointer-events:none;border:3px solid var(--mint);background:#46efcb22;z-index:5}
@@ -3689,15 +3694,16 @@ function showGuide(box,preview=false){
   const panel=p.label.parentElement;
   p.label.classList.add('guideGrip');
   p.label.title='Drag to a grid tile or the other TV Guide player';
+  p.removeTile=()=>{p.manual=false;tick()};
   bindAssetDrag(p.label,()=>p.asset);
   panel.guidePlayer=p;
-  panel.tune=a=>tune(p,a)
+  panel.tune=a=>tune(p,a,true)
  }
- function tune(player,a){
+ function tune(player,a,nested=false){
   const other=players.find(p=>p!==player);
-  if(other.current===a.key)other.manual=player.current;
-  else if((pref.guide?.rotation||'Live channel')==='Live channel')other.manual=other.current;
-  player.manual=a.key;
+  if(other.current===a.key)other.manual=player.manual??player.current;
+  else if((pref.guide?.rotation||'Live channel')==='Live channel')other.manual??=other.current;
+  player.manual=nested?{a,nested:true}:a.key;
   tick()
  }
  const chooser=node('dialog');chooser.className='ogChooser';root.append(chooser);
@@ -3730,6 +3736,10 @@ function showGuide(box,preview=false){
  }
  function clearPlayer(p){
   p.abort?.abort();p.map?.remove();p.map=null;
+  if(p.tile){
+   stationSizes.unobserve(p.tile.lastElementChild);
+   p.tile.remove();p.tile=null
+  }
   p.screen.replaceChildren();p.key='';p.current=null
  }
  function stopMedia(){players.forEach(clearPlayer)}
@@ -3752,12 +3762,18 @@ function showGuide(box,preview=false){
  function play(p,c,slot){
   const monitor=p.screen;
   p.asset=c?.a;
+  if(c?.nested){
+   if(p.tile?.asset===c.a)return;
+   clearPlayer(p);p.current=c.a.key;p.key='nested:'+p.current;
+   p.tile=makeTile(c.a,p);
+   return
+  }
   const title='TV Guide '+p.n+(c?' · '+c.name:'');
   if(p.label.textContent!==title)p.label.textContent=title;
   const key=!c?'empty':c.a.key+'|'+(c.video||'')+(c.a.x.radar||c.a.x.retro?origin.slice(0,2).join(): '')+(c.a.x.radar?slot:'');
   if(key===p.key)return;
   clearPlayer(p);p.key=key;p.current=c?.a.key;
-  if(!c||preview){monitor.textContent=c?.name||'Choose a channel';return}
+  if(!c||preview){monitor.textContent=c?.name||'Drop a grid asset or choose a channel';return}
   if(c.a.x.retro){showRetro(monitor);return}
   if(c.a.x.radar){
    const host=node('div');monitor.append(host);
@@ -3801,11 +3817,11 @@ function showGuide(box,preview=false){
   if(seconds&&now>=next){if(next)index++;next=now+seconds*1000}
   const ordered=live.length?live.map((_,i)=>live[(index+i)%live.length]):[fallback];
   const auto=rotation==='Off'?[]:rotation==='Radar only'?[radarChannel]:[...ordered,star,radarChannel];
-  const chosen=players.map(p=>lineup.find(c=>c.a.key===p.manual));
+  const chosen=players.map(p=>p.manual?.nested?p.manual:lineup.find(c=>c.a.key===p.manual));
   for(const [i,p] of players.entries()){
-   if(!chosen[i]){p.manual=null;chosen[i]=auto.find(c=>c&&!chosen.includes(c))}
+   if(!chosen[i]&&p.manual!==false){p.manual=null;chosen[i]=auto.find(c=>c&&!chosen.some(v=>v?.a===c.a))}
   }
-  pair.hidden=!chosen.some(Boolean);root.classList.toggle('ogPlaying',!pair.hidden);
+  pair.hidden=!chosen.some(Boolean)&&(preview||!!standaloneFeed);root.classList.toggle('ogPlaying',!pair.hidden);
   root.classList.toggle('ogNoPreview',pair.hidden);
   players.forEach((p,i)=>play(p,chosen[i],Math.floor(now/120000)));
   if(control){control.textContent=paused?'▶':'Ⅱ';control.title=paused?'Resume listings':'Pause listings';control.setAttribute('aria-label',control.title)}
@@ -4957,14 +4973,15 @@ function gridPointMenu(m,p,asset){
  menu.append(node('small',ref[2]),actions,node('small','Sets the Reference Point. Keeps this map and replaces the other tiles using your Nearest settings.'));
  card.prepend(menu);
  load.onclick=()=>{
-  const next=closest(Number(amount.value)+1,ref,asset);
+  const anchor=host.closest('.ogMonitor')?guideAsset:asset;
+  const next=closest(Number(amount.value)+1,ref,anchor);
   if(next.length<2){menu.lastChild.textContent='No matches. Enable cameras or Mesonet in Load settings.';return}
   stopRotation();stopTileDrag();closeLayouts();clearPreview();
   host.querySelector('.radarCard')?.remove();psClear(m);
   clearPointFocus();locate(ref,'',true);
   if(next.length>capacity)pref.gridPreset=gridPreset.value='auto';
   slotOrder=[];gridItems=next;cells.scrollTop=0;
-  renderGrid();arrangeNearest(asset);saveGrid();
+  renderGrid();arrangeNearest(anchor);saveGrid();
   if(next.length<=Number(amount.value))gridMessage('Only '+(next.length-1)+' nearby assets available.')
  }
 }
@@ -5369,8 +5386,8 @@ function locateTile(){
    return m.guidePlayer&&d.x>=b.left&&d.x<b.right&&d.y>=b.top&&d.y<b.bottom
   });
   if(panel){
-   target=panel.guidePlayer.asset!==a&&(d.channels??=guideChannels().filter(c=>!pref.guide?.hidden?.includes(c.a.key))).some(c=>c.a===a)?panel:null
-  }else if(d.head.classList.contains('guideGrip'))target=null
+   target=panel.guidePlayer.asset!==a&&!a.x.guide?panel:null
+  }else if(d.head.closest('.ogMonitor'))target=null
  }
  if(target!==d.over){d.over?.classList.remove('dropHere');d.over=target;target?.classList.add('dropHere')}
  d.ghost.style.left=Math.max(4,Math.min(innerWidth-d.ghost.offsetWidth-5,d.x+12))+'px';
@@ -5923,9 +5940,13 @@ function stillFrame(x,box){
  img.onerror=()=>{if(img.isConnected)box.replaceChildren(node('small','Image unavailable · Try refresh'))};
  box.replaceChildren(img);img.src=x.image+'?v='+Date.now()
 }
-function makeTile(a){
+function makeTile(a,player=null){
  const {x,dir,key}=a,card=node('article'),head=node('div'),title=node('strong',x.name),box=node('div');
- card.className='feed';card.dataset.key=key;if(!standaloneFeed)reorderable(card,head,a);head.className='row';title.title=x.name+' · '+(x.provider||layers[x.kind][0]);title.style.color=x.windy?'#ff9670':x.color||layers[x.kind][1];head.append(title);
+ card.className='feed';card.dataset.key=key;if(player){
+  const grip=gridButton('Drag '+x.name+' from TV Guide '+player.n,'⠿',()=>{});
+  grip.className='grip assetGrip';head.append(grip);
+  bindAssetDrag(head,()=>a)
+ }else if(!standaloneFeed)reorderable(card,head,a);head.className='row';title.title=x.name+' · '+(x.provider||layers[x.kind][0]);title.style.color=x.windy?'#ff9670':x.color||layers[x.kind][1];head.append(title);
  if(x.guide){
   const audio=gridButton('TV Guide music','♫',async()=>{
    if(!guideAudio)return guideSettings();
@@ -5976,8 +5997,8 @@ function makeTile(a){
  }
  if(!x.publicRadio&&!x.media&&!x.air&&!x.radio&&!x.code&&!x.image&&!x.radar&&!x.windy)head.append(feedTools(a,card));
  if(x.chaser||x.national){const link=node('a','↗');link.className='castLink';link.title='Open '+x.provider;link.target='_blank';link.rel='noopener noreferrer';link.href=castURL(x);head.append(link)}
- if(x.video||tvStations[x.kind]){const src=node('a','↗');src.href=x.video?x.url:layers[x.kind][3];src.target='_blank';src.rel='noopener';src.title='Open '+x.name+(x.kind==='HAZ'?' on Hazcams':' on YouTube');src.setAttribute('aria-label',src.title);head.append(src)} head.append(gridButton('Refresh '+x.name+' '+(dir||''),'↻',refresh));if(!standaloneFeed)head.append(gridButton('Remove '+x.name+' '+(dir||''),'×',()=>{slotOrder.splice(gridItems.indexOf(a),1);gridItems=gridItems.filter(i=>i!==a);saveGrid();renderGrid()}));
- box.className=x.code?'obs stationGrid':'screen';card.append(head,box);cells.append(card);card.refresh=refresh;card.asset=a;refresh();syncFeedTools()
+ if(x.video||tvStations[x.kind]){const src=node('a','↗');src.href=x.video?x.url:layers[x.kind][3];src.target='_blank';src.rel='noopener';src.title='Open '+x.name+(x.kind==='HAZ'?' on Hazcams':' on YouTube');src.setAttribute('aria-label',src.title);head.append(src)} head.append(gridButton('Refresh '+x.name+' '+(dir||''),'↻',refresh));if(!standaloneFeed)head.append(gridButton('Remove '+x.name+' '+(dir||''),'×',()=>{if(player)return player.removeTile();slotOrder.splice(gridItems.indexOf(a),1);gridItems=gridItems.filter(i=>i!==a);saveGrid();renderGrid()}));
+ box.className=x.code?'obs stationGrid':'screen';card.append(head,box);(player?player.label.parentElement:cells).append(card);card.refresh=refresh;card.asset=a;refresh();syncFeedTools();return card
 }
 let previewTimer,previewPanel,previewChoice;
 function clearPreview(){
@@ -6126,6 +6147,7 @@ function bindAssetDrag(b,getAsset){
  },true);
  b.onpointerdown=e=>{
   if(wall.hidden||tileDrag||!e.isPrimary||e.button!==0)return;
+  if(b.closest('.ogMonitor')&&e.target.closest('a,select,button:not(.grip)'))return;
   clearPreview();dragged=false;
   if(e.pointerType==='touch'&&!e.target.closest('.assetGrip,.mapSlots,.guideGrip'))return;
   const a=getAsset();if(!a)return;
@@ -6452,7 +6474,7 @@ for(let n of [1,2,4,6,7,8,9,10,12,13,14,16,17,18,20,24,25,30,36])el('nearest').a
 el('nearest').onchange=e=>{const n=+e.target.value;if(n){const next=closest(n);if(!next.length){gridMessage('No matching assets. Check Nearest settings.');e.target.value='';return}gridMessage('');if(gridPreset.value!=='auto'&&next.length>presetSlots(...layouts[gridPreset.value].slice(1,3),layouts[gridPreset.value].slice(3)).length){pref.gridPreset=gridPreset.value='auto'}cells.scrollTop=0;slotOrder=[];gridItems=next;cells.replaceChildren();renderGrid();arrangeNearest();saveGrid();if(next.length<n)gridMessage('Only '+next.length+' matching assets available.');e.target.value=''}};
 compactGrid.addEventListener('change',()=>{if(!wall.hidden&&!standaloneFeed)gridSizing()});
 for(const [kind,delay] of [['KWTV',275000],['MESO',300000]])setInterval(()=>{
- if(!wall.hidden&&!document.hidden)for(let card of cells.children)if(card.asset?.x.kind===kind)card.refresh()
+ if(!wall.hidden&&!document.hidden)for(let card of cells.querySelectorAll('.feed'))if(card.asset?.x.kind===kind)card.refresh()
 },delay);
 function tvWaiting(x,box){
  const pane=node('div'),link=node('a','Open '+layers[x.kind][0]+' on YouTube ↗');
@@ -6486,7 +6508,7 @@ function updateBroadcasts(snapshot){
   x.tvBadge.classList.toggle('onAirText',state==='Live');
   x.watch.href=x.url;
   if(active===x)show(x,false);
-  for(const card of cells.children)if(card.asset?.x===x)card.refresh()
+  for(const card of cells.querySelectorAll('.feed'))if(card.asset?.x===x)card.refresh()
  }
  const stamp=el('tvChecked');
  if(stamp)stamp.textContent=!(age>=-300&&age<86400)?'Status unavailable · retrying automatically':(age>=1800?'Delayed · last known status · ':'Checked ')+new Date(snapshot.checked*1000).toLocaleString();
@@ -6543,7 +6565,7 @@ function refreshVisible(){
  if(Date.now()-lastImage>=120000){
   lastImage=Date.now();
   if(active?.image)show(active,false);
-  for(const card of cells.children)if(card.asset?.x.image)card.refresh()
+  for(const card of cells.querySelectorAll('.feed'))if(card.asset?.x.image)card.refresh()
  }
  if(Date.now()-lastDirectory>=3600000){
   lastDirectory=Date.now();fetchProviders().then(applyDirectory)
