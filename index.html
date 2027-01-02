@@ -760,7 +760,10 @@ body>#rail .providerList :is(.assetGrip,b,button:last-child){display:none}
 #rail .fileRow:has(#air-nearby) small{font-size:10px;color:var(--dim)}
 
 .axLegend{position:absolute;bottom:32px;left:6px;z-index:2;pointer-events:none;background:#08131eee;color:#fff;border-radius:5px;padding:5px;font:11px/1.4 system-ui;max-width:calc(100% - 14px)}
-.axLegend span{display:inline-block;text-align:center;width:clamp(23px,7cqw,36px);margin-top:3px}
+#mainAltitude{left:auto;right:10px;bottom:38px;font:11px/1.4 system-ui}
+.screen:has(.radarAirTime:not([hidden])) .axLegend .altitudeMeter{display:none}
+.altitudeMeter{color:#fff;white-space:nowrap;font:11px/1.4 system-ui}
+.altitudeMeter span{display:inline-block;text-align:center;width:clamp(23px,7cqw,36px);margin-top:3px}
 .radarAirTime{position:absolute;top:32px;left:6px;z-index:2;pointer-events:none;background:#08131ee6;color:#97dfff;border-radius:4px;padding:3px 7px;font-size:11px}
 .radarStamp{position:absolute;top:6px;left:6px;background:#08131ee6;color:#eee;padding:4px 7px;border-radius:4px;pointer-events:none}
 :is(.screen,.previewMedia):has(>.radarHost){position:relative}
@@ -1727,7 +1730,7 @@ function clearExtra(o){if(o.nativeRadar)nxClear(map,o.id);
  if(o.radioOverlay&&radioDetails.has(map))delete radioDetails.get(map)[o.id];
  if(o.id==='weather'){weatherMarkers.forEach(m=>m.remove());weatherMarkers=[];el('wxlegend').hidden=true}
  if(!extrasReady)return;
- if(o.id==='aircraft'){if(!o.input.checked)el('airStatus').textContent='ADS-B.lol · Oklahoma region · 5 min target';for(const key of ['aircraftlabel','flightPaths'])if(map.getLayer(key))map.removeLayer(key);if(map.getSource('flightPaths'))map.removeSource('flightPaths')}
+ if(o.id==='aircraft'){el('mainAltitude')?.remove();if(!o.input.checked)el('airStatus').textContent='ADS-B.lol · Oklahoma region · 5 min target';for(const key of ['aircraftlabel','flightPaths'])if(map.getLayer(key))map.removeLayer(key);if(map.getSource('flightPaths'))map.removeSource('flightPaths')}
  for(const suffix of ['arrow','point','line','fill','raster'])if(map.getLayer(o.id+suffix))map.removeLayer(o.id+suffix);
  if(map.getSource(o.id))map.removeSource(o.id)
 }
@@ -3172,7 +3175,7 @@ function wiseURL(box){
  return 'https://web.weatherwise.app/#map='+z+'/'+lat.toFixed(4)+'/'+lon.toFixed(4)
 }
 function showWise(box){
- const frame=node('iframe');frame.title='WeatherWise · '+origin[2];frame.className='windyMap exchangeFrame wiseFrame';frame.allowFullscreen=true;frame.referrerPolicy='no-referrer';frame.src=wiseURL(box);box.replaceChildren(frame)
+ const frame=node('iframe');frame.title='WeatherWise · '+origin[2];frame.className='windyMap exchangeFrame wiseFrame';frame.allowFullscreen=true;frame.referrerPolicy='no-referrer';box.replaceChildren(frame);requestAnimationFrame(()=>{if(frame.isConnected)frame.src=wiseURL(box)})
 }
 function openWise(){
  if(wall.hidden)openWall();if(!gridItems.includes(wiseAsset))toggleTile(wiseAsset);
@@ -3619,11 +3622,26 @@ axForm.onsubmit=e=>{
  for(const r of gridRadars.values())r.updateExchange(true)
 };
 axForm.querySelector('[type=button]').onclick=()=>{axForm.querySelector('input').value='';axForm.requestSubmit()};
+const altitudeBreaks=[0,2000,4000,8000,20000,40000];
+function altitudeBand(value){
+ if(typeof value==='string'&&value.toLowerCase()==='ground')return 1;
+ if(value==null||value===''||!Number.isFinite(Number(value)))return 0;
+ return Math.max(1,altitudeBreaks.filter(n=>Number(value)>=n).length)
+}
+function altitudeMeter(){
+ const bar=node('div','FT ');bar.className='altitudeMeter';
+ bar.setAttribute('aria-label','Aircraft altitude in feet. Gray means unknown.');
+ ['?',...altitudeBreaks.map(n=>n?n/1000+'k':'0')].forEach((label,i)=>{
+  const step=node('span',label+(i===altitudeBreaks.length?'+':''));
+  step.style.borderTop='4px solid '+axPalette[i];bar.append(step)
+ });
+ return bar
+}
 function axRows(data){
  if(!Array.isArray(data.ac))throw Error('Invalid aircraft response');
  return data.ac.filter(a=>Number.isFinite(a.lat)&&Number.isFinite(a.lon)&&Math.abs(a.lat)<=90&&Math.abs(a.lon)<=180&&!(a.seen_pos>120)).map(a=>{
   const alt=a.alt_baro==='ground'?0:Number(a.alt_baro??a.alt_geom??NaN);
-  const band=Number.isFinite(alt)?1+[2000,4000,8000,20000,40000].filter(n=>alt>=n).length:0;
+  const band=altitudeBand(alt);
   const height=a.alt_baro==='ground'?'Ground':band?Math.round(alt).toLocaleString('en-US')+' ft':'Unknown altitude';
   const name=String(a.flight||'').trim()||a.r||a.hex||'Aircraft';
   return {type:'Feature',geometry:{type:'Point',coordinates:[a.lon,a.lat]},properties:{name,height,band,heading:Number(a.track??a.true_heading)||0,label:name+' · '+height}}
@@ -3645,8 +3663,7 @@ function axRequest(){
  });
  return entry.job
 }
-function axPaint(m,features){
- if(m.getSource('axPlanes'))return m.getSource('axPlanes').setData(geo(features));
+function addAircraftIcons(m){
  axPalette.forEach((color,i)=>{
   if(m.hasImage('axPlane'+i))return;
   const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
@@ -3654,6 +3671,10 @@ function axPaint(m,features){
   const path=new Path2D('M32 3 Q37 4 37 22 L60 37 L60 43 L37 36 L36 51 L44 57 L44 61 L32 58 L20 61 L20 57 L28 51 L27 36 L4 43 L4 37 L27 22 Q27 4 32 3Z');
   c.stroke(path);c.fill(path);m.addImage('axPlane'+i,c.getImageData(0,0,64,64),{pixelRatio:2})
  });
+}
+function axPaint(m,features){
+ if(m.getSource('axPlanes'))return m.getSource('axPlanes').setData(geo(features));
+ addAircraftIcons(m);
  m.addSource('axPlanes',{type:'geojson',data:geo(features),attribution:'<a href="https://www.adsbexchange.com/">ADS-B Exchange</a>'});
  m.addLayer({id:'axIcons',source:'axPlanes',type:'symbol',layout:{'icon-image':['concat','axPlane',['to-string',['get','band']]],'icon-rotate':['get','heading'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-size':['interpolate',['linear'],['zoom'],4,0.45,9,0.9]}});
  m.addLayer({id:'axLabels',source:'axPlanes',type:'symbol',minzoom:8,layout:{'text-field':['get','label'],'text-offset':[0,1.7],'text-size':11},paint:{'text-color':'white','text-halo-color':'#152534','text-halo-width':1.5}})
@@ -3769,7 +3790,7 @@ function flightRows(){
   const alt=a.alt==='Ground'?'Ground':a.alt==null?'—':a.alt.toLocaleString()+' ft';
   const body=['Callsign '+(a.call||'—'),'Registration '+(a.reg||'—'),'Type '+(a.type||'—'),'ICAO '+hex.toUpperCase(),'Altitude '+alt,'Ground speed '+(a.speed==null?'—':a.speed+' kt'),'Direction '+track,'Observed '+flightTime(time)].join('\n');
   const f=point(x,y,title,body,airColor,'https://adsb.lol/?icao='+encodeURIComponent(hex));
-  Object.assign(f.properties,{hex,heading:a.track??0,known:a.track!=null,time});
+  Object.assign(f.properties,{hex,band:altitudeBand(a.alt),heading:a.track??0,known:a.track!=null,time});
   rows.push(f)
  }
  return rows
@@ -3790,22 +3811,21 @@ async function fetchAircraft(){
  return airPending
 }
 function airLayers(m,rows){
+ if(m===map&&!el('mainAltitude')){
+  const panel=node('div','ADS-B.lol · Altitude');panel.id='mainAltitude';panel.className='axLegend';
+  panel.append(altitudeMeter());m.getContainer().append(panel)
+ }
  const trails=[];
  if(pref.airTrails!==false)for(const f of rows){
   const path=airSnapshot.planes[f.properties.hex].trail.filter(p=>p[0]>=Date.now()/1000-1800);
   if(path.length>=2)trails.push({type:'Feature',geometry:{type:'LineString',coordinates:path.map(p=>p.slice(1))},properties:{}})
  }
  if(m.getSource('aircraft')){m.getSource('aircraft').setData(geo(rows));m.getSource('flightPaths').setData(geo(trails));return}
- if(!m.hasImage('flightIcon')){
-  const c=document.createElement('canvas');c.width=c.height=64;
-  const g=c.getContext('2d');g.fillStyle=airColor;g.strokeStyle='#051424';g.lineWidth=4;g.lineJoin='round';
-  const plane=new Path2D('M32 3 Q37 4 37 22 L60 37 L60 43 L37 36 L36 51 L44 57 L44 61 L32 58 L20 61 L20 57 L28 51 L27 36 L4 43 L4 37 L27 22 Q27 4 32 3Z');
-  g.stroke(plane);g.fill(plane);m.addImage('flightIcon',g.getImageData(0,0,64,64),{pixelRatio:2})
- }
+ addAircraftIcons(m);
  m.addSource('flightPaths',{type:'geojson',data:geo(trails)});
  m.addLayer({id:'flightPaths',source:'flightPaths',type:'line',paint:{'line-color':airColor,'line-opacity':0.6,'line-width':1.6,'line-dasharray':[3,2]}});
  m.addSource('aircraft',{type:'geojson',data:geo(rows),attribution:'<a href="https://www.adsb.lol/">ADS-B.lol · ODbL</a>'});
- m.addLayer({id:'aircraftpoint',source:'aircraft',type:'symbol',layout:{'icon-image':'flightIcon','icon-rotate':['get','heading'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-size':['interpolate',['linear'],['zoom'],4,0.45,9,0.9]},paint:{'icon-opacity':['case',['get','known'],1,0.55]}});
+ m.addLayer({id:'aircraftpoint',source:'aircraft',type:'symbol',layout:{'icon-image':['concat','axPlane',['to-string',['get','band']]],'icon-rotate':['get','heading'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-size':['interpolate',['linear'],['zoom'],4,0.45,9,0.9]},paint:{'icon-opacity':['case',['get','known'],1,0.55]}});
  m.addLayer({id:'aircraftlabel',source:'aircraft',type:'symbol',minzoom:7,layout:{'text-field':['get','title'],'text-size':11,'text-offset':[0,1.6],'text-anchor':'top','text-ignore-placement':true},paint:{'text-color':'#fff','text-halo-color':'#081825','text-halo-width':2}})
 }
 function airDetails(p){
@@ -3870,8 +3890,8 @@ function flightTile(x,box){
  airViews.get(box)?.dispose();
  if(x.air==='exchange'){
   const f=node('iframe'),link=node('a','Open ADS-B Exchange ↗');
-  f.title='ADS-B Exchange map';f.className='windyMap exchangeFrame';f.referrerPolicy='no-referrer';f.allowFullscreen=true;f.src=compactExchangeURL(box);
-  link.href=exchangeURL(box);link.target='_blank';link.rel='noopener noreferrer';link.className='flightStamp';
+  f.title='ADS-B Exchange map';f.className='windyMap exchangeFrame';f.referrerPolicy='no-referrer';f.allowFullscreen=true;requestAnimationFrame(()=>{if(f.isConnected){f.src=compactExchangeURL(box);link.href=exchangeURL(box)}});
+  link.target='_blank';link.rel='noopener noreferrer';link.className='flightStamp';
   box.replaceChildren(f,link);return
  }
  const host=node('div'),stamp=node('small','Loading aircraft…');host.className='radarHost';stamp.className='flightStamp';box.replaceChildren(host,stamp);
@@ -5268,7 +5288,7 @@ systemDark.addEventListener('change',()=>{for(const r of gridRadars.values())r.a
 function gridRadar(box,layersButton,x){
  const config=mapConfigs[x.radar-1],gridOn=id=>layerEnabled(config,id);
  const locationKey=origin.slice(0,2).join(',');
- const saved=config.view?.origin===locationKey?config.view:null;
+ const saved=box.dataset.scope!=='Statewide'&&config.view?.origin===locationKey?config.view:null;
  gridRadars.get(box)?.dispose();
  const host=node('div'),stamp=node('small','Loading NWS radar…');
  host.className='radarHost';stamp.className='radarStamp';box.replaceChildren(host,stamp);box.gridErrors=new Set();
@@ -5277,12 +5297,18 @@ function gridRadar(box,layersButton,x){
  const m=new maplibregl.Map({container:host,style:baseStyle==='topo'?topoStyle():baseStyle,center:saved?.center||ll(origin),zoom:saved?.zoom??7,bearing:saved?.bearing||0,pitch:saved?.pitch||0,attributionControl:{compact:true},interactive:!box.closest('.assetPreview')});
  const dot=node('div');dot.className='home';
  const marker=new maplibregl.Marker({element:dot}).setLngLat(ll(origin)).addTo(m);
- const resize=new ResizeObserver(()=>m.resize());resize.observe(host);
+ const resize=new ResizeObserver(()=>{
+  m.resize();
+  if(box.dataset.scope==='Statewide'&&host.clientWidth&&host.clientHeight)
+   m.fitBounds([[-103.01,33.61],[-94.43,37.01]],{padding:Math.min(20,host.clientHeight/5),duration:0})
+ });
+ resize.observe(host);
+ m.on('movestart',event=>{if(event.originalEvent)delete box.dataset.scope});
  const abort=new AbortController();
  let busy=false,last='';
  mapSettings.set(m,config);
  const forecast=layersButton?fmMount(m,config):null;
- function center(){updateExchange(true);marker.setLngLat(ll(origin));m.jumpTo({center:ll(origin)});dot.title=el('place').textContent}
+ function center(){updateExchange(true);marker.setLngLat(ll(origin));if(!box.dataset.scope||box.dataset.scope==='Local')m.jumpTo({center:ll(origin)});dot.title=el('place').textContent}
  dot.title=el('place').textContent;
  if(layersButton)m.on('moveend',()=>{
   if(!host.isConnected)return;
@@ -5456,11 +5482,7 @@ function gridRadar(box,layersButton,x){
    if(rev!==axRev||!ready||!host.isConnected)return;
    axPaint(m,features);
    axLegend.replaceChildren(node('div','ADS-B Exchange · '+time+' · 250 NM from reference'));
-   const bar=node('div','FT ');
-   ['?','0','2k','4k','8k','20k','40k+'].forEach((label,i)=>{
-    const step=node('span',label);step.style.borderTop='4px solid '+axPalette[i];bar.append(step)
-   });
-   axLegend.append(bar)
+   axLegend.append(altitudeMeter())
   }catch(err){
    if(rev!==axRev||!ready||!host.isConnected)return;
    clearExchange();axLegend.textContent='ADS-B Exchange · '+(axBlocked||(err instanceof TypeError?'Browser request failed':err.message))
@@ -5473,7 +5495,7 @@ function gridRadar(box,layersButton,x){
  function paintAircraft(rows){
   if(!airEnabled())return;
   airLayers(m,rows);
-  aircraftTime.hidden=false;aircraftTime.textContent='✈ '+airCaption();
+  aircraftTime.hidden=false;aircraftTime.textContent='✈ ADS-B.lol · '+airCaption();aircraftTime.append(altitudeMeter());
   const detail=host.querySelector('.airDetails');
   if(detail){
    const f=rows.find(r=>r.properties.hex===detail.dataset.hex);
@@ -5539,6 +5561,7 @@ function makeTile(a){
  if(x.radar){
   layersButton=gridButton('Grid Map layers','☷ Layers',()=>{});layersButton.className='gridLayerButton';head.append(layersButton);
  }
+ if(x.radar||x.wise||x.air==='exchange')box.dataset.scope='Statewide';
  if(x.radar||x.windy||x.wise||x.air==='exchange'||x.air==='nearby'){
   card.classList.add('gridMapTile');
   for(const name of ['Local','Statewide','Nationwide']){
