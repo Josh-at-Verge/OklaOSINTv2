@@ -4991,9 +4991,45 @@ function simulationControls(body){
  for(const a of data.assets)originalOffset(a,data.date);
  if(data.date===preset.date&&data.assets.length===3&&data.assets.every((a,i)=>JSON.stringify(a)===JSON.stringify(preset.assets[i])))data=preset;
  const area=node('section');area.className='simSetup';
- area.innerHTML=`<strong>Simulations</strong><p class="hint"></p><section class="simSources"></section><div><button>Import</button><button>Export</button><button>Reset</button></div><input type="file" accept=".json,application/json" hidden><details><summary>Add broadcast</summary><form><input required maxlength="100" placeholder="Network name" aria-label="Network name"><input required placeholder="YouTube URL" aria-label="Simulation YouTube URL"><label>Time (ET)<input required type="time" step="1" value="08:48:00"></label><label>Video offset<input required placeholder="HH:MM:SS" value="00:00:00"></label><button>Add broadcast</button></form></details><small role="status"></small>`;
+ area.innerHTML=`<strong>Simulations</strong><p class="hint"></p><section class="simSources"></section><div><button>Import</button><button>Export</button><button>Reset</button></div><input type="file" accept=".json,.oklasim,application/json" hidden><details><summary>Add broadcast</summary><form><input required maxlength="100" placeholder="Network name" aria-label="Network name"><input required placeholder="YouTube URL" aria-label="Simulation YouTube URL"><label>Time (ET)<input required type="time" step="1" value="08:48:00"></label><label>Video offset<input required placeholder="HH:MM:SS" value="00:00:00"></label><button>Add broadcast</button></form></details><small role="status"></small>`;
  body.insertBefore(area,el('mediaList'));
  const [load,download,reset]=area.querySelectorAll('button'),file=area.querySelector('input'),form=area.querySelector('form'),status=area.querySelector('small');
+ const recordings=new Map(),pack=node('button','Export package');
+ download.textContent='Export JSON';download.parentElement.append(pack);
+ const mediaKey=a=>JSON.stringify([a.name,a.url,a.time,a.offset]);
+ const types=['video/mp4','video/webm','video/quicktime','video/ogg','video/x-m4v'];
+ function packageStatus(){
+  const n=data.assets.filter(a=>recordings.has(mediaKey(a))).length;
+  pack.textContent='Export package · '+n+'/'+data.assets.length;
+  pack.disabled=n!==data.assets.length;
+  pack.title='Select a local video on every broadcast tile to bundle all recordings.'
+ }
+ pack.onclick=()=>{
+  const videos=data.assets.map(a=>recordings.get(mediaKey(a)));
+  if(videos.some(v=>!v||!v.size||!types.includes(v.type))){status.textContent='Use MP4, WebM, MOV, M4V or Ogg video files.';return}
+  const header=new TextEncoder().encode(JSON.stringify({simulation:data,files:videos.map(v=>({size:v.size,type:v.type}))}));
+  const blob=new Blob(['OKLASIM1',String(header.length).padStart(8,'0'),header,...videos],{type:'application/octet-stream'});
+  const link=node('a');link.href=URL.createObjectURL(blob);link.download='OklaOSINT-'+data.date+'.oklasim';link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),300000)
+ };
+ async function importPackage(f){
+  const prefix=await f.slice(0,16).text(),bad=()=>{throw Error('Invalid or incomplete simulation package.')};
+  if(!/^OKLASIM1[0-9]{8}$/.test(prefix))bad();
+  let pos=16+Number(prefix.slice(8));if(pos>65552||pos>f.size)bad();
+  const {simulation,files}=JSON.parse(await f.slice(16,pos).text()),next=clean(simulation);
+  if(!Array.isArray(files)||files.length!==next.assets.length)bad();
+  const pending=files.map((v,i)=>{
+   if(!types.includes(v?.type)||!Number.isSafeInteger(v.size)||v.size<=0||pos+v.size>f.size)bad();
+   const clip=f.slice(pos,pos+v.size,v.type);pos+=v.size;
+   originalOffset(next.assets[i],next.date);
+   return [mediaKey(next.assets[i]),clip]
+  });
+  if(pos!==f.size)bad();
+  recordings.clear();for(const [id,clip] of pending)recordings.set(id,clip);
+  set(next);
+  for(const [box,r] of [...rows])if(box.isConnected)mount(box,r.a,r.id,r.base);
+  status.textContent='Loaded '+files.length+' local recordings for this tab. Drag the broadcasts into Grid View.'
+ }
  const list=area.querySelector('.simSources'),assets=new Map(),rows=new Map();
  const bar=node('div');bar.id='simTransport';bar.hidden=true;
  bar.innerHTML='<strong></strong><time></time><button>▶ Play simulation</button><button>Restart</button><input type="range" step="1" aria-label="Simulation time"><input type="time" step="1" aria-label="Jump to Eastern time"><button>Jump</button>';
@@ -5027,7 +5063,7 @@ function simulationControls(body){
    if(gridItems.includes(item))toggleTile(item);
    assets.delete(key);byKey.delete(key)
   }
-  if(rows.size)sync(true)
+  packageStatus();if(rows.size)sync(true)
  }
  function dispose(box,refreshing=false){
   const r=rows.get(box);if(!r)return;
@@ -5039,16 +5075,18 @@ function simulationControls(body){
   if(!box.closest('#cells')){box.textContent=a.name+' · '+a.time+' ET · Drag into Grid View';return}
   dispose(box,true);
   const screen=node('div'),label=node('span'),link=node('a','YouTube ↗'),foot=node('div');
-  screen.className='simVideo';foot.className='simFoot';link.target='_blank';link.rel='noopener noreferrer';const retry=node('button','Retry');retry.hidden=true;retry.onclick=()=>mount(box,a,id,base);
+  screen.className='simVideo';foot.className='simFoot';link.target='_blank';link.rel='noopener noreferrer';const retry=node('button','Retry');retry.hidden=true;retry.onclick=()=>{recordings.delete(mediaKey(a));packageStatus();mount(box,a,id,base)};
   const local=node('button','Use local video'),pick=node('input');
   pick.type='file';pick.accept='video/*';pick.hidden=true;
   local.title='Choose the same recording from this device. Original time offsets apply.';
   local.onclick=()=>pick.click();
-  pick.onchange=()=>{
-   const file=pick.files[0];if(!file||rows.get(box)!==r)return;
+  pick.onchange=()=>useFile(pick.files[0]);
+  function useFile(file){
+   if(!file||rows.get(box)!==r)return;
+   recordings.set(mediaKey(a),file);packageStatus();
    clearInterval(r.api);r.player?.destroy();
    const v=node('video'),url=URL.createObjectURL(file);
-   v.muted=true;v.controls=true;v.playsInline=true;v.title=file.name;
+   v.muted=true;v.controls=true;v.playsInline=true;v.title=file.name||a.name;
    screen.replaceChildren(v);pick.value='';local.textContent='Change video';retry.textContent='Use YouTube';
    r.ready=false;r.active=false;r.local=true;r.blocked=false;r.error=null;r.waiting=performance.now();
    r.player={
@@ -5065,6 +5103,8 @@ function simulationControls(body){
   foot.append(label,retry,local,pick,link);box.classList.add('simScreen');box.replaceChildren(screen,foot);
   const r={a,id,base,screen,label,link,retry,corrected:-Infinity,waiting:performance.now()};rows.set(box,r);bar.hidden=false;
   if(!timer)timer=setInterval(()=>sync(),200);
+  const clip=recordings.get(mediaKey(a));
+  if(clip){useFile(clip);return}
   last=-1;sync();
   let attempts=0;
   r.api=setInterval(()=>{
@@ -5096,7 +5136,7 @@ function simulationControls(body){
  load.onclick=()=>file.click();
  file.onchange=async()=>{
   const f=file.files[0];file.value='';if(!f)return;
-  try{if(f.size>65536)throw Error('Choose a file under 64 KB.');set(JSON.parse(await f.text()))}catch(e){status.textContent='Import failed. '+e.message}
+  try{if(/\.oklasim$/i.test(f.name))return await importPackage(f);if(f.size>65536)throw Error('Choose a file under 64 KB.');set(JSON.parse(await f.text()))}catch(e){status.textContent='Import failed. '+e.message}
  };
  download.onclick=()=>{
   const a=node('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
