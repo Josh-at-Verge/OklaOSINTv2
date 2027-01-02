@@ -73,7 +73,7 @@ In **Data Sources → Weather Models**, choose a model and a layer. In each Grid
 
 **Storm Chasing → WeatherWise** opens the existing WeatherWise grid tile or a separate tab. Inside [WeatherWise](https://web.weatherwise.app/), select **Menu → Storm Chasers** and use the list icon to find active broadcasts. The shared map URL carries the location. The chaser switch is controlled inside WeatherWise.
 
-The [Freddy McKinney shortcut](https://www.youtube.com/watch?v=EHWtlVpVSm0) reuses his existing YouTube entry under Live Broadcasts. His chase was sponsored by WeatherWise. Status and shared GPS come from the usual OklaOSINT channel checks. This is not a synchronized WeatherWise roster.
+The [Freddy McKinney shortcut](https://www.youtube.com/watch?v=EHWtlVpVSm0) reuses his existing YouTube entry under Broadcasts Live. His chase was sponsored by WeatherWise. Status and shared GPS come from the usual OklaOSINT channel checks. This is not a synchronized WeatherWise roster.
 
 Open **Data Sources → Storm Chasing** or use **Layers → Storm Chasing** in a Grid Map. Each map has separate layer switches. The time window is shared. Chaser dots show a direction arrow when a heading is available. Optional freshness rings show positions under 15 minutes old in green, 15–29 minutes in amber and 30 minutes or older in gray.
 
@@ -81,13 +81,13 @@ Open **Data Sources → Storm Chasing** or use **Layers → Storm Chasing** in a
 
 Feeds can be delayed, incomplete or unavailable. Follow [official NWS warnings](https://www.weather.gov/oun/) and keep independent alert channels enabled.
 
-## Live Broadcasts
+## Broadcasts Live
 
 **National Media** offers continuous US news, weather and business programming from [ABC News Live](https://www.youtube.com/@ABCNews/streams), [NBC News NOW](https://www.youtube.com/@NBCNews/streams), [CNN Headlines](https://www.youtube.com/@CNN/streams), [LiveNOW from FOX](https://www.youtube.com/@LiveNOWFOX/streams), [FOX Weather](https://www.youtube.com/@FOXWeather/streams), [Bloomberg Originals](https://www.youtube.com/@business/streams). Click to open in Grid View, drag to replace a tile or use Search Assets. These channels have no local map pins. Continuous programming can include prerecorded segments.
 
 The broadcast checker matches named feeds on official YouTube Live tabs. An unverified tile tries a known video without claiming it is live. Confirmed offline channels wait for the next feed. Playback depends on YouTube and the publisher.
 
-Open **Live Broadcasts → Storm Chasers**. Select a channel to watch in Map View. In Grid View, hover to preview, click to add or remove, or drag a channel onto a tile to replace it. Offline channels can be saved in dashboards. They switch to muted playback when a live broadcast is detected. Use ↗ if embedding or autoplay is unavailable.
+Open **Broadcasts Live → Storm Chasers**. Select a channel to watch in Map View. In Grid View, hover to preview, click to add or remove, or drag a channel onto a tile to replace it. Offline channels can be saved in dashboards. They switch to muted playback when a live broadcast is detected. Use ↗ if embedding or autoplay is unavailable.
 
 - **YouTube** — [Freddy McKinney](https://www.youtube.com/@FreddyMcKinney/streams), [Reed Timmer](https://www.youtube.com/@ReedTimmerWx/streams), [Vince Waelti](https://www.youtube.com/@StormChaserVince/streams) and [Brandon Copic](https://www.youtube.com/@BrandonCopicWx/streams). The [broadcast checker](.github/youtube_live.py) runs on the existing five-minute schedule. GitHub Actions can run late.
 - **Twitch** — [StormChaserIRL](https://www.twitch.tv/stormchaserirl). The browser checks [DecAPI](https://docs.decapi.me/twitch) for broadcast status while the dashboard is visible. Use a tile at least [400 × 300 pixels](https://dev.twitch.tv/docs/embed/video-and-clips/) on the hosted page for playback.
@@ -225,7 +225,7 @@ Use longitude and latitude coordinates. Point, line, polygon, multipart and KML 
 
 ### Local Media
 
-**Live Broadcasts → Local Media** shows a single channel list with live feeds first and a live count. Use the map toggle or YouTube link beside each channel. In Grid View, hover to preview, drag to a tile or click to add or remove a channel.
+**Broadcasts Live → Local Media** shows a single channel list with live feeds first and a live count. Use the map toggle or YouTube link beside each channel. In Grid View, hover to preview, drag to a tile or click to add or remove a channel.
 
 **Cameras → YouTube Cams** includes Woodward Downtown, Lawton Weather Cam, Central OK Bird Feeder and Visit Elk City’s [downtown](https://www.youtube.com/watch?v=pXPVFYzxe3s) and [southeast](https://www.youtube.com/watch?v=uYSHeOIj9zM) cameras, [Visit Woodward](https://www.youtube.com/watch?v=bBhZoLZBmNs), [KFDX/KJTL Lawton](https://www.youtube.com/watch?v=n7uM73bpS3E) and [Central OK Wildlife](https://www.youtube.com/watch?v=gvJUnZHGNzs). Pins are approximate, with only a regional marker for the bird feeder. Stream availability depends on each publisher.
 

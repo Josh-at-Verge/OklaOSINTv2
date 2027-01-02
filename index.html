@@ -2186,8 +2186,11 @@ function organizeSources(){
  geo.firstChild.after(bounds,schools);
  nest(geo,'Historical Tornado Tracks',['tracks','public-paths']);
  geo.append(extras.sun.input.closest('label'));g.Other.remove();delete g.Other;
- menus.append(cam,g['Closed Cameras'],wx,g['Weather Models'],g['Storm Chasing'],g.Aviation,radio,g['Live Broadcasts'],g.Transportation,env,geo);
- g['Live Broadcasts'].append(tv);
+ menus.append(g.Aviation,g['Broadcasts Live'],cam,g['Closed Cameras'],wx,g['Weather Models'],g['Storm Chasing'],radio,g.Transportation,env,geo);
+ g['Broadcasts Live'].append(tv);
+ const heading=node('span','Broadcasts '),live=node('span','Live');
+ live.style.color='#ff5252';heading.append(live);
+ g['Broadcasts Live'].firstChild.firstChild.replaceWith(heading);
  for(const d of menus.querySelectorAll('details'))d.classList.add('subject');
  function tag(row,v,host){
  row.dataset.views=v;
@@ -2995,7 +2998,7 @@ function openWise(){
 }
 function setupChase(){
  const d=group('Storm Chasing'),sn=node('div');
- d.id='stormChase';setupCasts(group('Live Broadcasts'));
+ d.id='stormChase';setupCasts(group('Broadcasts Live'));
  const ww=node('details'),wwTitle=node('summary','WeatherWise'),wwList=node('div');
  ww.id='wwChase';wwList.className='providerList';wwList.dataset.views='mg';
  const guide=node('p','In WeatherWise, open the menu and select Storm Chasers. Use the list icon to see active streams.');
