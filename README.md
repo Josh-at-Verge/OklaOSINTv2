@@ -121,6 +121,19 @@ Thanks to **Braden ([@megahertzok](https://github.com/megahertzok))** for [Oklah
 
 Expand **Radio & Communications → Radio License Directory** to search by callsign, frequency in MHz, town or agency. Expand a license to see related locations and open a site on the map. The directory stays in the sidebar. You can pin individual records to Grid View. The USGS topographic map provides terrain context.
 
+#### Radio map layers
+
+In **Radio & Communications → Radio Map Layers**, choose any combination of the four layers below. On each Grid Map, use **Layers → Public safety radio**. The four switches start off and save independently for every map. Grid dashboard exports include these choices and the MHz filter.
+
+| Layer | What it shows |
+| --- | --- |
+| FCC license locations | Blue markers group licensed transmitters at the same coordinates. |
+| FCC licensed areas | Solid purple outlines show mobile authorizations by radius or county. Statewide authorizations use the full Oklahoma county network. |
+| Estimated transmitter ranges | Dashed amber rings show estimated radio horizons for sites with height information. |
+| Transmitters by frequency | Green markers match an exact frequency such as `151.145` or an inclusive MHz band such as `150-160`. Clear the field to show all frequencies. |
+
+Select a marker or outline for linked FCC callsigns. County and signal filters apply to the underlying transmitter sites. The MHz field affects only the frequency layer. Shared locations and outlines are grouped, so counts differ from license totals. Coverage outlines do not establish reception or current transmissions.
+
 OklaOSINT builds [its own directory](public-radio.json) each Wednesday at 09:43 UTC from the [FCC ULS private land mobile archive](https://data.fcc.gov/download/pub/uls/complete/l_LMpriv.zip), [USGS National Structures](https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer) and [Census TIGERweb county boundaries](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1). The [refresh script](.github/refresh_public_radio.py) checks all 77 counties, archive date and record counts before publication. A failed refresh leaves the last published file in place.
 
 Facility matches use names and geography. County references are possible leads only. Agency categories and signal formats are inferred. A license authorizes operation and does not establish current use or provide audio. **Licensed area** shows reported mobile authorizations where available. **Estimated range** uses antenna height and a 1.5 m receiver to approximate the radio horizon. It ignores terrain, power and interference. Neither outline guarantees reception.

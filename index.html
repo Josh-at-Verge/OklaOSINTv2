@@ -180,6 +180,10 @@ audio.userMedia{height:46px}pre.userMedia{background:#12202b;white-space:pre-wra
 .pointMenu>div{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}
 .pointMenu select,.pointMenu button{flex:1;min-width:102px;padding:5px;font:600 12px system-ui}
 .pointMenu small{display:block;color:var(--dim);white-space:normal}
+.radioMHz{padding:4px 0 8px}
+#layers .radioMHz input,.gridLayers .radioMHz input{width:100%;box-sizing:border-box;padding:7px;font-size:12px}
+.radioMHz input[aria-invalid=true]{border-color:#ff9966}
+#layers .radioMHz small,.gridLayers .radioMHz small{display:block;font:11px/1.4 system-ui;color:var(--dim);margin:4px 0;white-space:normal}
 </style><script>/*Copyright (c) 2023, MapLibre contributors
 
 All rights reserved.
@@ -1231,7 +1235,7 @@ function scheduleResults(){
  if(!query()||searchRedraw)return;
  searchRedraw=setTimeout(()=>{searchRedraw=null;directoryList()},180)
 }
-function searchable(o){return !['weather','wxheat','ir','vis','lightning','floodplain'].includes(o.id)}
+function searchable(o){return !o.radioOverlay&&!['weather','wxheat','ir','vis','lightning','floodplain'].includes(o.id)}
 function remember(o,rows){
  if(Array.isArray(rows)){
  const life=Date.now()+o.minutes*60000;
@@ -1527,6 +1531,7 @@ function readingsOn(){return !!(extras.weather?.input.checked||extras.wxheat?.in
 function activeSource(o){return o.id==='weather'?readingsOn():o.id!=='wxheat'&&o.input.checked}
 function resetExtras(){closeView();for(const o of Object.values(extras))if(o.input.checked){o.input.checked=false;o.input.onchange()}setTimeout(counts)}
 function clearExtra(o){
+ if(o.radioOverlay&&radioDetails.has(map))delete radioDetails.get(map)[o.id];
  if(o.id==='weather'){weatherMarkers.forEach(m=>m.remove());weatherMarkers=[];el('wxlegend').hidden=true}
  if(!extrasReady)return;
  if(o.id==='aircraft'){if(!o.input.checked)el('airStatus').textContent='ADS-B.lol · Oklahoma region · 5 min target';for(const key of ['aircraftlabel','flightPaths'])if(map.getLayer(key))map.removeLayer(key);if(map.getSource('flightPaths'))map.removeSource('flightPaths')}
@@ -1557,7 +1562,7 @@ async function refresh(o){
  try{
  const data=(!o.data&&cached(o)?.rows)||await o.get(o,token);if(token!==o.rev)return;
  o.data=data;remember(o,data);clearExtra(o);paint(o);syncWeather(o.id);
- status(o,data.tile?'On':data.weather?data.weather.length+' sites':String(data.length));
+ if(!o.radioOverlay)status(o,data.tile?'On':data.weather?data.weather.length+' sites':String(data.length));
  o.status.title='Checked '+date(Date.now())
  }catch(e){if(token===o.rev){if(o.data&&['build','rail','ev','pop','tracks','county','town','flock','alpr'].includes(o.id)||o.data&&o.id.startsWith('public-')){status(o,'Previous data',true);o.status.title='Refresh failed. Retrying in 3 minutes.';o.next=Date.now()+180000;return}o.data=null;clearExtra(o);if(o.id!=='weather')syncWeather(o.id);status(o,e.message==='stale'?'Stale feed':'Unavailable',true);o.status.title=String(e.message).slice(0,130);searchCache.delete(o.id);scheduleResults();o.next=Date.now()+180000}}
 }
@@ -1574,6 +1579,7 @@ function paint(o){
  paintFeatures(map,o,before)
 }
 function paintFeatures(view,{id,data,color},before){
+ if(extras[id]?.radioOverlay)return paintRadioOverlay(view,id,color,before);
  if(!data.length)return;
  view.addSource(id,{type:'geojson',data:geo(data)});
  const c=['coalesce',['get','color'],color];
@@ -2652,6 +2658,131 @@ async function psLoad(){
  })().finally(()=>{psPending=null});
  return psPending
 }
+// Each map builds its own filtered features from the shared FCC catalog.
+const radioOverlays={
+ fccSites:['FCC license locations','#58d9ff'],
+ fccAreas:['FCC licensed areas','#a799ff'],
+ fccHorizon:['Estimated transmitter ranges','#ffbc5c'],
+ fccMHz:['Transmitters by frequency','#63f4b8']
+};
+function radioBand(value){
+ if(!value)return [0,Infinity];
+ const m=/^(\d+(?:\.\d+)?)(?:\s*[-–]\s*(\d+(?:\.\d+)?))?$/.exec(value.trim());
+ if(!m)return null;
+ const low=Number(m[1]),high=Number(m[2]||m[1]);
+ return low>0&&high>=low&&Number.isFinite(high)?[low,high]:null
+}
+function radioMHzControl(parent,config,viewFor){
+ const wrap=node('div'),input=node('input'),hint=node('small');wrap.className='radioMHz';wrap.dataset.views='ml';
+ input.type='search';input.placeholder='MHz · 151.145 or 150–160';input.maxLength=32;input.value=config.psMHz||'';
+ input.setAttribute('aria-label','Transmitter frequency or range in MHz');
+ hint.textContent='Blank shows all frequencies. Filters the frequency layer only.';
+ wrap.append(input,hint);parent.append(wrap);
+ let timer;
+ input.oninput=()=>{
+  clearTimeout(timer);
+  const value=input.value.trim(),valid=!!radioBand(value);
+  input.setAttribute('aria-invalid',String(!valid));
+  if(!valid){hint.textContent='Enter MHz or a low–high band. Previous filter retained.';return}
+  config.psMHz=value;save();
+  hint.textContent='Applies to Transmitters by frequency only.';
+  timer=setTimeout(()=>{
+   const view=viewFor();if(view?.getSource('fccMHz'))updateRadioOverlay(view,'fccMHz')
+  },200)
+ };
+ return wrap
+}
+function radioRing(lat,lon,km){
+ const ring=[];
+ for(let i=0;i<64;i++){
+  const t=i*Math.PI/32;
+  ring.push([lon+km*Math.cos(t)/(111.32*Math.cos(lat*Math.PI/180)),lat+km*Math.sin(t)/111.32])
+ }
+ ring.push(ring[0]);return ring
+}
+const radioDetails=new WeakMap();
+function radioFeatures(view,id){
+ const cfg=view===map?pref:mapSettings.get(view),d=psData.d;
+ const band=id==='fccMHz'?radioBand(cfg.psMHz):[0,Infinity];
+ const records=new Map(),out=[];
+ function group(key,label,geometry){
+  if(!records.has(key)){
+   const f=feature(geometry(),label,'',radioOverlays[id][1],psHome);
+   f.properties.radioId=key;
+   records.set(key,{f,licenses:new Map()});out.push(f)
+  }
+  return records.get(key)
+ }
+ for(const s of d.S){
+  const [lat,lon,ai,addr,town,county]=s;
+  if(cfg.psCounty&&d.C[county]?.[0]!==cfg.psCounty)continue;
+  if(id==='fccHorizon'&&!s[8])continue;
+  for(const [mhz,,watts,mode,li] of s[10]){
+   if(!band||mhz<band[0]||mhz>band[1]||(cfg.psMode&&!mode.includes(cfg.psMode)))continue;
+   const l=d.L[li];
+   const add=g=>{
+    if(!g.licenses.has(li))g.licenses.set(li,{name:d.A[ai][0],channels:new Set()});
+    g.licenses.get(li).channels.add(mhz+' MHz · '+psNames(mode)+(watts?' · '+watts+' W':''))
+   };
+   if(id==='fccAreas'){
+    for(const a of l[4]){
+     const k=a.join('/');if(records.get(k)?.licenses.has(li))continue;
+     const label=a[0]==='s'?'Statewide authorization · Oklahoma':a[0]==='c'?d.C[a[1]][0]+' County authorization':a[1]+' km authorized radius';
+     const g=group(k,label,()=>a[0]==='r'?{type:'LineString',coordinates:radioRing(a[2],a[3],a[1])}:{type:'MultiLineString',coordinates:a[0]==='s'?d.C.flatMap(c=>c[1]):d.C[a[1]][1]});
+     g.licenses.set(li,{name:d.A[ai][0]})
+    }
+   }else if(id==='fccHorizon'){
+    add(group([lat,lon,s[8]].join('/'),'Estimated horizon · '+(s[8]*.621371).toFixed(1)+' mi · '+town,()=>({type:'LineString',coordinates:radioRing(lat,lon,s[8])})))
+   }else{
+    add(group(lat+'/'+lon,[town,addr].filter(Boolean).join(' · ')||'FCC site',()=>({type:'Point',coordinates:[lon,lat]})))
+   }
+  }
+ }
+ for(const {f,licenses} of records.values()){
+  const first=d.L[licenses.keys().next().value];
+  f.properties.body=first[0]+(licenses.size>1?' + '+(licenses.size-1):'');
+  f.properties.url=psLink(first)
+ }
+ if(!radioDetails.has(view))radioDetails.set(view,{});
+ radioDetails.get(view)[id]=records;
+ if(view===map)status(extras[id],String(out.length));
+ if(id==='fccMHz'){
+  const scope=view===map?el('layers'):view.getContainer().parentElement;
+  const hint=scope?.querySelector('.radioMHz small');
+  if(hint)hint.textContent=out.length+' matching sites · '+(cfg.psMHz?cfg.psMHz+' MHz':'all frequencies')
+ }
+ return geo(out)
+}
+function radioDetail(box,view,id,p){
+ const item=radioDetails.get(view)?.[id]?.get(p.radioId);
+ if(!item)return;
+ const card=node('div');card.className='psCard';box.append(card);
+ card.append(node('strong',p.title));
+ if(id==='fccAreas')card.append(node('p','FCC mobile authorization. Boundaries do not predict reception.'));
+ if(id==='fccHorizon')card.append(node('p','Estimated from antenna height and a 1.5 m receiver. Terrain and power excluded.'));
+ for(const [li,rec] of item.licenses){
+  const l=psData.d.L[li],line=node('p');line.append(psAnchor(l[0],psLink(l)),' · '+rec.name);
+  card.append(line);
+  if(rec.channels)for(const row of rec.channels)card.append(node('div',row))
+ }
+}
+function updateRadioOverlay(view,id){
+ if(view?.getSource(id))view.getSource(id).setData(radioFeatures(view,id))
+}
+function paintRadioOverlay(view,id,color,before){
+ view.addSource(id,{type:'geojson',data:radioFeatures(view,id)});
+ if(id==='fccAreas'||id==='fccHorizon'){
+  const paint={'line-color':color,'line-width':['interpolate',['linear'],['zoom'],5,.7,11,2],'line-opacity':['interpolate',['linear'],['zoom'],5,.24,11,.85]};
+  if(id==='fccHorizon')paint['line-dasharray']=[4,3];
+  view.addLayer({id:id+'line',type:'line',source:id,paint},before)
+ }else{
+  const freq=id==='fccMHz';
+  view.addLayer({id:id+'point',source:id,type:'circle',paint:{'circle-radius':freq?4:7,'circle-color':color,'circle-stroke-color':'#091822','circle-stroke-width':1}});
+  if(freq&&view.getLayer('fccSitespoint'))view.moveLayer(id+'point');
+  if(!freq&&view.getLayer('fccMHzpoint'))view.moveLayer('fccMHzpoint')
+ }
+}
+
 function psFilters(parent,config,change){
  const controls=node('div');controls.className='psFilters';
  const mode=node('select'),county=node('select');
@@ -2669,6 +2800,7 @@ function psFilters(parent,config,change){
  controls.append(mode,county);parent.append(controls)
 }
 function psFilter(view,id){
+ if(extras[id]?.radioOverlay)return updateRadioOverlay(view,id);
  if(!view?.getLayer(id+'point'))return;
  const config=view===map?pref:mapSettings.get(view);
  const filters=['all'];
@@ -2790,10 +2922,10 @@ async function psTile(x,box){
  }catch{panel.textContent='Radio data unavailable. Refresh to retry.'}
 }
 function setupPublicRadio(radio){
- const dept=group('Public Safety Radio'),sites=group('Licensed Radio Sites'),filters=group('Signal Types');
- radio.append(dept,sites,filters);
+ const dept=group('Public Safety Radio'),sites=group('Licensed Radio Sites'),filters=group('Radio Map Layers');
+ radio.append(filters,dept,sites);
  const directory=group('Radio License Directory'),body=node('div');
- directory.id='psDirectory';body.dataset.views='m';directory.append(body);radio.insertBefore(directory,dept);
+ directory.id='psDirectory';body.dataset.views='m';directory.append(body);radio.insertBefore(directory,filters);
  directory.addEventListener('toggle',()=>{
   if(directory.open&&(!body.children.length||!body.querySelector('input')||Date.now()>=psNext))psTile(null,body)
  });
@@ -2805,6 +2937,13 @@ function setupPublicRadio(radio){
  psUses.forEach((v,i)=>layer(sites,'psSite'+i,v,['#ffc26b','#87e1c2','#d69bff'][i]));
  psFilters(filters,pref,()=>{psClear(map);for(const o of psLayers)psFilter(map,o.id)});
  filters.lastChild.dataset.views='ml';
+ for(const [id,[title,color]] of Object.entries(radioOverlays)){
+  const o=add(filters,id,title,color,psHome,async()=>{const {d}=await psLoad();return d.S},1440);
+  o.radioOverlay=true;psLayers.unshift(o);
+  o.display=p=>{el('view').replaceChildren();radioDetail(el('view'),map,id,p)}
+ }
+ radioMHzControl(filters,pref,()=>map);
+ note(filters,'Solid outlines show FCC authorizations. Dashed rings estimate the radio horizon. Select a marker or line for licenses.');
  note(filters,'Map filters only. FCC licenses indicate permitted modes, not confirmed activity. County matches are approximate.');
  note(dept,'OHP markers represent towns. School, hospital and public works records appear under Licensed Radio Sites.')
 }
@@ -3510,6 +3649,7 @@ const mapConfigs=mapAssets.map(({key},i)=>{
 });
 const mapSettings=new WeakMap();
 function layerEnabled(config,id){
+ if(extras[id]?.radioOverlay)return config.layers[id]===true;
  if(id==='localMedia')return config.layers.localMedia??true;
  return config.layers[id]??(id==='RADAR'||(extras[id]?extras[id].input.checked:enabled.has(id)))
 }
@@ -3528,7 +3668,7 @@ function layerMenu(box,button,config,name,update){
   const bar=node('div'),reset=node('button','Reset layers'),dismiss=node('button','×');
   bar.className='row';dismiss.className='push';dismiss.setAttribute('aria-label','Close layers');
   dismiss.onclick=close;
-  bar.append(node('strong',name),reset,dismiss);panel.append(bar,node('p','Layers follow the main map until changed here. Radar defaults on.'));
+  bar.append(node('strong',name),reset,dismiss);panel.append(bar,node('p','Radio Map Layers are independent. Other layers follow the main map until changed here. Radar defaults on.'));
   const topRow=node('label'),top=node('input');top.type='checkbox';top.checked=!!config.topo;top.setAttribute('role','switch');topRow.append(top,'USGS Topographic');panel.append(topRow);
   top.onchange=()=>{config.topo=top.checked;save();gridRadars.get(box)?.applyStyle()};
   const used=new Set();
@@ -3554,7 +3694,7 @@ function layerMenu(box,button,config,name,update){
   controls.push(()=>{alpha.value=config.alpha||pref.radarAlpha||70;caption.textContent='Radar opacity · '+alpha.value+'%';metric.value=config.metric||''});
   alpha.oninput=()=>{config.alpha=alpha.value;save();update('alpha')};
   metric.onchange=()=>{config.metric=metric.value;save();update('weather')};
-  reset.onclick=()=>{delete config.psCounty;delete config.psMode;const v=gridRadars.get(box)?.view;psClear(v);publicLayers.querySelectorAll('select').forEach(s=>s.selectedIndex=0);delete config.metric;delete config.alpha;for(const k of Object.keys(gridChoices))delete gridChoices[k];save();update()};
+  reset.onclick=()=>{delete config.psCounty;delete config.psMode;delete config.psMHz;publicLayers.querySelector('.radioMHz input').value='';publicLayers.querySelector('.radioMHz small').textContent='Blank shows all frequencies.';const v=gridRadars.get(box)?.view;psClear(v);publicLayers.querySelectorAll('select').forEach(s=>s.selectedIndex=0);delete config.metric;delete config.alpha;for(const k of Object.keys(gridChoices))delete gridChoices[k];save();update()};
   one('aircraft','ADSB-lol Aircraft');one('MESO','OK Mesonet stations');one('localMedia','Local assets');
   for(const id of ['weather','wxheat','lightning','storm','ir','vis','fires','hot','gauge','river','alternate'])if(extras[id])one(id);
   const alerts=Object.values(extras).filter(o=>o.alertLayer&&!used.has(o.id)&&o.id!=='sirensOK').map(o=>o.id);
@@ -3567,7 +3707,10 @@ function layerMenu(box,button,config,name,update){
   };
   const publicLayers=node('details');publicLayers.append(node('summary','Public safety radio'));panel.append(publicLayers);
   psFilters(publicLayers,config,()=>{const v=gridRadars.get(box)?.view;psClear(v);for(const o of psLayers)psFilter(v,o.id)});
-  for(const o of psLayers)option(publicLayers,[o.id],o.name);
+  for(const id of Object.keys(radioOverlays))option(publicLayers,[id],extras[id].name);
+  radioMHzControl(publicLayers,config,()=>gridRadars.get(box)?.view);
+  publicLayers.append(node('p','Independent per map · FCC areas are solid, estimated ranges dashed.'));
+  for(const o of psLayers)if(!o.radioOverlay)option(publicLayers,[o.id],o.name);
   section('Alert types',alerts);section('Camera providers',cameras);section('YouTube Live',cameraKinds.filter(k=>tvStations[k]));
   for(const [name,g] of Object.entries(groups)){
    const ids=Object.values(extras).filter(o=>!used.has(o.id)&&g.contains(o.input)).map(o=>o.id);
@@ -3582,6 +3725,7 @@ function layerMenu(box,button,config,name,update){
 }
 
 function syncWeather(id){
+ if(extras[id]?.radioOverlay)return;
  for(const r of gridRadars.values())r.sync(id)
 }
 function radarCard(view,title){
@@ -3611,6 +3755,7 @@ function radarAlerts(view,e){psClear(view);
   const o=extras[f.source],p=f.properties,key=JSON.stringify([f.source,p.title,p.body]);
   if(!o||seen.has(key))continue;
   seen.add(key);
+  if(o.radioOverlay){radioDetail(body,view,o.id,p);continue}
   if(o.ps){psCard(body,psRecords.get(p.psKey),view);continue}
   const heading=node('strong',p.title||o.name),link=node('a',o.name+' ↗');
   link.href=o.url;link.target='_blank';link.rel='noopener noreferrer';
@@ -3730,7 +3875,7 @@ function gridRadar(box,layersButton,x){
    if(m.getSource(key))m.removeSource(key)
   };
   box.gridErrors.delete(key);
-  if(!gridOn(key)){remove();expiry.delete(key);return}
+  if(!gridOn(key)){remove();if(o.radioOverlay&&radioDetails.has(m))delete radioDetails.get(m)[key];expiry.delete(key);return}
   expiry.set(key,Date.now()+o.minutes*60000);
   try{
    const data=(o.input.checked&&o.data)||cached(o)?.rows||await o.get(o,o.rev);
@@ -4132,6 +4277,7 @@ function cleanDashboard(d){
   const c={layers:{},topo:m.topo===true};
   for(const k of dashLayers())if(typeof m.layers[k]==='boolean')c.layers[k]=m.layers[k];
   if(str(m.metric,35)&&/^[a-z0-9_-]+$/i.test(m.metric))c.metric=m.metric;
+  if(str(m.psMHz,32)&&radioBand(m.psMHz))c.psMHz=m.psMHz;
   if(str(m.psMode,1))c.psMode=m.psMode;
   if(str(m.psCounty))c.psCounty=m.psCounty;
   if(/^\d{1,3}$/.test(String(m.alpha))&&+m.alpha<=100)c.alpha=String(m.alpha);
