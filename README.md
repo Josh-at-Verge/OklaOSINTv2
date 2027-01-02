@@ -20,7 +20,7 @@ Expand the lower-left coordinates to see distance and bearing from the reference
 
 Find **Mesonet Stations** and **Alerts** under **Weather**. Find FEMA declarations under **Environment**.
 
-**Weather Alert** under Reference Point checks [NWS alerts](https://www.weather.gov/documentation/services-web-alerts) for the selected county every 30 seconds while the page is open. It starts off and remembers your choice. Active warning headlines are spoken once per alert ID during each monitoring session. Select **Read** to hear any listed alert. Moving the reference point restarts monitoring. Browsers can delay background checks or block speech. Keep official emergency notifications enabled.
+**Weather Alert** beside Reference Point checks [NWS alerts](https://www.weather.gov/documentation/services-web-alerts) for the selected county every 30 seconds while the page is open. It starts off and remembers your choice. Active warning headlines are spoken once per alert ID during each monitoring session. Select **Read** to hear any listed alert. Moving the reference point restarts monitoring. Browsers can delay background checks or block speech. Keep official emergency notifications enabled.
 
 Select a live camera to see nearby conditions below the video. The panel checks NWS warnings at the mapped location every minute and shows readings from the nearest Oklahoma Mesonet station within 60 miles. Check the station distance and observation time. Camera locations can be approximate. Follow the **NWS warnings** link for official updates.
 
