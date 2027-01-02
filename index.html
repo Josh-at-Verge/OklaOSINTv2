@@ -2317,6 +2317,7 @@ function fmRequest(url,ttl){
  const prior=fmCache.get(url);
  if(prior?.until>Date.now())return prior.promise;
  for(const [k,v] of fmCache)if(v.until<=Date.now())fmCache.delete(k);
+ while(fmCache.size>=32)fmCache.delete(fmCache.keys().next().value);
  const promise=fetch(url,{signal:AbortSignal.timeout(22000),credentials:'omit'}).then(async r=>{
   if(!r.ok)throw Error(r.status===429?'Forecast request limit reached':'Forecast service unavailable');
   return r.json()
@@ -2329,17 +2330,45 @@ async function fmLatest(){
  if(!Number.isFinite(t)||t>Date.now()+900000||Date.now()-t>8*fmHour)throw Error('Latest HRRR run is unavailable or stale');
  return t
 }
-// A low-density, regular Oklahoma grid. Interpolation never implies native model resolution.
-const fmPoints=Array.from({length:45},(_,i)=>[33.4+Math.floor(i/9)*.95,-103.2+(i%9)*1.1]);
-async function fmData(model,site){
- const ps=site?[site]:fmPoints,models=site?Object.values(fmModels).join(','):fmModels[model];
- const q=new URLSearchParams({latitude:ps.map(p=>p[0].toFixed(4)).join(','),longitude:ps.map(p=>p[1].toFixed(4)).join(','),
+// Sample in Web Mercator so interpolation and markers share the same pixel grid.
+function fmViewport(view,previous,model){
+ const regional=[ "HRRR","RRFS","NBM" ].includes(model);
+ const bounds=view.getBounds(),west=bounds.getWest(),east=bounds.getEast();
+ const merc=lat=>Math.asinh(Math.tan(Math.max(-85.051128,Math.min(85.051128,lat))*Math.PI/180));
+ const lat=y=>Math.atan(Math.sinh(y))*180/Math.PI;
+ const north=merc(bounds.getNorth()),south=merc(bounds.getSouth());
+ const dx=east-west,dy=north-south;
+ if(!(dx>0&&dy>0))throw Error('Map bounds unavailable');
+ if(previous?.regional===regional&&previous.left<=west&&previous.right>=east&&previous.top>=north&&previous.bottom<=south
+  &&previous.right-previous.left<dx*1.35&&previous.top-previous.bottom<dy*1.35)return previous;
+ let left=west-dx*.05,right=east+dx*.05,top=Math.min(Math.PI,north+dy*.05),bottom=Math.max(-Math.PI,south-dy*.05);
+ if(regional){
+  left=Math.max(left,-125);right=Math.min(right,-66);
+  bottom=Math.max(bottom,merc(25));top=Math.min(top,merc(49));
+  if(left>=right||top<=bottom)throw Error('Outside continental US coverage. Try GFS or ECMWF')
+ }
+ const ratio=(right-left)*Math.PI/180/(top-bottom);
+ const [cols,rows]=ratio>2.6?[11,4]:ratio>1.35?[9,5]:ratio>.74?[7,6]:ratio>.38?[5,9]:[4,11];
+ const points=Array.from({length:cols*rows},(_,i)=>[lat(bottom+(top-bottom)*Math.floor(i/cols)/(rows-1)),left+(right-left)*(i%cols)/(cols-1)]);
+ // Avoid offshore corners outside regional grids. One invalid point rejects the entire batch.
+ const inside=points.map(([y,x])=>{
+  if(!regional)return true;
+  const [w,e]=y>=39.99?[-125,-66]:y>=36.99?[-125,-67]:y>=33.99?[-123,-70]:y>=31.99?[-122,-72]:y>=28.99?[-119,-74]:[-113,-79];
+  return x>=w&&x<=e
+ });
+ return {regional,inside,left,right,top,bottom,points,cols,rows,coordinates:[[left,lat(top)],[right,lat(top)],[right,lat(bottom)],[left,lat(bottom)]]}
+}
+async function fmData(model,site,grid){
+ const ps=site?[site]:grid.points.filter((_,i)=>grid.inside[i]),models=site?Object.values(fmModels).join(','):fmModels[model];
+ if(!ps.length)throw Error("Outside regional coverage. Try GFS or ECMWF");
+ const q=new URLSearchParams({latitude:ps.map(p=>p[0].toFixed(4)).join(','),longitude:ps.map(p=>(((p[1]+180)%360+360)%360-180).toFixed(4)).join(','),
  hourly:fmKeys.join(','),timeformat:'unixtime',temperature_unit:'fahrenheit',wind_speed_unit:'mph',precipitation_unit:'inch',
  forecast_days:4,models});
  const j=await fmRequest('https://api.open-meteo.com/v1/forecast?'+q,1800000);
  const rows=Array.isArray(j)?j:[j];
  if(rows.length!==ps.length||rows.some(r=>!Array.isArray(r.hourly?.time)))throw Error('Forecast grid incomplete');
- return rows
+ if(site)return rows;
+ let index=0;return grid.inside.map(ok=>ok?rows[index++]:null)
 }
 function fmValue(row,k,i){
  const v=row.hourly[k]?.[i];if(!Number.isFinite(v))return null;
@@ -2382,8 +2411,10 @@ function fmComparison(box){
 }
 
 const fmRamp=['#5894ff','#46e4de','#9ee366','#ffca52','#fa557d'];
-function fmPaint(view,c,rows,t,markers){
+function fmPaint(view,c,rows,t,markers,grid){
+ const {cols,points,coordinates}=grid;
  const k=c.field,[name,unit,min,max]=fmFields[k],samples=rows.map(row=>{
+  if(!row)return [null,null];
   const i=row.hourly.time.indexOf(t/1000);return [fmValue(row,k,i),row.hourly.wind_direction_10m?.[i]]
  });
  const n=samples.filter(s=>s[0]!=null).length;
@@ -2393,28 +2424,27 @@ function fmPaint(view,c,rows,t,markers){
   const canvas=node('canvas'),w=240,h=124;canvas.width=w;canvas.height=h;
   const ctx=canvas.getContext('2d'),image=ctx.createImageData(w,h);
   const colors=fmRamp.map(x=>x.slice(1).match(/../g).map(n=>parseInt(n,16)));
-  const merc=x=>Math.asinh(Math.tan(x*Math.PI/180));
   for(let y=0;y<h;y++){
-   const lat=Math.atan(Math.sinh(merc(37.2)+(merc(33.4)-merc(37.2))*(y+.5)/h))*180/Math.PI;
-   const b=(lat-33.4)/.95,j=Math.floor(b),fy=b-j;
+   const b=(grid.rows-1)*(1-(y+.5)/h),j=Math.floor(b),fy=b-j;
    for(let x=0;x<w;x++){
-    const a=8*(x+.5)/w,i=Math.floor(a),fx=a-i,idx=j*9+i;
-    const l=samples[idx][0],r=samples[idx+1][0],u=samples[idx+9][0],v=samples[idx+10][0];
-    if(l==null||r==null||u==null||v==null)continue;
-    const z=scale((l*(1-fx)+r*fx)*(1-fy)+(u*(1-fx)+v*fx)*fy)*4,q=Math.min(3,Math.floor(z)),p=(y*w+x)*4;
+    const a=(cols-1)*(x+.5)/w,i=Math.floor(a),fx=a-i,idx=j*cols+i;
+    const l=samples[idx][0],r=samples[idx+1][0],u=samples[idx+cols][0],v=samples[idx+cols+1][0];
+    const weight=((l!=null)*(1-fx)+(r!=null)*fx)*(1-fy)+((u!=null)*(1-fx)+(v!=null)*fx)*fy;
+    if(weight<.5)continue;
+    const z=scale(((l*(1-fx)+r*fx)*(1-fy)+(u*(1-fx)+v*fx)*fy)/weight)*4,q=Math.min(3,Math.floor(z)),p=(y*w+x)*4;
     for(let m=0;m<3;m++)image.data[p+m]=colors[q][m]+(colors[q+1][m]-colors[q][m])*(z-q);
     image.data[p+3]=255
    }
   }
   ctx.putImageData(image,0,0);
-  view.addSource('fmShade',{type:'canvas',canvas,animate:false,coordinates:[[-103.2,37.2],[-94.4,37.2],[-94.4,33.4],[-103.2,33.4]]});
+  view.addSource('fmShade',{type:'canvas',canvas,animate:false,coordinates});
   view.addLayer({id:'fmShade',source:'fmShade',type:'raster',paint:{'raster-opacity':c.alpha/100,'raster-fade-duration':0}},view.getStyle().layers.find(l=>l.type==='symbol')?.id)
  }
  if(c.labels){
   const taken=[];
   samples.forEach(([v,dir],i)=>{
    if(v==null)return;
-   const coord=ll(fmPoints[i]),p=view.project(coord);
+   const coord=ll(points[i]),p=view.project(coord);
    if(taken.some(q=>Math.abs(q.x-p.x)<52&&Math.abs(q.y-p.y)<26))return;
    taken.push(p);
    const b=node('span',(k==='wind_speed_10m'&&Number.isFinite(dir)?'↓↙←↖↑↗→↘'[Math.round(dir/45)%8]+' ':'')+fmFormat(v,k));
@@ -2432,6 +2462,7 @@ function fmMount(view,config,main=false){
  badge.append(badgeText,reference,legend,timeBar);host.append(badge);
  for(const evt of ['click','dblclick','mousedown','touchstart','pointerdown','wheel','contextmenu'])badge.addEventListener(evt,e=>e.stopPropagation());
  let loaded=false,version=0,timer,run=0,valid=0,ui=null,rows=null,drawn='',dead=false;
+ let grid,moveTimer;
  const markers=[];
  const item={view,config,main,c,render,controls,dispose,reset,seek,stop};fmViews.add(item);
  const active=()=>c.on&&!(main&&nearbyFocus);
@@ -2516,8 +2547,9 @@ function fmMount(view,config,main=false){
     status(fmSim[c.field]+' · '+fmRunName(run)+' +'+Math.floor(c.frame/4)+':'+String(c.frame%4*15).padStart(2,'0')+' · IEM')
    }else{
     valid=fmBase()+c.frame*fmHour;
-    const data=await fmData(c.model);if(version!==seq)return;
-    rows=data;clear();drawn=key;status(fmPaint(view,c,data,valid,markers));
+    grid=fmViewport(view,grid,c.model);
+    const data=await fmData(c.model,null,grid);if(version!==seq)return;
+    rows=data;clear();drawn=key;status(fmPaint(view,c,data,valid,markers,grid));
     const loc=origin.slice();
     fmData(null,loc).then(([row])=>{
      if(version!==seq)return;
@@ -2543,11 +2575,18 @@ function fmMount(view,config,main=false){
  view.on('style.load',ready);
  if(view.isStyleLoaded())ready();
  view.on('error',e=>{if(e.sourceId==='fmRadar'&&active())status('Some HRRR tiles unavailable · Retry')});
+ function refreshBounds(){
+  clearTimeout(moveTimer);
+  if(dead||!active()||!loaded||fmSimulated(c)||!host.offsetWidth||!host.offsetHeight)return;
+  version++;
+  moveTimer=setTimeout(()=>{if(!dead&&active()&&!fmSimulated(c)&&!view.isMoving())render()},400)
+ }
+ view.on('resize',refreshBounds);
  view.on('moveend',e=>{
-  if(active()&&loaded&&rows&&c.labels&&!fmSimulated(c))render();
+  refreshBounds();
   if(!main&&c.pan&&!e.fmMove&&host.isConnected)for(const other of fmViews)if(other!==item&&!other.main&&other.c.pan&&other.view.getContainer().isConnected)other.view.jumpTo({center:view.getCenter(),zoom:view.getZoom(),bearing:view.getBearing(),pitch:view.getPitch()},{fmMove:true})
  });
- function dispose(){dead=true;version++;stop();fmViews.delete(item);badge.remove();markers.splice(0).forEach(m=>m.remove())}
+ function dispose(){dead=true;clearTimeout(moveTimer);version++;stop();fmViews.delete(item);badge.remove();markers.splice(0).forEach(m=>m.remove())}
 
  function controls(parent){
   const form=node('div');form.className='fmSettings';form.dataset.views='ml';parent.append(form);
@@ -2588,7 +2627,7 @@ function fmMount(view,config,main=false){
   form.append(on,fmBar(ui.model,ui.field),ui.run,ui.shading,fmBar(node('span','Opacity'),ui.alpha),ui.time,fmBar(ui.play,ui.slider,retry),fmBar(ui.speed,check('loop','Loop')),ui.message);
   if(!main)form.append(check('link','Link forecast times'),check('pan','Link map views'));
   else{ui.link=node('input');ui.pan=node('input')}
-  const help=node('small',main?'Replaces observed radar while active. Hourly fields use a sampled Oklahoma grid.':'Link two or more Grid Maps. Hourly layers use the nearest available hour.');
+  const help=node('small',main?'Replaces observed radar while active. Hourly fields sample the visible map. Zoom in for finer estimates.':'Link two or more Grid Maps. Hourly layers use the nearest available hour.');
   form.append(help);update()
  }
  return item
