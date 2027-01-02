@@ -58,6 +58,14 @@ In **Data Sources → Weather Models**, choose a model and a layer. In each Grid
 
 ## Storm Chasing
 
+Use **Storm Chasing** in Data Sources or in each Grid Map’s **Layers** menu. Each map saves its own switches. The age filter and favorite list are shared across maps.
+
+- **Travel direction** shows reported headings. **Position freshness** rings are green under 15 minutes, amber from 15 to 29 minutes, and gray from 30 minutes onward.
+- Select a position to add or remove a favorite. Enable **Favorite chasers** alone to see just those with recent positions. Only public marker IDs are saved in browser preferences.
+- Toggle shared callsigns, radio frequencies, elevation in feet and notes separately. Callsigns require the spotter’s display flag. Select an **Area** pin for the NWS office, county and nearby towns. The lookup sends that position to Spotter Network, with NWS as a fallback.
+- Report layers distinguish measured and estimated wind, damage and injuries. Open a report for its narrative, wind speed and hail size when supplied. These are field reports and may be incomplete or delayed.
+
+
 Open **Data Sources → Storm Chasing** or use **Layers → Storm Chasing** in a Grid Map. Each map has separate layer switches. The time window, monitoring radius, saved locations and gust threshold are shared.
 
 - **Spotter Network** provides recent positions and field reports. Storm Chasers displays the public name when available and falls back to the marker number when no name is supplied. Select the key beside Spotter Network to sign in directly through its [developer API](https://www.spotternetwork.org/pages/api). Core includes Storm Chasers after sign-in. Read-only layers also work without signing in. The browser cannot inspect another site's cookies. OklaOSINT remembers the verification time in this tab for up to eight hours and discards the password and private ID. Disconnect clears the local sign-in indicator. No location or report is submitted. Use these feeds only for personal, noncommercial viewing under the [Spotter Network terms](https://www.spotternetwork.org/pages/terms-of-use).

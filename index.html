@@ -1319,7 +1319,7 @@ function scheduleResults(){
  if(!query()||searchRedraw)return;
  searchRedraw=setTimeout(()=>{searchRedraw=null;directoryList()},180)
 }
-function searchable(o){return (!o.chase||o.id.startsWith("sn")||o.id==="watchSites")&&!o.radioOverlay&&!['weather','wxheat','ir','vis','lightning','floodplain'].includes(o.id)}
+function searchable(o){return (!snLayers[o.id]||o.id==='snStars')&&(!o.chase||o.id.startsWith("sn")||o.id==="watchSites")&&!o.radioOverlay&&!['weather','wxheat','ir','vis','lightning','floodplain'].includes(o.id)}
 function remember(o,rows){
  if(Array.isArray(rows)){
  const life=Date.now()+o.minutes*60000;
@@ -1747,6 +1747,7 @@ function paintFeatures(view,{id,data,color},before){
  if(extras[id]?.radioOverlay)return paintRadioOverlay(view,id,color,before);
  if(!data.length)return;
  view.addSource(id,{type:'geojson',data:geo(data)});
+ if(snLayers[id]&&data[0].properties.snID!=null)return snOverlay(view,id,color);
  const c=['coalesce',['get','color'],color];
  if(data.some(f=>f.geometry.type.includes('Polygon')))view.addLayer({id:id+'fill',source:id,type:'fill',paint:{'fill-color':c,'fill-opacity':['county','town'].includes(id)?0.025:0.24}},before);
  if(data.some(f=>f.geometry.type!=='Point'))view.addLayer({id:id+'line',source:id,type:'line',paint:{'line-width':['county','town'].includes(id)?1:2.3,'line-color':c}},before);
@@ -1767,6 +1768,7 @@ function info(o,props,p,others=[]){psClear(map);
  el('source').textContent=o.name;el('source').style.color=o.color;el('title').textContent=props.title;el('refresh').hidden=true;
  el('link').hidden=!o.url;el('link').href=props.url||o.url;el('detail').hidden=false;
  el('view').replaceChildren(node('p',props.body||o.name));
+ if(props.snID)snDetail(el('view'),props);
  if(o.display)o.display(props);else if(o.receiver){
   const actions=node('div');actions.style.cssText='display:flex;gap:14px;flex-wrap:wrap;margin:12px 0';
   for(const [text,url] of [['Tune receiver ↗',o.url],['Alternate link ↗',o.receiver.alternate]]){
@@ -1775,14 +1777,14 @@ function info(o,props,p,others=[]){psClear(map);
   }
   el('view').append(actions);el('link').hidden=true
  }else nearby(p);
- for(let f of others.slice(0,8)){const b=node('button',f.properties.title);b.className='nearcam';b.onclick=()=>info(extras[f.source],f.properties,p);el('view').append(b)}
+ for(let f of others.filter(f=>!props.snID||props.snID!==f.properties.snID).slice(0,8)){const b=node('button',f.properties.title);b.className='nearcam';b.onclick=()=>info(extras[f.source],f.properties,p);el('view').append(b)}
 }
 function hit(e){
  const ids=map.getStyle()?.layers.filter(l=>extras[l.source]&&l.type!=='raster').map(l=>l.id)||[];
  if(!ids.length)return [];
  return map.queryRenderedFeatures(e.point,{layers:ids}).filter((f,i,a)=>a.findIndex(x=>x.source===f.source&&x.properties.title===f.properties.title)===i).sort((a,b)=>priority(a)-priority(b))
 }
-function priority(f){if(f.source==='aircraft')return -2;return ['flock','alpr'].includes(f.source)?-1:f.layer.type==='circle'?0:['county','town'].includes(f.source)?3:1}
+function priority(f){if(f.source==='snPlace')return -3;if(f.source==='aircraft')return -2;return ['flock','alpr'].includes(f.source)?-1:f.layer.type==='circle'?0:['county','town'].includes(f.source)?3:1}
 const metrics={
  tair:['Temperature','°F',0,110],wspd:['Wind speed & direction',' mph',0,50],wmax:['Peak gust',' mph',0,80],tdew:['Dew point','°F',0,80],relh:['Humidity','%',0,100],pres:['Station pressure',' mb',925,1020],srad:['Solar radiation',' W/m²',0,1050],palt:['Altimeter pressure',' inHg',29,31],tapp:['Apparent temperature','°F',0,110],heat:['Heat index · hot conditions','°F',80,120],chill:['Wind chill · cool conditions','°F',-20,50],
  ...Object.fromEntries([1,6,12,24].map(h=>['rain_'+String(h).padStart(2,'0')+'h',[h+' hr rainfall',' in',0,3]]))
@@ -2202,6 +2204,48 @@ async function snFetch(path,body){
  if(!r.ok)throw Error('Spotter Network unavailable');
  return r.json()
 }
+const snLayers={
+ snDirection:['Travel direction','#6debff'],snAgeRing:['Position freshness','#6eeab5'],snStars:['Favorite chasers','#ffd567'],
+ snCall:['Shared callsigns','#d1acff'],snRadio:['Radio frequency','#ffba82'],snElev:['Elevation','#adceff'],
+ snNotes:['Chaser notes','#ffc8e1'],snPlace:['Nearby towns & NWS office','#87dfcc'],
+ snDamage:['Damage reports','#ff905e'],snInjury:['Injury reports','#ff6272'],snMeasured:['Measured wind','#76deff'],snEstimated:['Estimated wind','#bdc4ff']
+};
+function snDetail(box,p){
+ if(p.snID){
+  const star=node('button');
+  const update=()=>star.textContent=pref.snStars?.includes(p.snID)?'★ Remove favorite':'☆ Add favorite';
+  update();star.onclick=()=>{
+   const ids=new Set(pref.snStars||[]);
+   if(ids.has(p.snID))ids.delete(p.snID);else ids.add(p.snID);
+   pref.snStars=[...ids];save();update();searchCache.delete('snStars');
+   const o=extras.snStars;if(o.input.checked)refresh(o);else syncWeather('snStars')
+  };box.append(star)
+ }
+ if(!p.snCoord)return;
+ const result=node('p','Looking up nearby towns…');box.append(result);
+ const [lat,lon]=p.snCoord.split('/');
+ fetch(snBase+'report/cwa/'+p.snCoord,{credentials:'omit',signal:AbortSignal.timeout(9000)}).then(async r=>{
+  const m=new DOMParser().parseFromString(await r.text(),'application/xml').querySelector('marker');
+  if(!r.ok||!m?.getAttribute('cwa'))throw Error();
+  result.textContent=['NWS '+m.getAttribute('cwa'),m.getAttribute('z_county'),...['city1','city2','city3'].map(k=>m.getAttribute(k))].filter(Boolean).join(' · ')
+ }).catch(async()=>{
+  try{const {properties:q}=await wxJson('https://api.weather.gov/points/'+lat+','+lon);
+   const t=q.relativeLocation.properties;result.textContent='NWS '+q.cwa+' · Near '+t.city+', '+t.state
+  }catch{result.textContent='Location lookup unavailable'}
+ })
+}
+function snOverlay(view,id,color){
+ const ring=id==='snAgeRing'||id==='snStars';
+ if(id==='snDirection'&&!view.hasImage('sn-pointer')){
+  const c=node('canvas');c.width=c.height=52;const ctx=c.getContext('2d');
+  ctx.fillStyle=color;ctx.strokeStyle='#091827';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(26,1);ctx.lineTo(34,16);ctx.lineTo(26,12);ctx.lineTo(18,16);ctx.closePath();ctx.fill();ctx.stroke();view.addImage('sn-pointer',ctx.getImageData(0,0,52,52))
+ }
+ view.addLayer({id:id+'point',source:id,type:'circle',paint:{'circle-radius':ring?(id==='snStars'?14:10):5,'circle-color':color,'circle-opacity':ring?.12:.85,'circle-stroke-width':ring?3:1,'circle-stroke-color':['get','color']}});
+ if(id==='snAgeRing')return;
+ const layout=id==='snDirection'?{'icon-image':'sn-pointer','icon-rotate':['get','heading'],'icon-rotation-alignment':'map','icon-allow-overlap':true}:
+ {'text-field':['get','caption'],'text-size':12,'text-variable-anchor':['top','bottom','left','right'],'text-radial-offset':1.4,'text-padding':2};
+ view.addLayer({id:id+'arrow',source:id,type:'symbol',layout,paint:{'text-color':color,'text-halo-color':'#091827','text-halo-width':2}})
+}
 function snRows(path){
  const prev=snJobs.get(path);
  if(prev&&prev.until>Date.now())return prev.job;
@@ -2214,8 +2258,18 @@ function snRows(path){
    const marker=String(r.marker??'').trim();
    const name=[r.first,r.last].filter(v=>typeof v==='string').map(v=>v.trim()).filter(Boolean).join(' ');
    const title=path==='positions'?(name||(marker?'Spotter #'+marker:'Spotter')):flags.join(' · ')||'Spotter report';
-   const body=[date(when),r.callsign,r.city1,r.narrative,+r.hailsize>0?r.hailsize+' in hail':'',+r.windspeed>0?r.windspeed+' mph':''].filter(Boolean).join('\n');
-   return [{marker,when,flags,gps:+r.gps===1,web:String(r.web||""),f:point(...pos,title,body,undefined,snBase)}]
+   const heading=r.dir!=null&&String(r.dir).trim()!==''&&+r.dir>=0&&+r.dir<360?Number(r.dir):null;
+   const fields={
+    snDirection:heading==null?'':Math.round(heading)%360+'° heading',
+    snCall:+r.ham_show===1?String(r.ham||r.callsign||'').trim():'',
+    snRadio:parseFloat(r.freq)>0?String(r.freq).trim().replace(/\s*mhz$/i,'')+' MHz':'',
+    snElev:r.elev!=null&&String(r.elev).trim()&&Number.isFinite(+r.elev)&&+r.elev>-500?Math.round(+r.elev*3.28084)+' ft':'',
+    snNotes:String(r.note||'').trim()
+   };
+   if(+r.injury===1)flags.push('injury');
+   if(+r.wind===1)flags.push(+r.windmeasure===1?'measured':+r.windmeasure===2?'estimated':'wind');
+   const body=[date(when),path==='positions'?Object.values(fields).filter(Boolean).join(' · '):[r.cwa?'NWS '+r.cwa:'',r.city1,r.city2,r.city3,r.narrative,+r.hailsize===-1?'Hail over 4.5 in':+r.hailsize>0?r.hailsize+' in hail':'',+r.windspeed>0?r.windspeed+' mph '+(+r.windmeasure===1?'measured':+r.windmeasure===2?'estimated':''):'',+r.damage===1?'Damage reported':'',+r.injury===1?'Injuries reported':''].filter(Boolean).join('\n')].filter(Boolean).join('\n');
+   return [{fields,heading,marker,when,flags,gps:+r.gps===1,web:String(r.web||""),f:point(...pos,title,body,undefined,snBase)}]
   })
  });
  snJobs.set(path,{job,until:Date.now()+55000});return job
@@ -2911,16 +2965,23 @@ function setupChase(){
  const age=node('select');age.setAttribute('aria-label','Spotter activity window');
  for(const m of [15,30,60,180])age.add(new Option('Last '+m+' min',m));
  age.value=pref.snAge||180;age.onchange=()=>{pref.snAge=+age.value;save();chaseRefresh()};d.append(age);
- for(const [id,title,color,flag] of [['snChasers','Storm Chasers','#54e5c1'],['snReports','All spotter reports','#ede798'],['snTornado','Tornado reports','#f9596b','tornado'],['snHail','Hail reports','#a5dcff','hail'],['snWind','Wind & damage reports','#f4ad64','wind']]){
+ for(const [id,title,color,flag] of [['snChasers','Storm Chasers','#54e5c1'],['snReports','All spotter reports','#ede798'],['snTornado','Tornado reports','#f9596b','tornado'],['snHail','Hail reports','#a5dcff','hail'],['snWind','Wind & damage reports','#f4ad64','wind'],...Object.entries(snLayers).map(([k,v])=>[k,...v,({snDamage:'damage',snInjury:'injury',snMeasured:'measured',snEstimated:'estimated'})[k]])]){
   layer(id,title,color,async()=>{
-   const rows=await snRows(id==='snChasers'?'positions':'reports');
-   return rows.filter(r=>Date.now()-r.when<=(pref.snAge||180)*60000&&(!flag||r.flags.includes(flag)||flag==='wind'&&r.flags.includes('damage'))).map(({f,when})=>{
+   const position=!flag&&id!=='snReports';
+   const rows=await snRows(position?'positions':'reports');
+   return rows.filter(r=>Date.now()-r.when<=(pref.snAge||180)*60000&&(!flag||r.flags.includes(flag)||flag==='wind'&&r.flags.includes('damage'))).flatMap(({f,when,marker,fields,heading})=>{
     const p=f.properties;
-    return point(...f.geometry.coordinates,p.title,p.body+'\n'+chaseRange(origin,ll(f.geometry.coordinates)),id==='snChasers'&&Date.now()-when>1800000?'#9daebf':color,snBase)
+    if(id==='snStars'&&!pref.snStars?.includes(marker)||id in fields&&!fields[id])return [];
+    const minutes=Math.floor((Date.now()-when)/60000);
+    const tint=id==='snAgeRing'?(minutes<15?'#43efae':minutes<30?'#ffc04b':'#8997aa'):id==='snChasers'&&minutes>=30?'#9daebf':color;
+    const pin=point(...f.geometry.coordinates,p.title,p.body+'\n'+chaseRange(origin,ll(f.geometry.coordinates)),tint,snBase);
+    if(position)Object.assign(pin.properties,{snID:marker,heading,caption:id==='snStars'?'★ '+p.title:id==='snPlace'?'Area · '+p.title:id==='snNotes'?fields.snNotes.slice(0,40):fields[id]||p.title});
+    if(id==='snPlace')pin.properties.snCoord=ll(f.geometry.coordinates).map(v=>v.toFixed(4)).join('/');
+    return pin
    })
   },snBase)
  }
- note(d,'Oklahoma region · Gray markers are over 30 min old. Personal use only.');links(d,[['Spotter Network terms',snBase+'pages/terms-of-use']]);
+ note(d,'Freshness rings · Green under 15 min · Amber 15–29 min · Gray 30+ min. Select a chaser to save a favorite. Use Favorite chasers alone to filter. Select an Area pin for nearby towns. Personal use only.');links(d,[['Spotter Network terms',snBase+'pages/terms-of-use']]);
  d.append(tools);tools.append(node('strong','Monitoring'));
  const sound=node('button','Sound off');tools.append(sound);
  sound.onclick=async()=>{if(chaseSound){chaseSound.close();chaseSound=null;sound.textContent='Sound off'}else{chaseSound=new AudioContext();await chaseSound.resume();sound.textContent='Sound on';chaseBeep('test'+Date.now());if(!extras.watchWarnings.input.checked)extras.watchWarnings.input.click();else chaseRefresh()}};
@@ -4847,14 +4908,14 @@ function stationPopup(view,x){
 }
 function radarAlerts(view,e){psClear(view);
  const gridOn=id=>layerEnabled(mapSettings.get(view),id);
- const ids=Object.values(extras).filter(o=>o.id!=='aircraft'&&gridOn(o.id)).flatMap(o=>['point','line','fill'].map(k=>o.id+k)).filter(id=>view.getLayer(id));
+ const ids=Object.values(extras).filter(o=>o.id!=='aircraft'&&gridOn(o.id)).flatMap(o=>['point','line','fill','arrow'].map(k=>o.id+k)).filter(id=>view.getLayer(id));
  const hits=ids.length?view.queryRenderedFeatures(e.point,{layers:ids}):[];
  view.getContainer().querySelector('.radarCard')?.remove();
  if(!hits.length)return;
  const body=radarCard(view,extras[hits[0].source]?.name||'Map details'),seen=new Set();
  body.className='alertDetails';
- for(const f of hits){
-  const o=extras[f.source],p=f.properties,key=JSON.stringify([f.source,p.title,p.body]);
+ for(const f of hits.sort((a,b)=>Number(b.source==='snPlace')-Number(a.source==='snPlace'))){
+  const o=extras[f.source],p=f.properties,key=p.snID?'spotter-'+p.snID:JSON.stringify([f.source,p.title,p.body]);
   if(!o||seen.has(key))continue;
   seen.add(key);
   if(p.cast&&byKey.get(p.cast)?.x.chaser){const a=byKey.get(p.cast),b=node('button',gridItems.includes(a)?'In grid':'+ Add to grid');b.disabled=gridItems.includes(a);b.onclick=()=>toggleTile(a);const link=node('a',p.title+' ↗');link.href=castURL(a.x);link.target='_blank';link.rel='noopener noreferrer';body.append(link,node('p',p.body),b);continue}
@@ -4862,7 +4923,7 @@ function radarAlerts(view,e){psClear(view);
   if(o.ps){psCard(body,psRecords.get(p.psKey),view);continue}
   const heading=node('strong',p.title||o.name),link=node('a',o.name+' ↗');
   link.href=o.url;link.target='_blank';link.rel='noopener noreferrer';
-  body.append(heading,node('p',p.body||''));if(o.url)body.append(link)
+  body.append(heading,node('p',p.body||''));if(p.snID)snDetail(body,p);if(o.url)body.append(link)
  }
 }
 const systemDark=matchMedia('(prefers-color-scheme: dark)');
