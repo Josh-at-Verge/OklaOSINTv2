@@ -107,7 +107,7 @@ These are virtual channel numbers. Local stations appear when they publish a liv
 - Choose **⚙** for Classic 1990s, Digital Cable 2000s or Modern, channel selection, scrolling speed, rotating muted previews and scan lines. Live channel starts muted in the top half, preferring FOX Weather. If status is unverified, the player can try its last known stream. Hover over the list or use the header pause button to stop scrolling.
 - Import an authorized XMLTV file for half-hour listings. Match display names to the station name, call letters or channel number. Live YouTube titles take priority over imported schedules. Without a schedule, the guide shows current availability.
 - Music starts off. Choose a local audio file and volume in settings, then use **♫** to pause or resume. Local files stay in the tab until reload.
-- The Grid View guide interrupts playback for Weather Alert warning cycles and clearly labeled drills.
+- During warnings and drills, TV Guide replaces the two upper players with alert text. The clock and listings remain visible below. Both players return when the alert cycle ends.
 
 **Design credits** — Thanks to Zach Hall for [Television Simulator ’99](https://github.com/zshall/program-guide) and miakizz for [Twitchvue](https://github.com/miakizz/Twitchvue). Their scrolling guide and live-channel concepts inspired this independent implementation. TV Guide uses OklaOSINT’s own programming and includes no media from either project.
 

@@ -52,7 +52,8 @@
 #wall #cells .feed .ogChooser button:first-of-type{background:#68e2c5;color:#071d22}
 #wall #cells .feed .ogChooser button:last-child{background:transparent;border-color:transparent}
 #wall #cells .feed .ogChooser button:is(:hover,:focus-visible){outline:2px solid #fff;outline-offset:1px}
-.ogAlert:not([hidden]){display:grid;place-items:center;position:absolute;inset:0;z-index:3;background:#850e21;color:white;padding:1em;font-size:1.45em;overflow:auto}
+.og:has(>.ogAlert:not([hidden]))>.ogTop{display:none}
+.ogAlert:not([hidden]){order:-1;flex:0 0 50%;box-sizing:border-box;min-height:0;display:grid;place-items:safe center;text-align:center;background:#850e21;color:white;padding:.55em;font-size:1.45em;overflow:auto;overflow-wrap:anywhere}
 .ogDialog label{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:9px 0}.ogDialog details label{justify-content:start}.ogDialog input[type=checkbox]{width:auto}.ogDialog input[type=file]{max-width:100%}
 @container (max-height:250px){.og[data-lines=Adaptive]::after,.og .ogTop{display:none}}
 @container (max-width:380px){.ogBrand b{font-size:1.4em}.ogList>button>span{padding:.24em}}
@@ -3766,7 +3767,7 @@ function showGuide(box,preview=false){
  function scroll(t){
   if(!root.isConnected){stop();return}
   const speed=({Slow:9,Fast:33,Paused:17}[pref.guide?.speed]??17)*Math.max(1,root.clientHeight/400);
-  if(!chooser.open&&!paused&&!document.hidden&&alert.hidden&&!list.matches(':hover,:focus-within')&&list.scrollHeight>list.clientHeight){
+  if(!chooser.open&&!paused&&!document.hidden&&!list.matches(':hover,:focus-within')&&list.scrollHeight>list.clientHeight){
    offset+=speed*Math.min(100,t-last)/1000;
    if(offset>=list.scrollHeight-list.clientHeight+speed*1.7)offset=0;
    list.scrollTop=offset
@@ -3808,12 +3809,11 @@ function showGuide(box,preview=false){
   if(document.hidden||wall.hidden&&!preview){if(players.some(p=>p.key))stopMedia();return}
   const now=Date.now(),slot=Math.floor(now/1800000)*1800000,opts=pref.guide||{};
   const cycle=el('countyAlert')?.cycle;
-  alert.hidden=!cycle;if(cycle&&chooser.open)chooser.close();
+  alert.hidden=!cycle;
   if(cycle){
    alert.textContent=cycle.test?'TEST ONLY · Simulated Tornado Warning · '+origin[2]+' · No action required':cycle.features.map(f=>f.properties.headline||f.properties.event).join(' • ');
-   if(players.some(p=>p.key))stopMedia();if(!preview&&guideAudio)guideAudio.muted=true;return
-  }
-  if(!preview&&guideAudio)guideAudio.muted=false;
+   if(players.some(p=>p.key))stopMedia(); }
+  if(!preview&&guideAudio)guideAudio.muted=!!cycle;
   if(previousSpeed!==opts.speed){paused=opts.speed==='Paused';previousSpeed=opts.speed}
   root.dataset.theme=opts.theme||'Classic 1990s';root.dataset.lines=opts.lines||'Adaptive';
   const current=new Date(now).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}).split(' ')[0];
@@ -3837,7 +3837,7 @@ function showGuide(box,preview=false){
   }
   pair.hidden=!chosen.some(Boolean)&&(preview||!!standaloneFeed);root.classList.toggle('ogPlaying',!pair.hidden);
   root.classList.toggle('ogNoPreview',pair.hidden);
-  players.forEach((p,i)=>play(p,chosen[i],Math.floor(now/120000)));
+  if(!cycle)players.forEach((p,i)=>play(p,chosen[i],Math.floor(now/120000)));
   if(control){control.textContent=paused?'▶':'Ⅱ';control.title=paused?'Resume listings':'Pause listings';control.setAttribute('aria-label',control.title)}
   const audioButton=box.closest('.feed')?.querySelector('.guideMusic');
   if(audioButton)audioButton.setAttribute('aria-pressed',String(!!guideAudio&&!guideAudio.paused));
