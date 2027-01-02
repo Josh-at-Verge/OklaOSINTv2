@@ -104,7 +104,7 @@ Choose **Broadcasts Live → OklaGuide**, search for **OklaGuide**, or drag it o
 
 These are virtual channel numbers. Local stations appear when they publish a live YouTube broadcast. The guide excludes storm chasers and camera feeds.
 
-- Choose **⚙** for Classic 1990s, Digital Cable 2000s or Modern, channel selection, scrolling speed, rotating muted previews and scan lines. Hover over the list to pause it.
+- Choose **⚙** for Classic 1990s, Digital Cable 2000s or Modern, channel selection, scrolling speed, rotating muted previews and scan lines. Live channel starts muted in the top half, preferring FOX Weather. If status is unverified, the player can try its last known stream. Hover over the list or use the header pause button to stop scrolling.
 - Import an authorized XMLTV file for half-hour listings. Match display names to the station name, call letters or channel number. Live YouTube titles take priority over imported schedules. Without a schedule, the guide shows current availability.
 - Music starts off. Choose a local audio file and volume in settings, then use **♫** to pause or resume. Local files stay in the tab until reload.
 - The Grid View guide interrupts playback for Weather Alert warning cycles and clearly labeled drills.
