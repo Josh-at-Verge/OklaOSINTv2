@@ -71,6 +71,10 @@ In **Data Sources → Weather Models**, choose a model and a layer. In each Grid
 
 ## Storm Chasing
 
+**Storm Chasing → WeatherWise** opens the existing WeatherWise grid tile or a separate tab. Inside [WeatherWise](https://web.weatherwise.app/), select **Menu → Storm Chasers** and use the list icon to find active broadcasts. The shared map URL carries the location. The chaser switch is controlled inside WeatherWise.
+
+The [Freddy McKinney shortcut](https://www.youtube.com/watch?v=EHWtlVpVSm0) reuses his existing YouTube entry under Live Broadcasts. His chase was sponsored by WeatherWise. Status and shared GPS come from the usual OklaOSINT channel checks. This is not a synchronized WeatherWise roster.
+
 Open **Data Sources → Storm Chasing** or use **Layers → Storm Chasing** in a Grid Map. Each map has separate layer switches. The time window is shared. Chaser dots show a direction arrow when a heading is available. Optional freshness rings show positions under 15 minutes old in green, 15–29 minutes in amber and 30 minutes or older in gray.
 
 - **Spotter Network** provides recent positions and field reports. Storm Chasers displays the public name when available and falls back to the marker number when no name is supplied. Select the key beside Spotter Network to sign in directly through its [developer API](https://www.spotternetwork.org/pages/api). Core includes Storm Chasers after sign-in. Read-only layers also work without signing in. The browser cannot inspect another site's cookies. OklaOSINT remembers the verification time in this tab for up to eight hours and discards the password and private ID. Disconnect clears the local sign-in indicator. No location or report is submitted. Use these feeds only for personal, noncommercial viewing under the [Spotter Network terms](https://www.spotternetwork.org/pages/terms-of-use).
@@ -161,6 +165,8 @@ Enable Cameras → Other Cameras for OSU Smile Cams (four Stillwater views), OMR
 Use the hosted site for YouTube playback. Local files may lack the HTTP referrer required by the player. The arrow on a grid tile opens the provider directly. Live broadcasts may stop or change addresses.
 
 ## Regional cameras
+
+**Cameras → Hazcams** adds [Claremore](https://hazcams.com/station/claremore-ok-us-001) and [Seminole](https://hazcams.com/station/seminole-ok-us-001) with the provider’s embedded players. Their map pins and nearest distances use approximate city locations. The 16 Hazcams feeds already listed under MCWX Skycams remain there to avoid duplicates.
 
 [Mike Collier Weather](https://mikecollierwx.com/skycams/) provides 16 live views via Hazcams in the map, Search Assets and Grid View. Camera sources with fewer than 10 locations share the Other filter. Expand Other to switch individual map providers on or off. The switch beside Other controls the entire group. The browser remembers your choices and whether the list is expanded. This includes six [KSWO](https://www.kswo.com/weather/cams/) and eight [KJRH](https://www.kjrh.com/weather/weather-cams) stills at approximate locations. Use Refresh image to request the latest available image. The displayed load time is local to Oklahoma and does not establish when the station captured the image. Grid View labels stills as Static.
 
