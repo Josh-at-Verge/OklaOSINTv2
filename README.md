@@ -16,7 +16,7 @@ For example, is rain affecting a stretch of I-40? Start with National Weather Se
 
 ## Explore the map
 
-Data Sources always lists the main categories in **A–Z** order. Categories start collapsed.
+Data Sources lists categories, subcategories and individual assets in **A–Z** order. Live badges update without moving channels. Categories start collapsed.
 
 Expand the lower-left coordinates to see distance and bearing from the reference point, approximate scale, Maidenhead locator, nearby city, county, elevation and point-specific warnings. Choose **Map center** or **Cursor**. Hold Shift to freeze the cursor position and click the coordinates to copy them. While expanded, the panel sends the selected coordinates to [NWS](https://www.weather.gov/documentation/services-web-api) and [Open-Meteo elevation](https://open-meteo.com/en/docs/elevation-api). These lookups do not change your reference point or county alert settings.
 

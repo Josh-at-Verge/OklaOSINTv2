@@ -2723,12 +2723,12 @@ function fmMount(view,config,main=false){
   }
   function slider(name,min,max){const s=node('input');s.type='range';s.min=min;s.max=max;s.setAttribute('aria-label',name);return s}
   const on=check('on','Show forecast',()=>{if(main&&nearbyFocus)clearPointFocus()});
-  const models=Object.fromEntries(Object.keys(fmModels).map(k=>[k,k]));
+  const models=Object.fromEntries(Object.keys(fmModels).sort().map(k=>[k,k]));
   ui.model=fmSelect('Forecast model',models,c.model);
   ui.field=fmSelect('Forecast layer',{},'');
   ui.fields=()=>{
    ui.field.replaceChildren();
-   for(const [k,v] of Object.entries(c.model==='HRRR'?{...fmSim,...fmFields}:fmFields))ui.field.add(new Option(Array.isArray(v)?v[0]:v,k));
+   for(const [k,v] of Object.entries(c.model==='HRRR'?{...fmSim,...fmFields}:fmFields).sort(([,a],[,b])=>String(Array.isArray(a)?a[0]:a).localeCompare(Array.isArray(b)?b[0]:b,'en')))ui.field.add(new Option(Array.isArray(v)?v[0]:v,k));
    ui.field.value=c.field
   };
   ui.fields();
@@ -3028,8 +3028,8 @@ function setupCoords(){
  more.setAttribute('aria-controls',body.id);feedback.setAttribute('role','status');
  warn.target='_blank';warn.rel='noopener noreferrer';
  const facts=node('div');facts.className='coordFacts';facts.append(elev,locator,scale);
- const source=node('a','Open-Meteo ↗');source.href='https://open-meteo.com/en/docs/elevation-api';source.target='_blank';source.rel='noopener noreferrer';
- const links=node('div');links.className='coordFacts';links.append(warn,source);
+
+ const links=node('div');links.className='coordFacts';links.append(warn);links.hidden=true;
  body.append(place,travel,facts,links,hint);line.append(copy,zoom,mode,more);panel.append(body,feedback,line);
  let cursor=null,key='',value='',timer,revision=0,notice,controller;
  const cache=new Map();
@@ -3072,9 +3072,13 @@ function setupCoords(){
    if(!Array.isArray(d.features)||d.pagination?.next)throw Error();
    const list=d.features.map(f=>f.properties).filter(a=>a.status==='Actual'&&a.messageType!=='Cancel'&&/warning/i.test(a.event)&&(!a.expires||Date.parse(a.expires)>Date.now())&&(!a.ends||Date.parse(a.ends)>Date.now()));
    if(id!==revision)return;
-   warn.textContent=list.length?'⚠ '+list.length+' NWS warning'+(list.length===1?'':'s')+' ↗':'No NWS warnings ↗';
+   links.hidden=!list.length;
+   warn.textContent=list.length?'⚠ '+list.length+' NWS warning'+(list.length===1?'':'s')+' ↗':'';
    warn.title=list.map(a=>a.headline||a.event).join('\n');warn.classList.toggle('warn',!!list.length)
-  }).catch(()=>show(warn,'Warnings unavailable ↗'));
+  }).catch(()=>{
+   if(id!==revision)return;
+   links.hidden=false;warn.removeAttribute('href');warn.textContent='Warnings unavailable'
+  });
   Promise.allSettled([height,location,warnings]).then(()=>clearTimeout(timeout))
  }
  function refresh(){
@@ -3091,7 +3095,7 @@ function setupCoords(){
   scale.textContent=(mi<.1?Math.round(mi*5280)+' ft':Number(mi.toPrecision(2))+' mi')+' / 100 px';
   if(key===value)return;
   key=value;clearTimeout(timer);controller?.abort();const id=++revision;
-  place.textContent='Looking up location…';elev.textContent='Elev. …';warn.textContent='NWS warnings…';warn.title='';warn.classList.remove('warn');
+  place.textContent='Looking up location…';elev.textContent='Elev. …';links.hidden=true;warn.textContent='';warn.title='';warn.classList.remove('warn');
   warn.href='https://forecast.weather.gov/MapClick.php?lat='+lat+'&lon='+lon;
   timer=setTimeout(()=>lookup(lat,lon,id),850)
  }
@@ -3449,7 +3453,7 @@ function setupExtras(){
  if(!pref.splitStationLayers&&saved.has('weather'))saved.add('wxheat');
  add(wx,'weather','Mesonet Readings','#86dbc7','https://www.mesonet.org/',observations,5);
  add(wx,'wxheat','Mesonet Heat Map','#ffbb65','https://www.mesonet.org/',observations,5);
- const metric=node('select');metric.setAttribute('aria-label','Mesonet measurement');for(let [k,[label]] of Object.entries(metrics))metric.add(new Option(label,k));
+ const metric=node('select');metric.setAttribute('aria-label','Mesonet measurement');for(let [k,[label]] of Object.entries(metrics).sort(([,a],[,b])=>a[0].localeCompare(b[0],'en')))metric.add(new Option(label,k));
  metric.value=weatherCode;metric.onchange=()=>{weatherCode=pref.metric=metric.value;save();if(!readingsOn())extras.weather.input.click();else refresh(extras.weather)};wx.append(metric);
  for(let [k,label,path,name] of [['lightning','Lightning density','lightning_detection','ldn_lightning_strike_density'],['ir','GOES infrared','satellite','goes_longwave_imagery'],['vis','GOES visible','satellite','goes_visible_imagery']])add(wx,k,label,'#beacff','https://nowcoast.noaa.gov/',()=>raster(path,name,'NOAA nowCOAST'),5);
  const radio=group('Radio',true),sdr=group('SDR Stations'),broadcast=group('Radio Stations');
@@ -3574,7 +3578,7 @@ function setupExtras(){
  add(env,'dry','Drought monitor','#f6b63d','https://droughtmonitor.unl.edu/',()=>dataset('dry',(a,g)=>feature(g,'D'+a.dm+' · '+['Abnormally dry','Moderate','Severe','Extreme','Exceptional'][a.dm],'USDM · '+a.period,['#ffe450','#ffbc5c','#ff8e37','#ef452d','#ae1426'][a.dm])),720);
  add(env,'aqi','Air quality · EPA','#83e796','https://www.airnow.gov/',()=>dataset('aqi',(a,g)=>{let v=a.OZONEPM_AQI;return feature(g,(v==null?'No AQI reading':'AQI '+v+' · '+a.OZONEPM_AQI_LABEL),a.DataSource+'\n'+a.LocalTimeString+'\nSite '+a.AQSID,v==null?'#aab6ca':v>150?'#f16352':v>100?'#ffad48':v>50?'#fadd44':'#83e796')}));
  for(let [k,l] of [['gauge','Gauge height'],['river','Streamflow']])add(env,k,l,'#5bc7ff',usgsURL,()=>dataset(k,(a,g)=>feature(g,a.value+' '+a.unit_of_measure,a.monitoring_location_id+' · '+a.approval_status+'\n'+date(a.time),undefined,'https://waterdata.usgs.gov/monitoring-location/'+a.monitoring_location_id.replace('USGS-','')+'/')));
- links(env,[['Satellite hotspots · FIRMS','https://firms.modaps.eosdis.nasa.gov/map/'],['Lake levels · USACE','https://www.swt-wc.usace.army.mil/']]);
+
  for(let [label,path,page] of [['Soil moisture · 2 in daily index','maps/daily/mesonet.daily.current.FW05.grad.png','weather/soil-moisture/1-day-average-2-inch-fractional-water-index'],['OK-FIRE · burning index','models/realtime/okfire/maps/current.BI.png','fire-management/current-maps/burning-index']]){
  const b=node('button',label+' ↗');b.className='brief';env.append(b);b.onclick=()=>{
  ++revision;active=null;draw();if(mobile.matches)fold(true);
@@ -3608,6 +3612,33 @@ function setupExtras(){
  map.on('moveend',()=>{if(readingsOn())refresh(extras.weather)})
  }
  fileGroups();setupCountyAlert();setupCoords();setupModels();setupChase();organizeSources();
+ // Keep a provider's expandable list attached while sorting its visible label.
+ const compare=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
+ function sortSources(parent){
+  const groups=[];
+  for(const row of [...parent.children]){
+   if(!row.matches('details,.providerLine,.fileRow,.gridMatch,label,.brief'))continue;
+   const label=(row.matches('details')?row.querySelector('summary'):row).cloneNode(true);
+   label.querySelectorAll('svg,.assetGrip,.capIcons,small,.badge,input,select').forEach(e=>e.remove());
+   const name=label.textContent.replace(/^[^a-z0-9]+/i,'').trim();
+   const nodes=[row];
+   if(row.matches('.providerLine')){
+    const list=el(row.querySelector('.providerToggle').getAttribute('aria-controls'));
+    if(list?.parentElement===parent)nodes.push(list)
+   }
+   const slot=document.createComment('source');row.before(slot);
+   groups.push({name,nodes,slot})
+  }
+  const sorted=groups.slice().sort((a,b)=>compare.compare(a.name,b.name));
+  groups.forEach(({slot},i)=>slot.replaceWith(...sorted[i].nodes))
+ }
+ for(const parent of menus.querySelectorAll('details,#otherProviders,.providerList'))sortSources(parent);
+ const measurement=menus.querySelector('select[aria-label="Mesonet measurement"]');
+ if(measurement)el('cameras-MESO')?.after(measurement);
+ const chaseTools=menus.querySelector('#stormChase .chaseTools');
+ if(chaseTools?.nextElementSibling?.matches('select'))el('stormChase').querySelector('summary').after(chaseTools,chaseTools.nextElementSibling);
+ const help=menus.querySelector('#wwChase .providerList p');
+ if(help)help.parentElement.append(help);
  const categories=[...menus.querySelectorAll(':scope > details')];
  categories.sort((a,b)=>a.firstChild.firstChild.textContent.trim().localeCompare(b.firstChild.firstChild.textContent.trim(),'en'));
  for(const category of categories)category.open=false;
@@ -4771,7 +4802,7 @@ function paintCastRows(){
   badge.textContent=x.provider+' · '+(x.state==='Live'?'● LIVE':x.state)+(x.point?' · GPS':'');
   badge.classList.toggle('onAirText',x.state==='Live');
   if(a.key==='chaseFreddy'&&el('wwFreddy')){const b=el('wwFreddy').querySelector('small');b.textContent=badge.textContent;b.classList.toggle('onAirText',!!x.stream)}
-  x.castRow.style.order=x.state==='Live'?'0':'1';
+
   x.castRow.querySelector('a').href=castURL(x)
  }
 }
@@ -6897,7 +6928,7 @@ function sortBroadcasts(){
   const host=el(id);
   if(host)host.querySelector('summary small').textContent=rows.filter(x=>host.contains(x.tvRow)&&x.tvState==='Live').length+' live'
  }
- for(const x of rows)x.tvRow.style.order=x.tvState==='Live'?'0':'1'
+
 }
 function updateBroadcasts(snapshot){
  castSnapshot(snapshot);
