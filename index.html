@@ -178,7 +178,10 @@
 #simTransport button:first-of-type{background:var(--mint);color:#06171c;font-weight:700}
 #cells .feed .simScreen{display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:stretch;min-height:0}
 .simVideo{position:relative;min-height:0;grid-row:1}
-.simVideo iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.simScreen .simFoot{align-items:center;gap:5px;flex-wrap:wrap}
+.simScreen .simFoot span{flex:1}
+.simScreen .simFoot button{font-size:12px;padding:3px 6px}
+.simVideo video,.simVideo iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .simFoot{display:flex;grid-row:2;justify-content:space-between;padding:4px 8px;background:var(--bg);font-size:12px}
 .mediaYoutube{display:grid;gap:6px;margin:9px 0;padding:9px 0;border-block:1px solid var(--line)}
 .mediaYoutube input{box-sizing:border-box;width:100%;min-width:0;padding:8px;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:6px}
@@ -5037,7 +5040,29 @@ function simulationControls(body){
   dispose(box,true);
   const screen=node('div'),label=node('span'),link=node('a','YouTube ↗'),foot=node('div');
   screen.className='simVideo';foot.className='simFoot';link.target='_blank';link.rel='noopener noreferrer';const retry=node('button','Retry');retry.hidden=true;retry.onclick=()=>mount(box,a,id,base);
-  foot.append(label,retry,link);box.classList.add('simScreen');box.replaceChildren(screen,foot);
+  const local=node('button','Use local video'),pick=node('input');
+  pick.type='file';pick.accept='video/*';pick.hidden=true;
+  local.title='Choose the same recording from this device. Original time offsets apply.';
+  local.onclick=()=>pick.click();
+  pick.onchange=()=>{
+   const file=pick.files[0];if(!file||rows.get(box)!==r)return;
+   clearInterval(r.api);r.player?.destroy();
+   const v=node('video'),url=URL.createObjectURL(file);
+   v.muted=true;v.controls=true;v.playsInline=true;v.title=file.name;
+   screen.replaceChildren(v);pick.value='';local.textContent='Change video';retry.textContent='Use YouTube';
+   r.ready=false;r.active=false;r.local=true;r.blocked=false;r.error=null;r.waiting=performance.now();
+   r.player={
+    getDuration:()=>v.duration,getCurrentTime:()=>v.currentTime,
+    getPlayerState:()=>v.ended?0:v.paused?2:v.readyState<3?3:1,
+    pauseVideo:()=>v.pause(),seekTo:t=>{v.currentTime=t},
+    playVideo:()=>v.play().catch(e=>{if(e.name!=='AbortError')r.blocked=true}),
+    destroy:()=>{v.onloadedmetadata=v.onerror=null;v.pause();v.removeAttribute('src');v.load();URL.revokeObjectURL(url)}
+   };
+   v.onloadedmetadata=()=>{r.ready=true;last=-1;sync()};
+   v.onerror=()=>{r.error='Cannot play this file';last=-1;sync()};
+   v.src=url;last=-1;sync()
+  };
+  foot.append(label,retry,local,pick,link);box.classList.add('simScreen');box.replaceChildren(screen,foot);
   const r={a,id,base,screen,label,link,retry,corrected:-Infinity,waiting:performance.now()};rows.set(box,r);bar.hidden=false;
   if(!timer)timer=setInterval(()=>sync(),200);
   last=-1;sync();
@@ -5050,12 +5075,13 @@ function simulationControls(body){
    clearInterval(r.api);
    const holder=node('div');screen.append(holder);
    r.player=new YT.Player(holder,{width:'100%',height:'100%',videoId:id,playerVars:{origin:location.origin,playsinline:1,rel:0,mute:1,autoplay:running&&now()>=base?1:0,start:Math.max(0,Math.floor(now()-base))},events:{
-    onReady:()=>{if(rows.get(box)!==r)return;r.player.mute();r.ready=true;r.active=false;last=-1;sync()},
+    onReady:()=>{if(rows.get(box)!==r||r.local)return;r.player.mute();r.ready=true;r.active=false;last=-1;sync()},
     onError:e=>{
+     if(r.local)return;
      const reason={2:'Invalid video ID',5:'Playback failed',100:'Video unavailable',101:'Embedding disabled',150:'Embedding disabled',153:'Missing player identification'};
      r.error=(reason[e.data]||'YouTube error')+' ('+e.data+')';last=-1
     },
-    onAutoplayBlocked:()=>{r.blocked=true;last=-1}
+    onAutoplayBlocked:()=>{if(r.local)return;r.blocked=true;last=-1}
    }})
   },100);
   if(!window.YT?.Player&&!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')){
@@ -5086,6 +5112,7 @@ function simulationControls(body){
    const t=now(),whole=Math.floor(t);
    if(!force&&last===whole)return;
    last=whole;
+   if(running&&rows.size&&[...rows.values()].every(r=>r.error)){at=t;running=false}
    if(t>=86399){running=false;at=86399}
    clock.textContent=stamp(whole)+' ET';if(!slider.matches(':active'))slider.value=whole;play.textContent=running?'Ⅱ Pause':'▶ Play simulation';
    for(const r of rows.values()){
@@ -5097,7 +5124,7 @@ function simulationControls(body){
      r.active=false;r.screen.hidden=true;continue
     }
     r.screen.hidden=false;
-    r.retry.hidden=true;
+    r.retry.hidden=!r.local;
     if(r.error){r.label.textContent=r.error;r.retry.hidden=false;continue}
     if(!r.ready){r.retry.hidden=performance.now()-r.waiting<12000;r.label.textContent=r.retry.hidden?'Loading · '+stamp(pos):'Player timed out';continue}
     const length=player.getDuration();
@@ -5108,13 +5135,13 @@ function simulationControls(body){
     if(force||!r.active){
      if(!running&&(state===1||state===3))player.pauseVideo();
      r.waiting=performance.now();r.corrected=-Infinity;r.blocked=false;
-     if(drift>0.8&&(state===1||state===2))player.seekTo(pos,true);
+     if(drift>0.15&&(r.local||state===1||state===2))player.seekTo(pos,true);
      if(running&&state!==1)player.playVideo()
-    }else if(running&&state===1&&drift>3&&whole-r.corrected>=8){
+    }else if(running&&state===1&&drift>(r.local?0.35:1.25)&&whole-r.corrected>=4){
      player.seekTo(pos,true);r.corrected=whole
     }
     if(running&&state!==1&&!force)r.label.textContent=state===3?'Buffering…':state===2?'Press play in video':'Starting · '+stamp(pos);
-    if(state===1){r.waiting=performance.now();r.blocked=false}
+    if(state===1){r.waiting=performance.now();r.blocked=false;const delta=player.getCurrentTime()-pos;r.label.textContent=stamp(player.getCurrentTime())+' · '+(delta>=0?'+':'')+delta.toFixed(1)+'s'}
     else if(running&&(r.blocked||performance.now()-r.waiting>10000)){
      r.label.textContent=r.blocked?'Press play in video':'Playback stalled';r.retry.hidden=false
     }
