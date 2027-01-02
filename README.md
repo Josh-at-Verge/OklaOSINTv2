@@ -22,7 +22,11 @@ Expand the lower-left coordinates to see distance and bearing from the reference
 
 Find **Mesonet Stations** and **Alerts** under **Weather**. Find FEMA declarations under **Environment**.
 
-**Weather Alert** beside Reference Point checks [NWS alerts](https://www.weather.gov/documentation/services-web-alerts) for the selected county every 30 seconds while the page is open. It starts off and remembers your choice. Active warning headlines are spoken once per alert ID during each monitoring session. Select **Read** to hear any listed alert. Moving the reference point restarts monitoring. Browsers can delay background checks or block speech. Keep official emergency notifications enabled.
+**Weather Alert** beside Reference Point checks [NWS alerts](https://www.weather.gov/documentation/services-web-alerts) for the selected county every 30 seconds while the page is open. It starts off and remembers your choice. Actual **Tornado Warning** and **Severe Thunderstorm Warning** alerts appear as a red banner on WeatherStar grid tiles. Audio starts with three non-encoded buzzes, followed by the eight-second [NOAA Weather Radio warning tone](https://www.weather.gov/media/directives/010_pdfs/pd01017012curr.pdf#page=7), the spoken NWS headline and three closing buzzes. These sounds carry no SAME data. Each new county alert ID triggers playback. Other alerts remain visible and silent.
+
+Select **Test** next to **Weather Alert** for a clearly labeled tornado warning exercise at your Reference Point, even with monitoring off. Add WeatherStar to Grid View to see the banner. A real monitored warning takes priority. **Stop audio** silences the sequence without clearing active warnings. The test leaves your saved dashboard and monitoring setting unchanged.
+
+Select **Enable sound** if prompted after a reload. Browser speech support varies and background checks can be delayed. Keep official emergency notifications enabled.
 
 Select a live camera to see nearby conditions below the video. The panel checks NWS warnings at the mapped location every minute and shows readings from the nearest Oklahoma Mesonet station within 60 miles. Check the station distance and observation time. Camera locations can be approximate. Follow the **NWS warnings** link for official updates.
 
@@ -73,7 +77,7 @@ In **Data Sources → Weather Models**, choose a model and a layer. In each Grid
 
 **Storm Chasing → WeatherWise** opens the existing WeatherWise grid tile or a separate tab. Inside [WeatherWise](https://web.weatherwise.app/), select **Menu → Storm Chasers** and use the list icon to find active broadcasts. The shared map URL carries the location. The chaser switch is controlled inside WeatherWise.
 
-The [Freddy McKinney shortcut](https://www.youtube.com/watch?v=EHWtlVpVSm0) reuses his existing YouTube entry under Live Broadcasts. His chase was sponsored by WeatherWise. Status and shared GPS come from the usual OklaOSINT channel checks. This is not a synchronized WeatherWise roster.
+The [Freddy McKinney shortcut](https://www.youtube.com/watch?v=EHWtlVpVSm0) reuses his existing YouTube entry under Broadcasts Live. His chase was sponsored by WeatherWise. Status and shared GPS come from the usual OklaOSINT channel checks. This is not a synchronized WeatherWise roster.
 
 Open **Data Sources → Storm Chasing** or use **Layers → Storm Chasing** in a Grid Map. Each map has separate layer switches. The time window is shared. Chaser dots show a direction arrow when a heading is available. Optional freshness rings show positions under 15 minutes old in green, 15–29 minutes in amber and 30 minutes or older in gray.
 
@@ -81,9 +85,13 @@ Open **Data Sources → Storm Chasing** or use **Layers → Storm Chasing** in a
 
 Feeds can be delayed, incomplete or unavailable. Follow [official NWS warnings](https://www.weather.gov/oun/) and keep independent alert channels enabled.
 
-## Live Broadcasts
+## Broadcasts Live
 
-Open **Live Broadcasts → Storm Chasers**. Select a channel to watch in Map View. In Grid View, hover to preview, click to add or remove, or drag a channel onto a tile to replace it. Offline channels can be saved in dashboards. They switch to muted playback when a live broadcast is detected. Use ↗ if embedding or autoplay is unavailable.
+**National Media** offers continuous US news, weather and business programming from [ABC News Live](https://www.youtube.com/@ABCNews/streams), [NBC News NOW](https://www.youtube.com/@NBCNews/streams), [CNN Headlines](https://www.youtube.com/@CNN/streams), [LiveNOW from FOX](https://www.youtube.com/@LiveNOWFOX/streams), [FOX Weather](https://www.youtube.com/@FOXWeather/streams), [Bloomberg Originals](https://www.youtube.com/@business/streams). Click to open in Grid View, drag to replace a tile or use Search Assets. These channels have no local map pins. Continuous programming can include prerecorded segments.
+
+The broadcast checker matches named feeds on official YouTube Live tabs. An unverified tile tries a known video without claiming it is live. Confirmed offline channels wait for the next feed. Playback depends on YouTube and the publisher.
+
+Open **Broadcasts Live → Storm Chasers**. Select a channel to watch in Map View. In Grid View, hover to preview, click to add or remove, or drag a channel onto a tile to replace it. Offline channels can be saved in dashboards. They switch to muted playback when a live broadcast is detected. Use ↗ if embedding or autoplay is unavailable.
 
 - **YouTube** — [Freddy McKinney](https://www.youtube.com/@FreddyMcKinney/streams), [Reed Timmer](https://www.youtube.com/@ReedTimmerWx/streams), [Vince Waelti](https://www.youtube.com/@StormChaserVince/streams) and [Brandon Copic](https://www.youtube.com/@BrandonCopicWx/streams). The [broadcast checker](.github/youtube_live.py) runs on the existing five-minute schedule. GitHub Actions can run late.
 - **Twitch** — [StormChaserIRL](https://www.twitch.tv/stormchaserirl). The browser checks [DecAPI](https://docs.decapi.me/twitch) for broadcast status while the dashboard is visible. Use a tile at least [400 × 300 pixels](https://dev.twitch.tv/docs/embed/video-and-clips/) on the hosted page for playback.
@@ -114,11 +122,15 @@ The toolbar shows the current dashboard and time remaining. Use **Pause**, **Res
 
 ### WeatherStar
 
-Choose **Weather → WeatherStar** or search for **WeatherStar** and drag it into Grid View. The tile cycles through local weather in the style of a 1990s cable forecast. Change the Reference Point to switch locations. Use the tile controls to pop it out, fill the window or enter full screen.
+Choose **Weather → WeatherStar** or search for **WeatherStar** and drag it into Grid View. The simulated screens use a “The Weather Channel” corner badge. This independent simulator is unaffiliated with The Weather Channel.
+
+With **Weather Alert** enabled, a new county tornado or severe thunderstorm warning switches the tile to **Hazards** and **Active Warnings** for 125 seconds. The regular rotation resumes automatically. A new warning restarts the timer. If all warnings clear or you turn monitoring off, the tile returns early. Stopping audio leaves the visual warning in place. **Test** runs the same sequence with a simulated warning area around the Reference Point. Your screen selections, speed and music settings are preserved. The tile cycles through local weather in the style of a 1990s cable forecast. Change the Reference Point to switch locations. Use the tile controls to pop it out, fill the window or enter full screen.
+
+WeatherStar defaults to Hazards, Active Warnings, Current Conditions and Latest Observations with Adaptive scan lines and music off. Existing custom selections are preserved. Choose **Defaults** to restore this preset.
 
 Use the tile’s **⚙ WeatherStar settings** to choose among 15 screens, adjust speed, refresh interval, units and scan lines, or enable **Full controls** for the original interface. **Auto** selects standard, enhanced widescreen or enhanced portrait based on the available tile dimensions. Switching formats reloads the player. You can also lock any of the four native formats. Your choices are saved in this browser.
 
-OklaOSINT hosts a static build of [Matt Walsh’s WeatherStar 4000+](https://github.com/netbymatt/ws4kp) in [kiosk mode](https://github.com/netbymatt/ws4kp#kiosk-mode) with music off by default. To use the player’s music, open **⚙ WeatherStar settings**, set **Music** to **On**, choose a volume (25%, 50%, 75% or 100%) and select **Apply**. If your browser blocks autoplay, click inside the forecast. Hover previews stay silent. The player uses your reference place and coordinates rounded to three decimal places. Requests for weather data still require internet access. Choose a ZIP code to use its reference point instead of your device location.
+OklaOSINT hosts a static build of [Matt Walsh’s WeatherStar 4000+](https://github.com/netbymatt/ws4kp) in [kiosk mode](https://github.com/netbymatt/ws4kp#kiosk-mode) with music off by default. Use the music note on the WeatherStar tile bar to turn music on or off. To change volume, open **⚙ WeatherStar settings**, set **Music** to **On**, choose a volume (25%, 50%, 75% or 100%) and select **Apply**. If your browser blocks autoplay, click inside the forecast. Hover previews stay silent. The player uses your reference place and coordinates rounded to three decimal places. Requests for weather data still require internet access. Choose a ZIP code to use its reference point instead of your device location.
 
 ### Wide focus
 
@@ -221,7 +233,7 @@ Use longitude and latitude coordinates. Point, line, polygon, multipart and KML 
 
 ### Local Media
 
-**Live Broadcasts → Local Media** shows a single channel list with live feeds first and a live count. Use the map toggle or YouTube link beside each channel. In Grid View, hover to preview, drag to a tile or click to add or remove a channel.
+**Broadcasts Live → Local Media** shows a single channel list with live feeds first and a live count. Use the map toggle or YouTube link beside each channel. In Grid View, hover to preview, drag to a tile or click to add or remove a channel.
 
 **Cameras → YouTube Cams** includes Woodward Downtown, Lawton Weather Cam, Central OK Bird Feeder and Visit Elk City’s [downtown](https://www.youtube.com/watch?v=pXPVFYzxe3s) and [southeast](https://www.youtube.com/watch?v=uYSHeOIj9zM) cameras, [Visit Woodward](https://www.youtube.com/watch?v=bBhZoLZBmNs), [KFDX/KJTL Lawton](https://www.youtube.com/watch?v=n7uM73bpS3E) and [Central OK Wildlife](https://www.youtube.com/watch?v=gvJUnZHGNzs). Pins are approximate, with only a regional marker for the bird feeder. Stream availability depends on each publisher.
 
