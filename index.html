@@ -24,8 +24,17 @@
 .og{position:relative;isolation:isolate;display:flex;flex-direction:column;overflow:hidden;align-self:stretch;justify-self:stretch;width:100%;height:100%;--ink:#f9fafb;--gold:#ffda58;--blue:#172582;--edge:#708ada;background:#060e37;color:var(--ink);font:700 clamp(11px,min(2.6cqw,4.4cqh),32px)/1.15 Arial,sans-serif;text-shadow:1px 2px #050822;container-type:inline-size}
 .og[data-theme^=Digital]{--blue:#00446d;--edge:#388cb2;--gold:#a8ffdd}
 .og[data-theme=Modern]{--blue:#142631;--edge:#2b4655;--gold:#65f0ce;text-shadow:none;font-family:system-ui}
-.og::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;background:repeating-linear-gradient(transparent 0 2px,#0002 2px 3px)}
-.og[data-lines=Off]::after{display:none}
+/* WeatherStar-style CRT overlay adapted from netbymatt/ws4kp for unscaled grid tiles. */
+.og{--scanline-thickness:1px}
+.og[data-lines=Medium]{--scanline-thickness:2px}
+.og[data-lines=Thick]{--scanline-thickness:3px}
+@media(min-resolution:3dppx){.og[data-lines=Adaptive]{--scanline-thickness:.5px}}
+.og::before,.og::after{content:"";position:absolute;pointer-events:none;left:0;right:0;top:0;z-index:4}
+.og::after{bottom:0;background:repeating-linear-gradient(to bottom,transparent 0 var(--scanline-thickness),rgba(0,0,0,.3) var(--scanline-thickness) calc(2 * var(--scanline-thickness)));image-rendering:pixelated}
+.og::before{height:var(--scanline-thickness);background:rgba(0,0,0,.3);opacity:.75;animation:guideSweep 6s linear infinite}
+@keyframes guideSweep{from{transform:translate3d(0,200000%,0)}to{transform:translate3d(0,0,0)}}
+@media(prefers-reduced-motion:reduce){.og::before{display:none}}
+.og[data-lines=Off]::before,.og[data-lines=Off]::after{display:none}
 .ogTop{display:flex;min-height:0;flex:0 0 38%;background:radial-gradient(ellipse at 85% 140%,var(--edge),transparent 72%),linear-gradient(120deg,#04091e,var(--blue))}
 .ogBrand{flex:1;min-width:0;display:grid;place-content:center;gap:.45em;text-align:center;padding:0 .35em}
 .ogBrand b{font-size:2em;letter-spacing:-.06em;font-style:italic}.ogBrand i,.ogBrand small{color:var(--gold)}
@@ -55,7 +64,7 @@
 .og:has(>.ogAlert:not([hidden]))>.ogTop{display:none}
 .ogAlert:not([hidden]){order:-1;flex:0 0 50%;box-sizing:border-box;min-height:0;display:grid;place-items:safe center;text-align:center;background:#850e21;color:white;padding:.55em;font-size:1.45em;overflow:auto;overflow-wrap:anywhere}
 .ogDialog label{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:9px 0}.ogDialog details label{justify-content:start}.ogDialog input[type=checkbox]{width:auto}.ogDialog input[type=file]{max-width:100%}
-@container (max-height:250px){.og[data-lines=Adaptive]::after,.og .ogTop{display:none}}
+@container (max-height:250px){.og[data-lines=Adaptive]::before,.og[data-lines=Adaptive]::after,.og .ogTop{display:none}}
 @container (max-width:380px){.ogBrand b{font-size:1.4em}.ogList>button>span{padding:.24em}}
 
 #wall #cells .feed .og .ogList>button{font:inherit!important;line-height:1.14!important;padding:0!important;min-height:2.42em;height:auto;white-space:normal}
@@ -3650,8 +3659,8 @@ function guideSettings(){
  const opts=pref.guide||{};
  dlg.innerHTML='<h2>TV Guide settings</h2><div class="ogOptions"></div><details><summary>Channels</summary></details><label>Local XMLTV schedule<input type="file" accept=".xml,.xmltv"></label><label>Optional local music<input type="file" accept="audio/*"></label><p>Files stay in this tab until reload. Music starts only when selected.</p><output></output><div class="row"><button>Cancel</button><button>Apply</button></div>';
  const fields={};
- for(const [key,label,values] of [['theme','Appearance',['Classic 1990s','Digital Cable 2000s','Modern']],['speed','Scroll',['Normal','Slow','Fast','Paused']],['rotation','Preview',['Live channel','30 seconds','15 seconds','60 seconds','Radar only','Off']],['lines','Scan lines',['Adaptive','Off','On']]]){
-  const row=node('label',label),s=fields[key]=node('select');for(const value of values)s.add(new Option(value,value));s.value=opts[key]||values[0];row.append(s);dlg.querySelector('.ogOptions').append(row)
+ for(const [key,label,values] of [['theme','Appearance',['Classic 1990s','Digital Cable 2000s','Modern']],['speed','Scroll',['Normal','Slow','Fast','Paused']],['rotation','Preview',['Live channel','30 seconds','15 seconds','60 seconds','Radar only','Off']],['lines','Scan lines',['Adaptive','Thin','Medium','Thick','Off']]]){
+  const row=node('label',label),s=fields[key]=node('select');for(const value of values)s.add(new Option(value,value));s.value=key==='lines'&&opts.lines==='On'?'Thin':opts[key]||values[0];row.append(s);dlg.querySelector('.ogOptions').append(row)
  }
  const disabled=[];
  for(const c of guideChannels()){
