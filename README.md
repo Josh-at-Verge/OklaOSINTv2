@@ -28,7 +28,9 @@ Under **Weather**, turn on **Station readings** for individual observations or *
 
 ### Pick a reference point on a map
 
-Click an open spot in **Map View** to temporarily show the nearest 100 camera locations and Oklahoma Mesonet stations. Each ODOT intersection counts once. Zoom into clusters for individual locations. **Restore map** brings back the previous reference point, layers and map position. You can also right-click a point or use **Show nearest 100 here** on a layer feature.
+Click an open spot in **Map View** to find nearby assets across all available location sources, including those switched off. Set **Nearest** in the bottom bar to any number from 1 to 100. The map updates immediately and remembers the limit on this browser. The default is 100 total across all sources. Each ODOT intersection counts once. Continuous imagery such as radar has no individual locations to count. Results can change as sources load.
+
+Zoom into clusters to inspect individual assets. **Restore map** brings back the previous reference point, layers and map position. You can also right-click a point or use **Find nearest here** on a layer feature.
 
 In a **Grid Map**, click a point, pick 1–35 nearby assets and choose **Load nearest**. This sets the session reference point, keeps that map and replaces the other tiles. Save your current dashboard first if you want to return to it. The picker uses your Nearest providers, Mesonet and multiple-direction settings. The selected map takes the largest or most central slot, with nearby assets arranged by compass direction where possible. Choosing more tiles than the current layout holds switches to Auto.
 
